@@ -6,16 +6,20 @@
     <title>珊瑚翼飛行模擬器 | Coralwing Flight Simulator</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 Three.js r128 (若載入失敗將自動切換至 2D 透視飛行渲染引擎) -->
+    <!-- 引入 Three.js r128；cdnjs 失敗時自動改用 jsDelivr 備援來源 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
     <!-- 引入 Google Fonts 繁體中文與等寬數字字體 -->
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
+        /* [修正] 原本 * { touch-action: none } 會讓機庫清單、選單等區塊在手機上完全無法用手指捲動。
+           現在只在遊戲畫布與操控元件上停用手勢，捲動區塊保留 pan-y。 */
         * {
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
-            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
         }
         html, body {
             margin: 0;
@@ -23,9 +27,20 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: manipulation;
             font-family: 'Noto Sans TC', sans-serif;
             background: linear-gradient(180deg, #0369a1 0%, #0284c7 52%, #06b6d4 100%);
             color: #f8fafc;
+        }
+        #game-canvas, #top-bar, #touch-controls, #touch-controls button,
+        #joystick-touch-area, #throttle-slider-track {
+            touch-action: none;
+        }
+        #start-screen, #pause-screen, #gameover-screen, #hangar-modal, #hangar-body, #hangar-grid {
+            touch-action: pan-y;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
         .font-mono-hud {
             font-family: 'JetBrains Mono', monospace;
@@ -392,8 +407,8 @@
         </div>
     </div>
 
-    <!-- 主選單 / 模式選擇覆蓋層 -->
-    <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] overflow-y-auto">
+    <!-- 主選單 / 模式選擇覆蓋層 [修正] 移除 items-center，改用 my-auto，內容過高時可從頂端捲動 -->
+    <div id="start-screen" class="fixed inset-0 z-30 flex justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] overflow-y-auto">
         <div class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-8 text-white relative overflow-hidden my-auto">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-sky-400/20">
                 <div class="flex items-center gap-2 text-xs">
@@ -459,7 +474,7 @@
                     <span>🕹️</span> 操控說明 (觸控動態搖桿 + 鍵盤)
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
-                    <div><span class="text-amber-300 font-bold">左下動態搖桿</span>：觸碰處即為中心，非線性微調曲線</div>
+                    <div><span class="text-amber-300 font-bold">左下動態搖桿</span>：觸碰處即為中心，下拉爬升、上推俯衝</div>
                     <div><span class="text-amber-300 font-bold">右下油門推桿</span>：上下滑動推力，附左/右方向舵按鈕</div>
                     <div><span class="text-amber-300 font-bold">W/S 或 ↑/↓</span>：俯仰控制 (可切換 Y 軸反轉)</div>
                     <div><span class="text-amber-300 font-bold">A/D 或 ←/→</span>：滾轉壓坡轉向 (Q/E 方向舵)</div>
@@ -470,10 +485,11 @@
         </div>
     </div>
 
-    <!-- 12 款獨特飛機機庫視窗 -->
+    <!-- 12 款獨特飛機機庫視窗
+         [修正] 內容區 (#hangar-body) 整塊可捲動；清單在手機上不再被限制成 44vh 的小視窗 -->
     <div id="hangar-modal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md">
         <div class="glass-panel max-w-5xl w-full max-h-[92vh] rounded-3xl p-4 sm:p-6 text-white flex flex-col overflow-hidden">
-            <div class="flex items-center justify-between gap-2 pb-3 border-b border-sky-400/25">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-sky-400/25 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <span class="text-2xl">🛩️</span>
                     <div>
@@ -486,8 +502,8 @@
                 </button>
             </div>
 
-            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 pt-4 overflow-y-auto">
-                <div id="hangar-grid" class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2.5 overflow-y-auto pr-1 max-h-[44vh] lg:max-h-[62vh]"></div>
+            <div id="hangar-body" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 pt-4 overflow-y-auto">
+                <div id="hangar-grid" class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start pr-1 lg:overflow-y-auto lg:max-h-[62vh]"></div>
 
                 <div class="lg:col-span-5 bg-slate-900/75 border border-sky-400/25 rounded-2xl p-4 flex flex-col justify-between">
                     <div>
@@ -557,9 +573,9 @@
         </div>
     </div>
 
-    <!-- 暫停畫面 -->
-    <div id="pause-screen" class="fixed inset-0 z-30 hidden flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
-        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white">
+    <!-- 暫停畫面 [修正] 橫向手機上高度不足時可捲動 -->
+    <div id="pause-screen" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto">
             <div class="text-4xl mb-2">⏸️</div>
             <h2 class="text-2xl font-black mb-1">飛行已暫停</h2>
             <p class="text-sm text-sky-200 mb-5">請選擇要繼續飛行、更換機型或返回主選單</p>
@@ -581,8 +597,8 @@
     </div>
 
     <!-- 結算畫面 -->
-    <div id="gameover-screen" class="fixed inset-0 z-30 hidden flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md">
-        <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-8 text-center text-white">
+    <div id="gameover-screen" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/70 backdrop-blur-md overflow-y-auto">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-8 text-center text-white my-auto">
             <div id="end-icon" class="text-5xl mb-3">🌊</div>
             <h2 id="end-title" class="text-2xl sm:text-3xl font-black mb-2">迫降結束</h2>
             <p id="end-desc" class="text-sm text-sky-200 mb-5">機腹觸水失速迫降！請注意高度表與保持足夠空速。</p>
@@ -619,9 +635,8 @@
     <script>
         /**
          * ============================================================================
-         * 珊瑚翼飛行模擬器 (Coralwing Flight Simulator)
-         * 純記憶體會話版本（無 localStorage、無存檔資料夾、無匯出匯入與重置按鈕）
-         * 具備 Three.js 3D 無邊際區塊串流 + 2D Canvas 3D 透視備援渲染器
+         * 珊瑚翼飛行模擬器 (Coralwing Flight Simulator) — 修正版
+         * 純記憶體會話版本（無 localStorage）
          * ============================================================================
          */
 
@@ -765,6 +780,15 @@
                     type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'
                 );
             }
+        }
+
+        // [修正] Three.js 兩個 CDN 都載入失敗時，原本整支腳本會在頂層 new THREE.* 拋錯而白屏；
+        // 現在先在選單上明確顯示原因。
+        if (typeof THREE === 'undefined') {
+            reportRuntimeStatus('Three.js 載入失敗，請檢查網路連線後重新整理頁面', 'error');
+            const badge = document.getElementById('engine-renderer-badge');
+            if (badge) badge.textContent = '載入失敗';
+            throw new Error('Three.js 未載入');
         }
 
         function updateAircraftLabels() {
@@ -912,6 +936,22 @@
         let lastChunkX = null;
         let lastChunkZ = null;
 
+        // [修正] 島嶼清單快取：原本每幀 (物理 + 小地圖) 都 Array.from().flatMap() 重新配置陣列，造成 GC 卡頓
+        let activeIslands = [];
+        function rebuildIslandCache() {
+            activeIslands = [];
+            for (const chunk of activeChunks.values()) {
+                for (const isl of chunk.islands) activeIslands.push(isl);
+            }
+        }
+        function getIslandList() {
+            return useFallback2D ? fallbackIslands : activeIslands;
+        }
+
+        // [修正] 區塊建立佇列：跨越區塊邊界時每幀只建立一個，避免一次建 5 個區塊造成明顯卡頓
+        let chunkNeeded = new Set();
+        const chunkQueue = [];
+
         // 2D 備援渲染器使用的虛擬島嶼快取
         const fallbackIslands = [];
 
@@ -976,6 +1016,11 @@
         let hangarSelectedId = 'coralwing_seaplane';
         const SharedAssets = {};
 
+        // 海洋網格尺寸與格距；[修正] 跟隨時要以「格距」為單位對齊，否則波浪會隨移動跳動
+        const OCEAN_SIZE = 7200;
+        const OCEAN_SEGS = 88;
+        const OCEAN_STEP = OCEAN_SIZE / OCEAN_SEGS;
+
         function hash2D(x, z, seed = 1337) {
             let h = Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(seed, 1442695041);
             h = (h ^ (h >>> 13)) >>> 0;
@@ -1016,6 +1061,20 @@
                 new THREE.Vector3(24, -2, 0)
             ]);
             SharedAssets.archGeo = new THREE.TubeGeometry(archCurve, 22, 5.5, 8, false);
+
+            // [修正] 棕櫚樹改用 InstancedMesh：預先算好「樹幹 / 6 片葉子」相對於棕櫚樹原點的矩陣
+            SharedAssets.trunkLocal = new THREE.Matrix4().makeTranslation(0, 5, 0);
+            SharedAssets.leafLocals = [];
+            const d = new THREE.Object3D();
+            for (let l = 0; l < 6; l++) {
+                d.position.set(0, 9.8, 0);
+                d.rotation.set(0, (l / 6) * Math.PI * 2, Math.PI / 2.6);
+                d.scale.set(1, 1, 1);
+                d.updateMatrix();
+                d.translateY(3.2);
+                d.updateMatrix();
+                SharedAssets.leafLocals.push(d.matrix.clone());
+            }
         }
 
         function initThreeRenderer() {
@@ -1023,8 +1082,8 @@
             renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            // [修正] 原本陰影相機 far=500，但太陽光距離目標約 880，陰影根本不會出現卻仍每幀多跑一次陰影 pass。直接關閉。
+            renderer.shadowMap.enabled = false;
 
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x38bdf8);
@@ -1035,19 +1094,12 @@
 
             initSharedAssets();
 
-            const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0284c7, 0.9);
+            // [修正] 光照過曝：原本 hemi 0.9 + dir 1.35，海面與沙灘直接飽和成純青色/純白
+            const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0284c7, 0.55);
             scene.add(hemi);
 
-            sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+            sunLight = new THREE.DirectionalLight(0xfffbeb, 0.8);
             sunLight.position.set(450, 680, 320);
-            sunLight.castShadow = true;
-            sunLight.shadow.mapSize.width = 1024;
-            sunLight.shadow.mapSize.height = 1024;
-            const d = 520;
-            sunLight.shadow.camera.left = -d;
-            sunLight.shadow.camera.right = d;
-            sunLight.shadow.camera.top = d;
-            sunLight.shadow.camera.bottom = -d;
             scene.add(sunLight);
             scene.add(sunLight.target);
 
@@ -1086,9 +1138,7 @@
             );
             scene.add(sunSphere);
 
-            const oceanSize = 7200;
-            const segs = 88;
-            oceanGeo = new THREE.PlaneGeometry(oceanSize, oceanSize, segs, segs);
+            oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGS, OCEAN_SEGS);
             oceanGeo.rotateX(-Math.PI / 2);
             const pos = oceanGeo.attributes.position;
             oceanBaseXZ = new Float32Array(pos.count * 2);
@@ -1097,15 +1147,14 @@
                 oceanBaseXZ[i * 2 + 1] = pos.getZ(i);
             }
             const oceanMat = new THREE.MeshPhongMaterial({
-                color: 0x06b6d4,
+                color: 0x0891b2,
                 emissive: 0x083344,
-                emissiveIntensity: 0.28,
-                specular: 0xe0f2fe,
-                shininess: 90,
+                emissiveIntensity: 0.18,
+                specular: 0x9dd8ee,
+                shininess: 70,
                 flatShading: true
             });
             oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-            oceanMesh.receiveShadow = true;
             scene.add(oceanMesh);
 
             equipAircraft(selectedAircraftId);
@@ -1118,7 +1167,19 @@
                 if (obj.isMesh && obj.geometry && !obj.userData.sharedGeo) {
                     obj.geometry.dispose();
                 }
+                if (obj.isInstancedMesh && obj.dispose) obj.dispose();
             });
+        }
+
+        // [修正] 建立共用幾何的 InstancedMesh（一次 draw call 畫出整個區塊的所有棕櫚樹 / 珊瑚 / 雲朵）
+        function makeInstanced(geo, mat, matrices) {
+            if (!matrices.length) return null;
+            const im = new THREE.InstancedMesh(geo, mat, matrices.length);
+            for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
+            im.instanceMatrix.needsUpdate = true;
+            im.userData.sharedGeo = true;
+            im.frustumCulled = false; // InstancedMesh 的包圍球只含單一實例，需關閉剔除避免邊緣被誤剔
+            return im;
         }
 
         function buildChunk(gx, gz) {
@@ -1131,6 +1192,12 @@
             const islands = [];
             const clouds = [];
             const count = (gx === 0 && gz === 0) ? 3 : (2 + Math.floor(rng() * 3));
+
+            const trunkMats = [];
+            const leafMats = [];
+            const coralMats = [[], [], [], []];
+            const tmp = new THREE.Object3D();
+            const palmM = new THREE.Matrix4();
 
             for (let i = 0; i < count; i++) {
                 let lx, lz, radius, height, hasArch;
@@ -1168,8 +1235,6 @@
                     SharedAssets.sandMat
                 );
                 beach.position.y = 1.4;
-                beach.receiveShadow = true;
-                beach.castShadow = true;
                 islGroup.add(beach);
 
                 const hill = new THREE.Mesh(
@@ -1177,8 +1242,6 @@
                     SharedAssets.grassMat
                 );
                 hill.position.y = height * 0.45;
-                hill.castShadow = true;
-                hill.receiveShadow = true;
                 islGroup.add(hill);
 
                 const peak = new THREE.Mesh(
@@ -1186,43 +1249,34 @@
                     SharedAssets.rockMat
                 );
                 peak.position.set(radius * 0.1, height * 0.72, -radius * 0.08);
-                peak.castShadow = true;
                 islGroup.add(peak);
 
+                // 棕櫚樹：樹幹 + 6 片葉子，全部收集成矩陣後以 InstancedMesh 一次繪製
                 const trees = Math.floor(radius / 12);
                 for (let t = 0; t < trees; t++) {
                     const ang = (t / trees) * Math.PI * 2 + rng() * 0.5;
                     const dist = radius * (0.46 + rng() * 0.34);
-                    const palm = new THREE.Group();
-                    const trunk = new THREE.Mesh(SharedAssets.trunkGeo, SharedAssets.trunkMat);
-                    trunk.userData.sharedGeo = true;
-                    trunk.position.y = 5;
-                    palm.add(trunk);
-                    for (let l = 0; l < 6; l++) {
-                        const leaf = new THREE.Mesh(SharedAssets.leafGeo, SharedAssets.leafMat);
-                        leaf.userData.sharedGeo = true;
-                        leaf.position.y = 9.8;
-                        leaf.rotation.z = Math.PI / 2.6;
-                        leaf.rotation.y = (l / 6) * Math.PI * 2;
-                        leaf.translateY(3.2);
-                        palm.add(leaf);
-                    }
-                    palm.position.set(Math.cos(ang) * dist, 3.2, Math.sin(ang) * dist);
                     const sc = 0.85 + rng() * 0.5;
-                    palm.scale.set(sc, sc, sc);
-                    islGroup.add(palm);
+                    tmp.position.set(lx + Math.cos(ang) * dist, 3.2, lz + Math.sin(ang) * dist);
+                    tmp.rotation.set(0, 0, 0);
+                    tmp.scale.set(sc, sc, sc);
+                    tmp.updateMatrix();
+                    palmM.copy(tmp.matrix);
+                    trunkMats.push(new THREE.Matrix4().multiplyMatrices(palmM, SharedAssets.trunkLocal));
+                    for (let l = 0; l < 6; l++) {
+                        leafMats.push(new THREE.Matrix4().multiplyMatrices(palmM, SharedAssets.leafLocals[l]));
+                    }
                 }
 
+                // 珊瑚
                 for (let c = 0; c < 7; c++) {
                     const ang = rng() * Math.PI * 2;
                     const dist = radius * (1.06 + rng() * 0.34);
-                    const coral = new THREE.Mesh(
-                        SharedAssets.coralGeo,
-                        SharedAssets.coralMats[c % SharedAssets.coralMats.length]
-                    );
-                    coral.userData.sharedGeo = true;
-                    coral.position.set(Math.cos(ang) * dist, 0.3, Math.sin(ang) * dist);
-                    islGroup.add(coral);
+                    tmp.position.set(lx + Math.cos(ang) * dist, 0.3, lz + Math.sin(ang) * dist);
+                    tmp.rotation.set(0, 0, 0);
+                    tmp.scale.set(1, 1, 1);
+                    tmp.updateMatrix();
+                    coralMats[c % 4].push(tmp.matrix.clone());
                 }
 
                 if (hasArch) {
@@ -1244,22 +1298,39 @@
                 });
             }
 
+            const trunkInst = makeInstanced(SharedAssets.trunkGeo, SharedAssets.trunkMat, trunkMats);
+            if (trunkInst) group.add(trunkInst);
+            const leafInst = makeInstanced(SharedAssets.leafGeo, SharedAssets.leafMat, leafMats);
+            if (leafInst) group.add(leafInst);
+            for (let k = 0; k < 4; k++) {
+                const ci = makeInstanced(SharedAssets.coralGeo, SharedAssets.coralMats[k], coralMats[k]);
+                if (ci) group.add(ci);
+            }
+
+            // 雲朵：每朵雲是一個 InstancedMesh（多顆雲團一次 draw call），可整朵移動
             for (let c = 0; c < 4; c++) {
-                const cloud = new THREE.Group();
                 const puffs = 3 + Math.floor(rng() * 3);
+                const puffMats = [];
                 for (let p = 0; p < puffs; p++) {
-                    const puff = new THREE.Mesh(SharedAssets.cloudPuffGeo, SharedAssets.cloudMat);
-                    puff.userData.sharedGeo = true;
-                    puff.position.set((p - puffs / 2) * 18, (rng() - 0.5) * 6, (rng() - 0.5) * 10);
-                    puff.scale.set(1, 0.62, 1);
-                    cloud.add(puff);
+                    tmp.position.set((p - puffs / 2) * 18, (rng() - 0.5) * 6, (rng() - 0.5) * 10);
+                    tmp.rotation.set(0, 0, 0);
+                    tmp.scale.set(1, 0.62, 1);
+                    tmp.updateMatrix();
+                    puffMats.push(tmp.matrix.clone());
                 }
+                const cloud = makeInstanced(SharedAssets.cloudPuffGeo, SharedAssets.cloudMat, puffMats);
                 cloud.position.set((rng() - 0.5) * CHUNK_SIZE, 195 + rng() * 160, (rng() - 0.5) * CHUNK_SIZE);
                 group.add(cloud);
                 clouds.push(cloud);
             }
 
             return { group, islands, clouds };
+        }
+
+        function addChunk(gx, gz, key) {
+            const chunk = buildChunk(gx, gz);
+            activeChunks.set(key, chunk);
+            scene.add(chunk.group);
         }
 
         function updateChunks(force = false) {
@@ -1297,28 +1368,48 @@
             lastChunkX = cx;
             lastChunkZ = cz;
 
-            const needed = new Set();
+            chunkNeeded = new Set();
+            chunkQueue.length = 0;
+            const missing = [];
             for (let dx = -CHUNK_RADIUS; dx <= CHUNK_RADIUS; dx++) {
                 for (let dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS; dz++) {
                     const gx = cx + dx;
                     const gz = cz + dz;
                     const key = `${gx},${gz}`;
-                    needed.add(key);
-                    if (!activeChunks.has(key)) {
-                        const chunk = buildChunk(gx, gz);
-                        activeChunks.set(key, chunk);
-                        scene.add(chunk.group);
-                    }
+                    chunkNeeded.add(key);
+                    if (!activeChunks.has(key)) missing.push({ gx, gz, key, d: dx * dx + dz * dz });
                 }
             }
 
+            let changed = false;
             for (const [key, chunk] of activeChunks.entries()) {
-                if (!needed.has(key)) {
+                if (!chunkNeeded.has(key)) {
                     scene.remove(chunk.group);
                     disposeGroupGeos(chunk.group);
                     activeChunks.delete(key);
+                    changed = true;
                 }
             }
+
+            if (force) {
+                // 重新起飛 / 初始化：必須立刻建好，才不會穿過還沒生成的島嶼
+                for (const m of missing) addChunk(m.gx, m.gz, m.key);
+                if (missing.length) changed = true;
+            } else {
+                missing.sort((a, b) => a.d - b.d); // 先建離飛機最近的
+                for (const m of missing) chunkQueue.push(m);
+            }
+
+            if (changed) rebuildIslandCache();
+        }
+
+        // 每幀最多建立一個排隊中的區塊
+        function processChunkQueue() {
+            if (useFallback2D || !scene || chunkQueue.length === 0) return;
+            const m = chunkQueue.shift();
+            if (!chunkNeeded.has(m.key) || activeChunks.has(m.key)) return;
+            addChunk(m.gx, m.gz, m.key);
+            rebuildIslandCache();
         }
 
         // ============================================================================
@@ -1697,14 +1788,24 @@
 
             if (useFallback2D || !scene) return;
 
-            if (airplaneGroup) scene.remove(airplaneGroup);
+            if (airplaneGroup) {
+                scene.remove(airplaneGroup);
+                disposeGroupGeos(airplaneGroup);
+            }
             const built = buildAircraftMesh(spec.id);
             airplaneGroup = built.group;
             currentRuntime = built.runtime;
-            airplaneGroup.visible = (cameraMode !== 1);
+            // [修正] 新機身立刻對齊目前位置/姿態；否則暫停中換機時，新飛機會停在世界原點 (0,0,0) 直到下一次物理更新
+            airplaneGroup.position.copy(plane.position);
+            airplaneGroup.quaternion.copy(plane.quaternion);
+            airplaneGroup.visible = (cameraMode !== 1) || currentState === GameState.MENU;
             scene.add(airplaneGroup);
 
-            wingtipTrails.forEach(t => scene.remove(t.line));
+            wingtipTrails.forEach(t => {
+                scene.remove(t.line);
+                t.line.geometry.dispose();
+                t.line.material.dispose();
+            });
             wingtipTrails = [];
             [-built.wingSpan * 0.5, built.wingSpan * 0.5].forEach(xOff => {
                 const maxPts = 42;
@@ -1728,6 +1829,12 @@
         function clearChallengeRings() {
             challenge.ringQueue.forEach(r => {
                 if (scene) scene.remove(r);
+                r.traverse(o => {
+                    if (o.isMesh) {
+                        if (o.geometry) o.geometry.dispose();
+                        if (o.material) o.material.dispose();
+                    }
+                });
             });
             challenge.ringQueue = [];
             challenge.fallbackRings = [];
@@ -1742,11 +1849,7 @@
             const nz = challenge.lastPos.z - Math.cos(challenge.lastHeading) * step;
             let ny = isFirst ? 68 : THREE.MathUtils.clamp(challenge.lastPos.y + (Math.random() - 0.48) * 36, 26, 135);
 
-            const islList = useFallback2D
-                ? fallbackIslands
-                : Array.from(activeChunks.values()).flatMap(c => c.islands);
-
-            for (const isl of islList) {
+            for (const isl of getIslandList()) {
                 if (Math.hypot(nx - isl.x, nz - isl.z) < isl.radius * 1.15) {
                     ny = Math.max(ny, isl.height + 26);
                 }
@@ -1839,6 +1942,12 @@
             plane.yawRate = 0;
             updateThrottleUI();
 
+            if (airplaneGroup) {
+                airplaneGroup.position.copy(plane.position);
+                airplaneGroup.quaternion.copy(plane.quaternion);
+                airplaneGroup.visible = (cameraMode !== 1);
+            }
+
             wingtipTrails.forEach(t => { t.points = []; });
             updateChunks(true);
 
@@ -1876,6 +1985,9 @@
             document.getElementById('waypoint-indicator').classList.add('hidden');
             document.getElementById('start-screen').classList.remove('hidden');
             clearChallengeRings();
+            // 重置按住中的輸入，避免回到選單後狀態殘留
+            input.boost = false; input.yawLeft = false; input.yawRight = false;
+            input.joyX = 0; input.joyY = 0;
             SoundEngine.update(0, false, false, plane.engineType);
             updateAircraftLabels();
         }
@@ -1928,7 +2040,9 @@
             plane.boost = input.boost && plane.throttle > 0.25;
 
             const yDir = plane.invertY ? -1 : 1;
-            const rawPitch = THREE.MathUtils.clamp(((input.pitchUp ? 1 : 0) - (input.pitchDown ? 1 : 0) - input.joyY) * yDir, -1, 1);
+            // [修正] 搖桿俯仰方向原本與鍵盤相反（鍵盤 ↓/S = 拉桿抬頭，搖桿下拉卻是壓頭）。
+            // 現在統一為標準飛行桿：下拉(+joyY) = 抬頭、上推 = 俯衝；覺得反了可按 Y軸 切換。
+            const rawPitch = THREE.MathUtils.clamp(((input.pitchUp ? 1 : 0) - (input.pitchDown ? 1 : 0) + input.joyY) * yDir, -1, 1);
             const rawRoll = THREE.MathUtils.clamp((input.rollLeft ? 1 : 0) - (input.rollRight ? 1 : 0) - input.joyX, -1, 1);
             const rawYaw = THREE.MathUtils.clamp((input.yawLeft ? 1 : 0) - (input.yawRight ? 1 : 0), -1, 1);
 
@@ -1946,11 +2060,15 @@
 
             if (plane.flightAssist && Math.abs(rawRoll) < 0.04) {
                 const e2 = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
-                e2.z = THREE.MathUtils.lerp(e2.z, 0, dt * 1.35 * plane.assistMult);
-                if (Math.abs(rawPitch) < 0.04 && Math.abs(e2.x) < 0.25) {
-                    e2.x = THREE.MathUtils.lerp(e2.x, 0, dt * 0.55 * plane.assistMult);
+                // [修正] 接近垂直爬升/俯衝 (|pitch| > ~69°) 時 YXZ 歐拉角處於萬向鎖，
+                // 修改 z 會讓航向突然跳動，因此該範圍內不介入自動改平。
+                if (Math.abs(e2.x) < 1.2) {
+                    e2.z = THREE.MathUtils.lerp(e2.z, 0, dt * 1.35 * plane.assistMult);
+                    if (Math.abs(rawPitch) < 0.04 && Math.abs(e2.x) < 0.25) {
+                        e2.x = THREE.MathUtils.lerp(e2.x, 0, dt * 0.55 * plane.assistMult);
+                    }
+                    plane.quaternion.setFromEuler(e2);
                 }
-                plane.quaternion.setFromEuler(e2);
             }
 
             const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
@@ -2015,11 +2133,7 @@
                 return;
             }
 
-            const islList = useFallback2D
-                ? fallbackIslands
-                : Array.from(activeChunks.values()).flatMap(c => c.islands);
-
-            for (const isl of islList) {
+            for (const isl of getIslandList()) {
                 const d = Math.hypot(plane.position.x - isl.x, plane.position.z - isl.z);
                 if (d < isl.radius) {
                     const groundY = (1 - d / isl.radius) * isl.height + 2.5;
@@ -2058,8 +2172,14 @@
 
             if (plane.position.distanceTo(targetPos) < 22.5) {
                 if (!useFallback2D && challenge.ringQueue[0]) {
-                    scene.remove(challenge.ringQueue[0]);
-                    challenge.ringQueue.shift();
+                    const old = challenge.ringQueue.shift();
+                    scene.remove(old);
+                    old.traverse(o => {
+                        if (o.isMesh) {
+                            if (o.geometry) o.geometry.dispose();
+                            if (o.material) o.material.dispose();
+                        }
+                    });
                 }
                 challenge.fallbackRings.shift();
                 spawnNextRing(false);
@@ -2154,12 +2274,8 @@
             ctx.translate(cx, cy);
             ctx.rotate(headingRad);
 
-            const islList = useFallback2D
-                ? fallbackIslands
-                : Array.from(activeChunks.values()).flatMap(ch => ch.islands);
-
             ctx.fillStyle = 'rgba(74, 222, 128, 0.7)';
-            for (const isl of islList) {
+            for (const isl of getIslandList()) {
                 const rx = (isl.x - plane.position.x) * scale;
                 const rz = (isl.z - plane.position.z) * scale;
                 if (Math.hypot(rx, rz) < cx - 3) {
@@ -2245,7 +2361,6 @@
                 const dz = isl.z - plane.position.z;
                 const rx = dx * cosY - dz * sinY;
                 const rz = dx * sinY + dz * cosY;
-                // 在 2D 透視備援中讓前方與環繞島嶼皆可視
                 const depth = Math.max(180, -rz + 900);
                 const scale = 680 / depth;
                 const sx = w * 0.5 + rx * scale;
@@ -2342,14 +2457,18 @@
             if (currentState === GameState.MENU) {
                 const t = clock.getElapsedTime() * 0.22;
                 plane.position.set(Math.sin(t) * 200, 78 + Math.sin(t * 2) * 8, Math.cos(t) * 200);
-                const nextT = t + 0.05;
                 if (airplaneGroup) {
+                    airplaneGroup.visible = true;
                     airplaneGroup.position.copy(plane.position);
-                    airplaneGroup.lookAt(new THREE.Vector3(Math.sin(nextT) * 200, 78 + Math.sin(nextT * 2) * 8, Math.cos(nextT) * 200));
+                    // [修正] Object3D.lookAt 對一般物件是讓 +Z 軸指向目標，而機頭是 -Z，
+                    // 原本看向「前方」會讓選單裡的飛機倒著飛。改成看向「後方」讓機頭朝行進方向。
+                    const pt = t - 0.05;
+                    airplaneGroup.lookAt(new THREE.Vector3(Math.sin(pt) * 200, 78 + Math.sin(pt * 2) * 8, Math.cos(pt) * 200));
                 }
                 if (currentRuntime) {
                     currentRuntime.propellers.forEach(p => { p.rotation.z += 35 * dt; });
                 }
+                camera.up.set(0, 1, 0);
                 camera.position.set(plane.position.x + Math.cos(t) * 24, plane.position.y + 8, plane.position.z + Math.sin(t) * 24);
                 camera.lookAt(plane.position);
                 return;
@@ -2362,6 +2481,7 @@
                 idealPos.y = Math.max(2.5, idealPos.y);
                 camera.position.lerp(idealPos, Math.min(1, dt * 8.5));
                 const lookAhead = new THREE.Vector3(0, 1.2, -22).applyQuaternion(plane.quaternion).add(plane.position);
+                camera.up.set(0, 1, 0);
                 camera.lookAt(lookAhead);
                 camera.fov = THREE.MathUtils.lerp(camera.fov, plane.boost ? 76 : 62, dt * 5);
                 camera.updateProjectionMatrix();
@@ -2380,15 +2500,17 @@
                     Math.max(3.0, plane.position.y + 6.5),
                     plane.position.z + Math.cos(camOrbitAngle) * radius
                 );
+                camera.up.set(0, 1, 0);
                 camera.lookAt(plane.position);
             }
         }
 
         function update3DEnvironment(elapsed, dt) {
             if (!oceanMesh || !skyDome) return;
-            const snap = 75;
-            const sx = Math.round(plane.position.x / snap) * snap;
-            const sz = Math.round(plane.position.z / snap) * snap;
+            // [修正] 原本以 75 為單位對齊，但海洋網格格距是 7200/88≈81.8，
+            // 兩者不整除會讓每次跟隨跳格時整片波浪「彈」一下。改成以格距對齊。
+            const sx = Math.round(plane.position.x / OCEAN_STEP) * OCEAN_STEP;
+            const sz = Math.round(plane.position.z / OCEAN_STEP) * OCEAN_STEP;
 
             oceanMesh.position.set(sx, 0, sz);
             skyDome.position.set(plane.position.x, 0, plane.position.z);
@@ -2441,16 +2563,24 @@
             hangarSelectedId = selectedAircraftId;
             document.getElementById('hangar-modal').classList.remove('hidden');
 
+            renderHangarGrid();
+            selectHangarAircraft(hangarSelectedId);
+            resizeHangarPreview();
+            // 版面在 modal 顯示後才穩定，下一幀再量一次尺寸（手機直式 / 橫式切換時尤其需要）
+            requestAnimationFrame(resizeHangarPreview);
+            const body = document.getElementById('hangar-body');
+            if (body) body.scrollTop = 0;
+        }
+
+        function resizeHangarPreview() {
             const canvas = document.getElementById('hangar-preview-canvas');
+            if (!canvas || !hangarRenderer) return;
             const rect = canvas.parentElement.getBoundingClientRect();
-            if (hangarRenderer && rect.width > 0 && rect.height > 0) {
+            if (rect.width > 0 && rect.height > 0) {
                 hangarRenderer.setSize(rect.width, rect.height);
                 hangarCamera.aspect = rect.width / rect.height;
                 hangarCamera.updateProjectionMatrix();
             }
-
-            renderHangarGrid();
-            selectHangarAircraft(hangarSelectedId);
         }
 
         function closeHangarModal() {
@@ -2516,7 +2646,10 @@
             }
 
             if (!useFallback2D && hangarScene) {
-                if (hangarPreviewMesh) hangarScene.remove(hangarPreviewMesh);
+                if (hangarPreviewMesh) {
+                    hangarScene.remove(hangarPreviewMesh);
+                    disposeGroupGeos(hangarPreviewMesh);
+                }
                 const built = buildAircraftMesh(ac.id);
                 hangarPreviewMesh = built.group;
                 hangarPreviewRuntime = built.runtime;
@@ -2547,6 +2680,11 @@
         }
 
         function setupControls() {
+            // iOS Safari 無視 user-scalable=no，雙指縮放需用 gesture 事件阻擋
+            ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
+                document.addEventListener(evt, e => e.preventDefault());
+            });
+
             window.addEventListener('keydown', e => {
                 switch (e.code) {
                     case 'KeyW': case 'ArrowUp': input.pitchDown = true; break;
@@ -2557,10 +2695,12 @@
                     case 'KeyE': input.yawRight = true; break;
                     case 'ShiftLeft': case 'ShiftRight': input.throttleUp = true; break;
                     case 'ControlLeft': case 'ControlRight': input.throttleDown = true; break;
-                    case 'Space': input.boost = true; break;
+                    case 'Space': input.boost = true; if (currentState === GameState.PLAYING) e.preventDefault(); break;
                     case 'KeyC': if (currentState === GameState.PLAYING) cycleCamera(); break;
                     case 'Escape': if (currentState === GameState.PLAYING || currentState === GameState.PAUSED) togglePause(); break;
                 }
+                // 遊戲中阻擋方向鍵捲動頁面
+                if (currentState === GameState.PLAYING && e.code.startsWith('Arrow')) e.preventDefault();
             });
 
             window.addEventListener('keyup', e => {
@@ -2575,6 +2715,12 @@
                     case 'ControlLeft': case 'ControlRight': input.throttleDown = false; break;
                     case 'Space': input.boost = false; break;
                 }
+            });
+
+            // 視窗失焦時清除所有按鍵，避免切換分頁後飛機卡在持續轉向
+            window.addEventListener('blur', () => {
+                input.pitchUp = input.pitchDown = input.rollLeft = input.rollRight = false;
+                input.yawLeft = input.yawRight = input.throttleUp = input.throttleDown = input.boost = false;
             });
 
             const canvas = document.getElementById('game-canvas');
@@ -2720,7 +2866,9 @@
                 }
             }, { passive: false });
 
-            track.addEventListener('touchend', () => { thrTouchId = null; });
+            const onThrRelease = () => { thrTouchId = null; };
+            track.addEventListener('touchend', onThrRelease);
+            track.addEventListener('touchcancel', onThrRelease);
             track.addEventListener('mousedown', e => {
                 e.stopPropagation();
                 mouseThr = true;
@@ -2758,6 +2906,10 @@
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            // [修正] 手機旋轉螢幕後，機庫預覽畫布也要重新量尺寸
+            if (!document.getElementById('hangar-modal').classList.contains('hidden')) {
+                resizeHangarPreview();
+            }
         }
 
         // ============================================================================
@@ -2770,12 +2922,10 @@
             updateAircraftLabels();
             setupControls();
             window.addEventListener('resize', onResize);
+            window.addEventListener('orientationchange', () => setTimeout(onResize, 250));
             updateChunks(true);
 
             try {
-                if (typeof THREE === 'undefined') {
-                    throw new Error('Three.js 未載入');
-                }
                 initThreeRenderer();
                 useFallback2D = false;
                 document.getElementById('engine-renderer-badge').textContent = 'Three.js WebGL 3D';
@@ -2783,6 +2933,9 @@
             } catch (err) {
                 console.warn('3D 引擎無法啟動，改用 2D 透視飛行渲染器:', err);
                 useFallback2D = true;
+                lastChunkX = null;
+                lastChunkZ = null;
+                updateChunks(true);
                 document.getElementById('engine-renderer-badge').textContent = '2D 透視備援渲染器';
                 reportRuntimeStatus(`已切換至 2D 飛行渲染器 (${err.message || 'WebGL 停用'})`, 'warn');
                 renderFallback2D(0);
@@ -2802,9 +2955,11 @@
                     update3DEnvironment(elapsed, dt);
                     if (currentState === GameState.PLAYING) {
                         updateFlightPhysics(dt);
-                        updateChunks(false);
                     }
                     update3DCamera(dt);
+                    // [修正] 所有狀態都維護區塊 (選單繞行時飛機位置也會變)，並且每幀最多建立一個排隊區塊
+                    updateChunks(false);
+                    processChunkQueue();
                     renderer.render(scene, camera);
 
                     if (!document.getElementById('hangar-modal').classList.contains('hidden') && hangarRenderer && hangarPreviewMesh) {
@@ -2828,8 +2983,8 @@
                         plane.position.set(Math.sin(t) * 180, 75, Math.cos(t) * 180);
                     } else if (currentState === GameState.PLAYING) {
                         updateFlightPhysics(dt);
-                        updateChunks(false);
                     }
+                    updateChunks(false);
                     renderFallback2D(elapsed);
                 }
             } catch (err) {
