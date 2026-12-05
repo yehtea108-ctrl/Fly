@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>珊瑚翼飛行模擬器 | Coralwing Flight Simulator</title>
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator</title>
+    <meta name="apple-mobile-web-app-title" content="黑貓飛行">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Crect%20width%3D%22200%22%20height%3D%22200%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%20186%2C132%20C%20198%2C142%20194%2C164%20176%2C174%20C%20166%2C180%20156%2C182%20146%2C184%20L%2054%2C184%20C%2046%2C166%2050%2C140%2066%2C124%20C%2050%2C118%2043%2C100%2044%2C88%20L%2014%2C78%20L%2044%2C88%20L%2012%2C90%20L%2044%2C88%20L%2016%2C102%20L%2044%2C88%20C%2045%2C80%2046%2C72%2049%2C66%20L%2046%2C22%20L%2082%2C44%20L%20100%2C42%20L%20100%2C57%20L%2090%2C62%20Q%2080%2C52%2068%2C58%20Q%2080%2C73%2090%2C62%20L%20100%2C57%20L%20110%2C62%20Q%20120%2C52%20132%2C58%20Q%20120%2C73%20110%2C62%20L%20100%2C57%20L%20100%2C82%20L%20100%2C90%20C%2095%2C100%2084%2C100%2082%2C90%20C%2084%2C100%2095%2C100%20100%2C90%20C%20105%2C100%20116%2C100%20118%2C90%20C%20116%2C100%20105%2C100%20100%2C90%20L%20100%2C82%20L%20100%2C57%20L%20100%2C42%20L%20118%2C44%20L%20154%2C22%20L%20151%2C66%20C%20154%2C72%20156%2C80%20156%2C88%20L%20186%2C78%20L%20156%2C88%20L%20188%2C90%20L%20156%2C88%20L%20184%2C102%20L%20156%2C88%20C%20157%2C100%20150%2C118%20134%2C124%20C%20150%2C140%20154%2C166%20146%2C184%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Three.js r128；cdnjs 失敗時自動改用 jsDelivr 備援來源 -->
@@ -37,7 +41,7 @@
         #joystick-touch-area, #throttle-slider-track {
             touch-action: none;
         }
-        #start-screen, #pause-screen, #gameover-screen, #hangar-modal, #hangar-body, #hangar-grid {
+        #start-screen, #pause-screen, #gameover-screen, #hangar-modal, #hangar-body, #hangar-grid, #settings-modal {
             touch-action: pan-y;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
@@ -228,9 +232,70 @@
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
             pointer-events: none;
         }
+
+        /* ============ 載入畫面：純黑白、一筆畫黑貓 ============ */
+        #loading-screen {
+            position: fixed; inset: 0; z-index: 100;
+            background: #ffffff; color: #000000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.7s ease;
+            touch-action: none;
+        }
+        #loading-screen.fade { opacity: 0; pointer-events: none; }
+        #loading-cat { width: min(46vw, 46vh, 260px); height: min(46vw, 46vh, 260px); }
+        #loading-cat path {
+            stroke-dasharray: 1 2;
+            stroke-dashoffset: 1.02;
+            animation: draw-cat 2.2s ease-in-out forwards;
+        }
+        @keyframes draw-cat { to { stroke-dashoffset: 0; } }
+        @keyframes fade-in-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        #loading-title {
+            margin-top: 18px; font-size: 28px; font-weight: 900; letter-spacing: 0.38em; padding-left: 0.38em;
+            opacity: 0; animation: fade-in-up 0.8s ease 1.9s forwards;
+        }
+        #loading-powered {
+            position: absolute; left: 0; right: 0; text-align: center;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+            font-size: 10px; letter-spacing: 0.08em;
+            opacity: 0; animation: fade-in-up 0.8s ease 2.2s forwards;
+        }
+        /* 渦輪能量耗盡 (冷卻中) */
+        .turbo-locked { background: linear-gradient(90deg, #ef4444, #b91c1c) !important; }
     </style>
 </head>
 <body>
+    <!-- 載入畫面 (純黑白、無光影；一筆畫黑貓會逐筆畫出) -->
+    <div id="loading-screen">
+        <svg id="loading-cat" viewBox="0 0 200 200" aria-label="黑貓">
+            <path pathLength="1" d="M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div id="loading-title">黑貓飛行</div>
+        <div id="loading-powered">Powered By Gemini &amp; Claude</div>
+    </div>
+    <script>
+        (function () {
+            var start = performance.now(), done = false;
+            window.hideLoadingScreen = function (force) {
+                if (done) return; done = true;
+                var el = document.getElementById('loading-screen'); if (!el) return;
+                var wait = force ? 0 : Math.max(0, 3000 - (performance.now() - start));
+                setTimeout(function () {
+                    el.classList.add('fade');
+                    setTimeout(function () { el.style.display = 'none'; }, 750);
+                }, wait);
+            };
+            setTimeout(function () { window.hideLoadingScreen(true); }, 20000); // 保險：最久 20 秒
+        })();
+    </script>
+
+    <!-- 共用黑貓圖標 (一筆畫、純黑白) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="cat-icon" viewBox="0 0 200 200">
+            <path d="M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </symbol>
+    </svg>
+
     <!-- 主 3D / 2D 飛行渲染畫布 -->
     <canvas id="game-canvas"></canvas>
 
@@ -291,6 +356,9 @@
             <button type="button" onclick="resetFlight()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="重新起飛">
                 ↺
             </button>
+            <button type="button" onclick="openSettings()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="設定">
+                ⚙️
+            </button>
             <button type="button" onclick="togglePause()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="暫停">
                 ⏸
             </button>
@@ -310,6 +378,9 @@
     <div id="flight-hud" class="fixed inset-0 z-10 pointer-events-none hidden flex items-center justify-center">
         <div id="warning-banner" class="hidden absolute top-28 bg-red-600/90 border border-red-300 text-white px-5 py-1.5 rounded-full font-bold text-sm sm:text-base tracking-widest shadow-lg stall-blink">
             ⚠️ 警告：空速過低 (STALL)
+        </div>
+        <div id="terrain-banner" class="hidden absolute top-28 bg-red-700/95 border border-amber-200 text-white px-5 py-1.5 rounded-full font-bold text-sm sm:text-base tracking-widest shadow-lg stall-blink">
+            ⚠️ 近地警告：拉起 PULL UP
         </div>
 
         <div id="combo-toast" class="hidden absolute top-36 text-amber-300 font-black text-xl sm:text-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] transition-all">
@@ -381,6 +452,12 @@
 
         <div class="fixed bottom-4 right-4 pointer-events-auto flex items-end gap-3">
             <div class="flex flex-col items-end gap-2.5">
+                <div class="flex flex-col items-end gap-1">
+                    <div class="text-[10px] font-bold text-amber-200 bg-slate-950/55 px-1.5 rounded">渦輪能量 <span id="turbo-pct" class="font-mono-hud">100</span>%</div>
+                    <div class="w-28 h-2.5 rounded-full bg-slate-950/70 border border-amber-300/60 overflow-hidden">
+                        <div id="turbo-fill" class="h-full bg-gradient-to-r from-amber-400 to-orange-500" style="width:100%"></div>
+                    </div>
+                </div>
                 <button type="button" id="touch-boost" class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-2 border-amber-200 text-slate-950 font-black text-xs shadow-xl active:scale-95 flex flex-col items-center justify-center transition">
                     <span class="text-lg leading-none">🔥</span>
                     <span class="mt-0.5">渦輪加速</span>
@@ -419,6 +496,10 @@
                         🛩️ 可選機型：<span id="menu-unlocked-count" class="font-mono-hud">12/12</span>
                     </span>
                 </div>
+                <button type="button" onclick="openSettings()" class="px-3 py-1.5 rounded-xl bg-slate-700/50 hover:bg-slate-600/60 border border-sky-400/40 text-sky-100 text-xs font-bold flex items-center gap-1.5 transition">
+                    <span>⚙️</span>
+                    <span>設定</span>
+                </button>
                 <button type="button" onclick="openHangarModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition">
                     <span>🛩️</span>
                     <span>飛機機庫 (12款)</span>
@@ -435,12 +516,16 @@
             </div>
 
             <div class="text-center mb-5">
+                <div class="mx-auto mb-2 w-16 h-16 bg-white text-black rounded-2xl flex items-center justify-center p-1.5">
+                    <svg class="w-full h-full" aria-label="黑貓"><use href="#cat-icon"/></svg>
+                </div>
                 <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold tracking-widest mb-2">
-                    <span>✈️ CORALWING TROPICAL ARCHIPELAGO</span>
+                    <span>BLACK CAT FLIGHT SIMULATOR</span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-white via-cyan-100 to-amber-200 bg-clip-text text-transparent">
-                    珊瑚翼飛行模擬器
+                    黑貓飛行模擬器
                 </h1>
+                <div id="menu-version" class="font-mono-hud text-[11px] text-sky-300/90 mt-1"></div>
                 <p class="text-sky-200/90 text-xs sm:text-sm mt-1.5">
                     目前出勤座機：<span id="menu-selected-aircraft" class="text-amber-300 font-bold">珊瑚翼經典水上機</span>
                 </p>
@@ -509,7 +594,7 @@
                 <div class="flex items-center gap-2.5">
                     <span class="text-2xl">🛩️</span>
                     <div>
-                        <h2 class="text-xl sm:text-2xl font-black text-white leading-tight">珊瑚翼皇家機庫</h2>
+                        <h2 class="text-xl sm:text-2xl font-black text-white leading-tight">黑貓皇家機庫</h2>
                         <p class="text-xs text-sky-300">內建 12 款不同樣式飛行器，點擊立即預覽與切換出勤</p>
                     </div>
                 </div>
@@ -589,6 +674,54 @@
         </div>
     </div>
 
+    <!-- 設定選單 -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden flex justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-5 sm:p-6 text-white my-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-sky-400/25">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-xl bg-white text-black flex items-center justify-center p-1">
+                        <svg class="w-full h-full" aria-label="黑貓"><use href="#cat-icon"/></svg>
+                    </span>
+                    <div>
+                        <h2 class="text-lg font-black leading-tight">設定</h2>
+                        <p class="text-[11px] text-sky-300">黑貓飛行模擬器 <span id="settings-version" class="font-mono-hud"></span></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSettings()" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-red-500/60 border border-sky-400/30 flex items-center justify-center text-white font-bold transition">✕</button>
+            </div>
+
+            <div class="pt-4 space-y-4">
+                <div>
+                    <div class="text-sm font-bold text-cyan-300 mb-2">🎨 畫質</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-quality="low" onclick="setQuality('low')">低</button>
+                        <button type="button" data-quality="medium" onclick="setQuality('medium')">中</button>
+                        <button type="button" data-quality="high" onclick="setQuality('high')">高</button>
+                    </div>
+                    <p id="quality-desc" class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed"></p>
+                </div>
+
+                <div>
+                    <div class="text-sm font-bold text-cyan-300 mb-2">⏱️ 幀率 (FPS)</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-fps="30" onclick="setFpsCap(30)">30</button>
+                        <button type="button" data-fps="60" onclick="setFpsCap(60)">60</button>
+                        <button type="button" data-fps="0" onclick="setFpsCap(0)">不限</button>
+                    </div>
+                    <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">較低的幀率更省電、機身發熱較少。iPhone 開啟「低電量模式」時系統會強制限制在 30 FPS。</p>
+                </div>
+
+                <div>
+                    <div class="text-sm font-bold text-cyan-300 mb-2">📊 效能與記憶體</div>
+                    <div id="settings-stats" class="font-mono-hud text-[11px] bg-slate-900/70 border border-sky-400/20 rounded-xl p-3 leading-relaxed text-sky-100">--</div>
+                    <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">渦輪推進波、翼尖軌跡等特效皆使用固定數量的物件池循環使用；區塊離開範圍時會釋放幾何體，長時間飛行不會持續累積記憶體。</p>
+                </div>
+            </div>
+
+            <div class="mt-5 text-center text-[10px] text-sky-300/70 tracking-wide">Powered By Gemini &amp; Claude</div>
+        </div>
+    </div>
+
     <!-- 暫停畫面 [修正] 橫向手機上高度不足時可捲動 -->
     <div id="pause-screen" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
         <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto">
@@ -607,6 +740,9 @@
                 </button>
                 <button type="button" onclick="openHangarModal()" class="glass-hud hover:bg-amber-600/40 text-amber-200 border-amber-400/40 w-full py-2.5 rounded-xl font-bold text-sm">
                     🛩️ 切換機庫機型 (12款)
+                </button>
+                <button type="button" onclick="openSettings()" class="glass-hud hover:bg-sky-800/60 w-full py-2.5 rounded-xl font-bold text-sm">
+                    ⚙️ 設定 (畫質 / 幀率)
                 </button>
                 <button type="button" onclick="resetFlight(); togglePause();" class="glass-hud hover:bg-sky-800/60 w-full py-2.5 rounded-xl font-bold text-sm">
                     ↺ 重新起飛
@@ -657,7 +793,8 @@
     <script>
         /**
          * ============================================================================
-         * 珊瑚翼飛行模擬器 (Coralwing Flight Simulator) — 修正版
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.0.0
+         * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
          */
@@ -849,11 +986,16 @@
         // [修正] Three.js 兩個 CDN 都載入失敗時，原本整支腳本會在頂層 new THREE.* 拋錯而白屏；
         // 現在先在選單上明確顯示原因。
         if (typeof THREE === 'undefined') {
+            if (window.hideLoadingScreen) window.hideLoadingScreen(true);
             reportRuntimeStatus('Three.js 載入失敗，請檢查網路連線後重新整理頁面', 'error');
             const badge = document.getElementById('engine-renderer-badge');
             if (badge) badge.textContent = '載入失敗';
             throw new Error('Three.js 未載入');
         }
+
+        const GAME_NAME = '黑貓飛行模擬器';
+        const GAME_VERSION = 'v1.0.0';
+        const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
             const ac = AIRCRAFT_CATALOG.find(a => a.id === selectedAircraftId) || AIRCRAFT_CATALOG[0];
@@ -873,6 +1015,11 @@
             gain: null,
             isMuted: false,
             ready: false,
+            warnOsc: null,
+            warnGain: null,
+            nextStallAt: 0,
+            nextBeepAt: 0,
+            stallToggle: false,
 
             init() {
                 if (this.ready) return;
@@ -900,6 +1047,16 @@
                     this.filter.connect(this.gain);
                     this.gain.connect(this.ctx.destination);
 
+                    // 警告音專用振盪器 (常駐一組，以音量包絡控制嗶聲，不會持續建立新節點)
+                    this.warnOsc = this.ctx.createOscillator();
+                    this.warnOsc.type = 'square';
+                    this.warnOsc.frequency.value = 880;
+                    this.warnGain = this.ctx.createGain();
+                    this.warnGain.gain.value = 0;
+                    this.warnOsc.connect(this.warnGain);
+                    this.warnGain.connect(this.ctx.destination);
+                    this.warnOsc.start();
+
                     this.osc.start();
                     this.subOsc.start();
                     this.ready = true;
@@ -916,6 +1073,7 @@
                 const now = this.ctx.currentTime;
                 if (this.isMuted || !active) {
                     this.gain.gain.setTargetAtTime(0, now, 0.08);
+                    this.silenceWarnings();
                     return;
                 }
                 const isJet = engineType === 'jet';
@@ -925,6 +1083,41 @@
                 this.subOsc.frequency.setTargetAtTime(freq * (isJet ? 1.5 : 0.5), now, 0.09);
                 this.filter.frequency.setTargetAtTime((isJet ? 360 : 140) + throttle * 300 * boostMult, now, 0.09);
                 this.gain.gain.setTargetAtTime(0.05 + throttle * 0.055, now, 0.09);
+            },
+
+            // 單聲嗶：freq 頻率、dur 秒數、vol 音量
+            warnBeep(freq, dur, vol) {
+                const t = this.ctx.currentTime;
+                this.warnOsc.frequency.setValueAtTime(freq, t);
+                const g = this.warnGain.gain;
+                g.cancelScheduledValues(t);
+                g.setValueAtTime(vol, t);
+                g.setValueAtTime(0, t + dur);
+            },
+
+            // stall：失速警報 (雙音交替)；beepInterval：近地 / 近水 / 前方地形「B-B-B」嗶聲間隔 (秒)，null = 無
+            updateWarnings(stall, beepInterval) {
+                if (!this.ready || this.isMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (beepInterval !== null) {
+                    if (now >= this.nextBeepAt) {
+                        this.warnBeep(1250, 0.07, 0.1);
+                        this.nextBeepAt = now + beepInterval;
+                    }
+                } else if (stall) {
+                    if (now >= this.nextStallAt) {
+                        this.stallToggle = !this.stallToggle;
+                        this.warnBeep(this.stallToggle ? 780 : 560, 0.2, 0.09);
+                        this.nextStallAt = now + 0.24;
+                    }
+                }
+            },
+
+            silenceWarnings() {
+                if (!this.ready || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                this.warnGain.gain.cancelScheduledValues(t);
+                this.warnGain.gain.setValueAtTime(0, t);
             },
 
             playRing(combo) {
@@ -995,7 +1188,7 @@
         // 飛行物理、無邊際區塊 (1200m) 與無盡穿環挑戰狀態
         // ============================================================================
         const CHUNK_SIZE = 1200;
-        const CHUNK_RADIUS = 2; // 5x5 活動區塊
+        let CHUNK_RADIUS = 2; // 活動區塊半徑 (由畫質設定決定)
         const activeChunks = new Map();
         let lastChunkX = null;
         let lastChunkZ = null;
@@ -1047,7 +1240,11 @@
             vy: 0,                // 垂直速度 (負值 = 下降)
             groundOffset: 1.55,
             groundSpawn: false,
-            colPts: []
+            colPts: [],
+            wingSpan: 13.6,
+            // ---- 渦輪能量 ----
+            turbo: 1,
+            turboLocked: false
         };
 
         const challenge = {
@@ -1091,8 +1288,21 @@
 
         // 海洋網格尺寸與格距；[修正] 跟隨時要以「格距」為單位對齊，否則波浪會隨移動跳動
         const OCEAN_SIZE = 7200;
-        const OCEAN_SEGS = 88;
-        const OCEAN_STEP = OCEAN_SIZE / OCEAN_SEGS;
+        let OCEAN_SEGS = 88;
+        let OCEAN_STEP = OCEAN_SIZE / OCEAN_SEGS;
+
+        // ---- 畫質 / 幀率設定 (僅存在於目前執行期) ----
+        const QUALITY_PRESETS = {
+            low:    { label: '低', pixelRatio: 1,   oceanSegs: 40, chunkRadius: 1, clouds: 2, waves: 6,  trails: false, fog: 0.0009,
+                      desc: '像素比 1.0｜海面 40 格｜視野 3×3 區塊｜雲 2 朵｜無翼尖軌跡｜推進波 6 環' },
+            medium: { label: '中', pixelRatio: 1.5, oceanSegs: 64, chunkRadius: 2, clouds: 3, waves: 10, trails: true,  fog: 0.0005,
+                      desc: '像素比 1.5｜海面 64 格｜視野 5×5 區塊｜雲 3 朵｜翼尖軌跡｜推進波 10 環' },
+            high:   { label: '高', pixelRatio: 2,   oceanSegs: 88, chunkRadius: 2, clouds: 4, waves: 14, trails: true,  fog: 0.0005,
+                      desc: '像素比 2.0｜海面 88 格｜視野 5×5 區塊｜雲 4 朵｜翼尖軌跡｜推進波 14 環' }
+        };
+        let qualityLevel = 'high';
+        let fpsCap = 60; // 0 = 不限
+        function Q() { return QUALITY_PRESETS[qualityLevel]; }
 
         function hash2D(x, z, seed = 1337) {
             let h = Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(seed, 1442695041);
@@ -1176,17 +1386,32 @@
             SharedAssets.hangarRoofMat = new THREE.MeshLambertMaterial({ color: 0xea580c });
         }
 
+        // 海面網格 (畫質變更時可重建)
+        function createOceanGeometry(segs) {
+            const g = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, segs, segs);
+            g.rotateX(-Math.PI / 2);
+            const pos = g.attributes.position;
+            oceanBaseXZ = new Float32Array(pos.count * 2);
+            for (let i = 0; i < pos.count; i++) {
+                oceanBaseXZ[i * 2] = pos.getX(i);
+                oceanBaseXZ[i * 2 + 1] = pos.getZ(i);
+            }
+            OCEAN_SEGS = segs;
+            OCEAN_STEP = OCEAN_SIZE / segs;
+            return g;
+        }
+
         function initThreeRenderer() {
             const canvas = document.getElementById('game-canvas');
             renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q().pixelRatio));
             // [修正] 原本陰影相機 far=500，但太陽光距離目標約 880，陰影根本不會出現卻仍每幀多跑一次陰影 pass。直接關閉。
             renderer.shadowMap.enabled = false;
 
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x38bdf8);
-            scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0005);
+            scene.fog = new THREE.FogExp2(0x7dd3fc, Q().fog);
 
             camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4800);
             clock = new THREE.Clock();
@@ -1237,14 +1462,7 @@
             );
             scene.add(sunSphere);
 
-            oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGS, OCEAN_SEGS);
-            oceanGeo.rotateX(-Math.PI / 2);
-            const pos = oceanGeo.attributes.position;
-            oceanBaseXZ = new Float32Array(pos.count * 2);
-            for (let i = 0; i < pos.count; i++) {
-                oceanBaseXZ[i * 2] = pos.getX(i);
-                oceanBaseXZ[i * 2 + 1] = pos.getZ(i);
-            }
+            oceanGeo = createOceanGeometry(Q().oceanSegs);
             const oceanMat = new THREE.MeshPhongMaterial({
                 color: 0x0891b2,
                 emissive: 0x083344,
@@ -1256,9 +1474,11 @@
             oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
             scene.add(oceanMesh);
 
+            CHUNK_RADIUS = Q().chunkRadius;
             equipAircraft(selectedAircraftId);
             updateChunks(true);
             initHangarPreview();
+            initThrustWaves();
         }
 
         function disposeGroupGeos(group) {
@@ -1517,6 +1737,7 @@
                 const cloud = makeInstanced(SharedAssets.cloudPuffGeo, SharedAssets.cloudMat, puffMats);
                 cloud.position.set((rng() - 0.5) * CHUNK_SIZE, 195 + rng() * 160, (rng() - 0.5) * CHUNK_SIZE);
                 group.add(cloud);
+                cloud.visible = c < Q().clouds;
                 clouds.push(cloud);
             }
 
@@ -1987,6 +2208,7 @@
 
         // 碰撞取樣點 (機身本地座標)：機身中心、機頭、機尾、兩側翼尖、輪子底部
         function rebuildCollisionPoints(span, wy) {
+            plane.wingSpan = span;
             plane.colPts = [
                 new THREE.Vector3(0, 0, 0),
                 new THREE.Vector3(0, 0.2, -5.2),
@@ -2049,7 +2271,8 @@
                 const line = new THREE.Line(geo, matLine);
                 line.frustumCulled = false;
                 scene.add(line);
-                wingtipTrails.push({ line, offset: new THREE.Vector3(xOff, built.wingY, 0.3), points: [] });
+                line.visible = Q().trails;
+                wingtipTrails.push({ line, offset: new THREE.Vector3(xOff, built.wingY, 0.3), count: 0 });
             });
         }
 
@@ -2180,6 +2403,10 @@
             plane.grace = 0;
             plane.onGroundTime = 0;
             plane.groundSpawn = mode !== 'air';
+            plane.turbo = 1;
+            plane.turboLocked = false;
+            resetThrustWaves();
+            updateTurboUI();
 
             if (mode === 'runway') {
                 plane.position.set(AIRPORT.x, AIRPORT.runwayY + plane.groundOffset, AIRPORT.z + 240);
@@ -2202,7 +2429,7 @@
                 airplaneGroup.visible = (cameraMode !== 1);
             }
 
-            wingtipTrails.forEach(t => { t.points = []; });
+            wingtipTrails.forEach(t => { t.count = 0; });
             updateChunks(true);
 
             // 攝影機直接就位，避免從選單位置長距離飛過來
@@ -2245,6 +2472,7 @@
             document.getElementById('waypoint-indicator').classList.add('hidden');
             document.getElementById('start-screen').classList.remove('hidden');
             clearChallengeRings();
+            resetThrustWaves();
             // 重置按住中的輸入，避免回到選單後狀態殘留
             input.boost = false; input.yawLeft = false; input.yawRight = false;
             input.joyX = 0; input.joyY = 0;
@@ -2413,6 +2641,189 @@
         // ============================================================================
         // 飛行物理與 HUD 更新
         // ============================================================================
+        // ============================================================================
+        // 共用暫存物件 (避免每幀配置新物件，降低 GC 與記憶體壓力) 與 DOM 快取
+        // ============================================================================
+        const _e1 = new THREE.Euler(), _e2 = new THREE.Euler();
+        const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+        const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+        const _AX = new THREE.Vector3(1, 0, 0), _AY = new THREE.Vector3(0, 1, 0), _AZ = new THREE.Vector3(0, 0, 1);
+
+        const _domCache = {};
+        function domEl(id) { return _domCache[id] || (_domCache[id] = document.getElementById(id)); }
+        function setTxt(id, v) { const e = domEl(id); if (e._v !== v) { e._v = v; e.textContent = v; } }
+        function setHidden(id, hidden) { const e = domEl(id); if (e._h !== hidden) { e._h = hidden; e.classList.toggle('hidden', hidden); } }
+
+        // ============================================================================
+        // 渦輪能量條：按住消耗，放開或耗盡即停止，之後緩慢恢復；耗盡後需回復到 25% 才能再次啟動
+        // ============================================================================
+        const TURBO_DRAIN = 1 / 6;    // 約 6 秒用完
+        const TURBO_REGEN = 1 / 12;   // 約 12 秒回滿
+        const TURBO_UNLOCK = 0.25;
+
+        function updateTurbo(dt) {
+            const want = input.boost && plane.throttle > 0.25;
+            if (plane.turboLocked && plane.turbo >= TURBO_UNLOCK) plane.turboLocked = false;
+            plane.boost = want && !plane.turboLocked && plane.turbo > 0;
+            if (plane.boost) {
+                plane.turbo = Math.max(0, plane.turbo - TURBO_DRAIN * dt);
+                if (plane.turbo <= 0) {
+                    plane.turboLocked = true;
+                    plane.boost = false;
+                    showToast('渦輪能量耗盡，冷卻中…', 1400);
+                }
+            } else {
+                plane.turbo = Math.min(1, plane.turbo + TURBO_REGEN * dt);
+            }
+            updateTurboUI();
+        }
+
+        function updateTurboUI() {
+            const pct = Math.round(plane.turbo * 100);
+            setTxt('turbo-pct', pct);
+            const fill = domEl('turbo-fill');
+            const w = pct + '%';
+            if (fill._w !== w) { fill._w = w; fill.style.width = w; }
+            if (fill._l !== plane.turboLocked) {
+                fill._l = plane.turboLocked;
+                fill.classList.toggle('turbo-locked', plane.turboLocked);
+                const btn = domEl('touch-boost');
+                if (btn) btn.style.opacity = plane.turboLocked ? '0.45' : '1';
+            }
+        }
+
+        // ============================================================================
+        // 渦輪推進波：機尾持續向後擴散的環形波。固定數量物件池，重複使用，不會累積記憶體。
+        // ============================================================================
+        const WAVE_POOL = 14;
+        const WAVE_LIFE = 0.75;
+        let thrustWaves = [];
+        let waveTimer = 0;
+
+        function initThrustWaves() {
+            if (!scene || thrustWaves.length) return;
+            const geo = new THREE.RingGeometry(0.86, 1.0, 40);
+            for (let i = 0; i < WAVE_POOL; i++) {
+                const mat = new THREE.MeshBasicMaterial({
+                    color: 0xffe9a8, transparent: true, opacity: 0, side: THREE.DoubleSide,
+                    depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.visible = false;
+                mesh.frustumCulled = false;
+                scene.add(mesh);
+                thrustWaves.push({ mesh, mat, age: 0, active: false });
+            }
+        }
+
+        function resetThrustWaves() {
+            for (let i = 0; i < thrustWaves.length; i++) {
+                thrustWaves[i].active = false;
+                thrustWaves[i].mesh.visible = false;
+            }
+            waveTimer = 0;
+        }
+
+        function updateThrustWaves(dt) {
+            if (!thrustWaves.length) return;
+            const maxActive = Math.min(WAVE_POOL, Q().waves);
+            if (plane.boost) {
+                waveTimer -= dt;
+                const interval = WAVE_LIFE / maxActive;
+                while (waveTimer <= 0) {
+                    waveTimer += interval;
+                    for (let i = 0; i < maxActive; i++) {
+                        if (!thrustWaves[i].active) { thrustWaves[i].active = true; thrustWaves[i].age = 0; break; }
+                    }
+                }
+            } else {
+                waveTimer = 0;
+            }
+            const sizeK = THREE.MathUtils.clamp(plane.wingSpan / 13.6, 0.8, 1.5);
+            for (let i = 0; i < thrustWaves.length; i++) {
+                const w = thrustWaves[i];
+                if (!w.active) continue;
+                w.age += dt;
+                const t = w.age / WAVE_LIFE;
+                if (t >= 1 || i >= maxActive) { w.active = false; w.mesh.visible = false; continue; }
+                // 跟著機身，從機尾向後擴散並淡出
+                _v1.set(0, 0.1, 5.2 + t * 9).applyQuaternion(plane.quaternion).add(plane.position);
+                w.mesh.position.copy(_v1);
+                w.mesh.quaternion.copy(plane.quaternion);
+                w.mesh.scale.setScalar((1.1 + t * 5.5) * sizeK);
+                w.mat.opacity = 0.75 * (1 - t) * (1 - t);
+                w.mesh.visible = true;
+            }
+        }
+
+        // ============================================================================
+        // 翼尖軌跡：固定長度緩衝，原地位移，不再每幀配置 Vector3
+        // ============================================================================
+        function updateTrails() {
+            if (!airplaneGroup || !wingtipTrails.length) return;
+            const enabled = Q().trails;
+            const show = enabled && !plane.onGround && (plane.speed > 42 || plane.boost);
+            for (let n = 0; n < wingtipTrails.length; n++) {
+                const tr = wingtipTrails[n];
+                const arr = tr.line.geometry.attributes.position.array;
+                if (show) {
+                    _v1.copy(tr.offset).applyMatrix4(airplaneGroup.matrixWorld);
+                    if (tr.count < 42) tr.count++; else arr.copyWithin(0, 3, 126);
+                    const o = (tr.count - 1) * 3;
+                    arr[o] = _v1.x; arr[o + 1] = _v1.y; arr[o + 2] = _v1.z;
+                } else if (tr.count > 0) {
+                    arr.copyWithin(0, 3, tr.count * 3);
+                    tr.count--;
+                }
+                let lx, ly, lz;
+                if (tr.count > 0) { lx = arr[(tr.count - 1) * 3]; ly = arr[(tr.count - 1) * 3 + 1]; lz = arr[(tr.count - 1) * 3 + 2]; }
+                else { lx = plane.position.x; ly = plane.position.y; lz = plane.position.z; }
+                for (let i = tr.count; i < 42; i++) { arr[i * 3] = lx; arr[i * 3 + 1] = ly; arr[i * 3 + 2] = lz; }
+                tr.line.geometry.attributes.position.needsUpdate = true;
+                tr.line.material.opacity = plane.boost ? 0.72 : 0.32;
+            }
+        }
+
+        // ============================================================================
+        // 警告：失速警報、近地 / 近水 / 前方地形「B-B-B」嗶聲
+        // ============================================================================
+        const warnState = { stall: false, beep: null };
+
+        function computeWarnings(isStalling) {
+            let beep = null;
+            if (!plane.onGround) {
+                // 前方地形預警 (岩石 / 山丘 / 拱門 / 建築)：沿目前航向預測 1.2 秒與 2.6 秒後的位置
+                _v3.set(0, 0, -1).applyQuaternion(plane.quaternion);
+                for (let k = 0; k < 2; k++) {
+                    const t = k === 0 ? 1.2 : 2.6;
+                    _v2.copy(plane.position).addScaledVector(_v3, plane.speed * t);
+                    if (pointHitsObstacle(_v2.x, _v2.y, _v2.z)) {
+                        const iv = k === 0 ? 0.11 : 0.2;
+                        if (beep === null || iv < beep) beep = iv;
+                        break;
+                    }
+                }
+                // 近地 / 近水：下降率過大，或在不能降落的表面 (非水上機的海面) 上空過低
+                const surfA = airportSurfaceAt(plane.position.x, plane.position.z);
+                const landable = surfA !== null || isSeaplane(selectedAircraftId);
+                const agl = plane.position.y - plane.groundOffset - (surfA !== null ? surfA : 0);
+                const sink = -plane.vy;
+                if (agl < 150 && sink > 0.5) {
+                    const tti = agl / sink;
+                    if ((!landable || sink > 9) && tti < 5) {
+                        const iv = tti < 1.2 ? 0.1 : (tti < 2.5 ? 0.17 : (tti < 4 ? 0.28 : 0.4));
+                        if (beep === null || iv < beep) beep = iv;
+                    }
+                }
+                if (!landable && agl < 8 && plane.grace <= 0) {
+                    if (beep === null || 0.35 < beep) beep = 0.35;
+                }
+            }
+            warnState.stall = isStalling && !plane.onGround;
+            warnState.beep = beep;
+            return warnState;
+        }
+
         // 地面 / 水面滑行：推力加速、阻力與煞車、方向舵轉向、達到抬頭速度後拉桿起飛
         function updateGroundPhysics(dt, rawPitch, rawRoll, rawYaw) {
             const water = plane.surface === 'water';
@@ -2431,9 +2842,9 @@
             const authority = THREE.MathUtils.clamp(plane.speed / 8, 0.2, 1) * (1 - Math.min(0.55, plane.speed / 90));
             plane.yawRate = THREE.MathUtils.lerp(plane.yawRate, steer * 0.9 * authority * (water ? 0.7 : 1) * plane.yawMult, dt * 5);
 
-            const euler = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
-            const heading = euler.y + plane.yawRate * dt;
-            let pitch = euler.x;
+            _e1.setFromQuaternion(plane.quaternion, 'YXZ');
+            const heading = _e1.y + plane.yawRate * dt;
+            let pitch = _e1.x;
             if (plane.speed < Vr) {
                 pitch = THREE.MathUtils.lerp(pitch, 0, dt * 4);          // 速度不足：機頭放不起來
             } else if (Math.abs(rawPitch) > 0.05) {
@@ -2442,7 +2853,7 @@
                 pitch = THREE.MathUtils.lerp(pitch, 0, dt * 1.2);
             }
             pitch = THREE.MathUtils.clamp(pitch, 0, 0.5);
-            plane.quaternion.setFromEuler(new THREE.Euler(pitch, heading, 0, 'YXZ'));
+            plane.quaternion.setFromEuler(_e2.set(pitch, heading, 0, 'YXZ'));
 
             const sp = plane.speed * dt;
             plane.position.x += -Math.sin(heading) * sp;
@@ -2469,41 +2880,41 @@
             plane.pitchRate = THREE.MathUtils.lerp(plane.pitchRate, rawPitch * 1.48 * plane.pitchMult, dt * 6.2);
             plane.rollRate = THREE.MathUtils.lerp(plane.rollRate, rawRoll * 2.25 * plane.rollMult, dt * 6.2);
 
-            const euler = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
-            const bankTurn = Math.sin(euler.z) * 0.88 * plane.yawMult;
+            _e1.setFromQuaternion(plane.quaternion, 'YXZ');
+            const bankTurn = Math.sin(_e1.z) * 0.88 * plane.yawMult;
             plane.yawRate = THREE.MathUtils.lerp(plane.yawRate, rawYaw * 0.95 * plane.yawMult + bankTurn, dt * 4.5);
 
-            const qPitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), plane.pitchRate * dt);
-            const qRoll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), plane.rollRate * dt);
-            const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), plane.yawRate * dt);
-            plane.quaternion.multiply(qPitch).multiply(qRoll).multiply(qYaw).normalize();
+            _qa.setFromAxisAngle(_AX, plane.pitchRate * dt);
+            _qb.setFromAxisAngle(_AZ, plane.rollRate * dt);
+            _qc.setFromAxisAngle(_AY, plane.yawRate * dt);
+            plane.quaternion.multiply(_qa).multiply(_qb).multiply(_qc).normalize();
 
             if (plane.flightAssist && Math.abs(rawRoll) < 0.04) {
-                const e2 = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
+                _e2.setFromQuaternion(plane.quaternion, 'YXZ');
                 // 接近垂直時 YXZ 歐拉角處於萬向鎖，不介入自動改平
-                if (Math.abs(e2.x) < 1.2) {
-                    e2.z = THREE.MathUtils.lerp(e2.z, 0, dt * 1.35 * plane.assistMult);
-                    if (Math.abs(rawPitch) < 0.04 && Math.abs(e2.x) < 0.25) {
-                        e2.x = THREE.MathUtils.lerp(e2.x, 0, dt * 0.55 * plane.assistMult);
+                if (Math.abs(_e2.x) < 1.2) {
+                    _e2.z = THREE.MathUtils.lerp(_e2.z, 0, dt * 1.35 * plane.assistMult);
+                    if (Math.abs(rawPitch) < 0.04 && Math.abs(_e2.x) < 0.25) {
+                        _e2.x = THREE.MathUtils.lerp(_e2.x, 0, dt * 0.55 * plane.assistMult);
                     }
-                    plane.quaternion.setFromEuler(e2);
+                    plane.quaternion.setFromEuler(_e2);
                 }
             }
 
-            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
+            _v1.set(0, 0, -1).applyQuaternion(plane.quaternion);
             const targetMax = plane.boost ? plane.boostMaxSpeed : plane.maxSpeed;
             let targetSpeed = plane.minSpeed * 0.8 + plane.throttle * (targetMax - plane.minSpeed * 0.8);
-            targetSpeed -= forward.y * plane.climbBonus;
+            targetSpeed -= _v1.y * plane.climbBonus;
             targetSpeed = THREE.MathUtils.clamp(targetSpeed, 12, plane.boostMaxSpeed);
             plane.speed = THREE.MathUtils.lerp(plane.speed, targetSpeed, dt * 1.45);
 
             const isStalling = plane.speed < plane.minSpeed;
             const stallSink = isStalling ? (plane.minSpeed - plane.speed) * 0.85 : 0;
 
-            plane.position.addScaledVector(forward, plane.speed * dt);
+            plane.position.addScaledVector(_v1, plane.speed * dt);
             plane.position.y -= stallSink * dt;
             if (plane.position.y > 750) plane.position.y = 750;
-            plane.vy = forward.y * plane.speed - stallSink;
+            plane.vy = _v1.y * plane.speed - stallSink;
             return isStalling;
         }
 
@@ -2517,7 +2928,7 @@
                 updateThrottleUI();
             }
 
-            plane.boost = input.boost && plane.throttle > 0.25;
+            updateTurbo(dt);
 
             const yDir = plane.invertY ? -1 : 1;
             // 標準飛行桿：下拉(+joyY) = 抬頭、上推 = 俯衝；覺得反了可按 Y軸 切換
@@ -2549,25 +2960,9 @@
 
             SoundEngine.update(plane.throttle, plane.boost, true, plane.engineType);
 
-            if (!useFallback2D && airplaneGroup && wingtipTrails.length > 0) {
-                const show = !plane.onGround && (plane.speed > 42 || plane.boost);
-                wingtipTrails.forEach(tr => {
-                    if (show) {
-                        tr.points.push(tr.offset.clone().applyMatrix4(airplaneGroup.matrixWorld));
-                        if (tr.points.length > 42) tr.points.shift();
-                    } else if (tr.points.length > 0) {
-                        tr.points.shift();
-                    }
-                    const arr = tr.line.geometry.attributes.position.array;
-                    for (let i = 0; i < 42; i++) {
-                        const pt = tr.points[i] || tr.points[tr.points.length - 1] || plane.position;
-                        arr[i * 3] = pt.x;
-                        arr[i * 3 + 1] = pt.y;
-                        arr[i * 3 + 2] = pt.z;
-                    }
-                    tr.line.geometry.attributes.position.needsUpdate = true;
-                    tr.line.material.opacity = plane.boost ? 0.72 : 0.32;
-                });
+            if (!useFallback2D) {
+                updateTrails();
+                updateThrustWaves(dt);
             }
 
             if (checkCollisions(dt)) return;
@@ -2576,7 +2971,9 @@
                 updateChallenge(dt);
             }
 
-            updateHUD(isStalling);
+            const warn = computeWarnings(isStalling);
+            SoundEngine.updateWarnings(warn.stall, warn.beep);
+            updateHUD(isStalling, warn.beep !== null);
         }
 
         function updateChallenge(dt) {
@@ -2636,13 +3033,7 @@
                 ? challenge.fallbackRings[0]
                 : (challenge.ringQueue[0] ? challenge.ringQueue[0].position : null);
 
-            if (nextP) {
-                document.getElementById('waypoint-dist').textContent = `${Math.round(plane.position.distanceTo(nextP))} m`;
-                const toRing = nextP.clone().sub(plane.position).normalize();
-                const localDir = toRing.applyQuaternion(plane.quaternion.clone().invert());
-                const ang = Math.atan2(localDir.x, -localDir.z);
-                document.getElementById('waypoint-arrow').style.transform = `rotate(${ang}rad)`;
-            }
+            if (nextP) updateWaypointArrow(nextP);
 
             updateChallengeHUD();
         }
@@ -2656,30 +3047,33 @@
             document.getElementById('hud-score').textContent = challenge.score;
         }
 
-        function updateHUD(isStalling) {
-            document.getElementById('hud-speed').textContent = Math.round(plane.speed * 2.1);
-            document.getElementById('hud-alt').textContent = Math.max(0, Math.round(plane.position.y - plane.groundOffset));
-            document.getElementById('hud-coords').textContent = `${(plane.position.x / 1000).toFixed(1)}, ${(-plane.position.z / 1000).toFixed(1)} km`;
-            document.getElementById('hud-throttle-pct').textContent = `${Math.round(plane.throttle * 100)}%`;
-            document.getElementById('boost-badge').classList.toggle('hidden', !plane.boost);
+        function updateHUD(isStalling, terrainWarn) {
+            setTxt('hud-speed', Math.round(plane.speed * 2.1));
+            setTxt('hud-alt', Math.max(0, Math.round(plane.position.y - plane.groundOffset)));
+            setTxt('hud-coords', `${(plane.position.x / 1000).toFixed(1)}, ${(-plane.position.z / 1000).toFixed(1)} km`);
+            setTxt('hud-throttle-pct', `${Math.round(plane.throttle * 100)}%`);
+            setHidden('boost-badge', !plane.boost);
 
-            const euler = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
-            const rollDeg = THREE.MathUtils.radToDeg(euler.z);
-            const pitchPx = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(euler.x) * 1.1, -38, 38);
-            document.getElementById('horizon-pitch').style.transform = `rotate(${-rollDeg}deg) translateY(${pitchPx}px)`;
-            document.getElementById('warning-banner').classList.toggle('hidden', !isStalling);
+            _e1.setFromQuaternion(plane.quaternion, 'YXZ');
+            const rollDeg = THREE.MathUtils.radToDeg(_e1.z);
+            const pitchPx = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(_e1.x) * 1.1, -38, 38);
+            domEl('horizon-pitch').style.transform = `rotate(${-rollDeg}deg) translateY(${pitchPx}px)`;
+            setHidden('terrain-banner', !terrainWarn);
+            setHidden('warning-banner', !(isStalling && !terrainWarn));
 
             updateGroundHint();
             if (gameMode === 'free') updateWaypointArrow(AIRPORT_POS);
 
-            drawMinimap(euler.y);
+            drawMinimap(_e1.y);
         }
 
         function updateWaypointArrow(target) {
             const dist = plane.position.distanceTo(target);
-            document.getElementById('waypoint-dist').textContent = dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist)} m`;
-            const local = target.clone().sub(plane.position).normalize().applyQuaternion(plane.quaternion.clone().invert());
-            document.getElementById('waypoint-arrow').style.transform = `rotate(${Math.atan2(local.x, -local.z)}rad)`;
+            setTxt('waypoint-dist', dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist)} m`);
+            _v2.copy(target).sub(plane.position).normalize();
+            _qa.copy(plane.quaternion).invert();
+            _v2.applyQuaternion(_qa);
+            domEl('waypoint-arrow').style.transform = `rotate(${Math.atan2(_v2.x, -_v2.z)}rad)`;
         }
 
         // 地面滑行 / 進場降落提示
@@ -2703,8 +3097,8 @@
                     txt = `${sink > 9 ? '⚠ ' : '🛬 '}離地 ${Math.round(agl)}m｜下降率 ${sink.toFixed(1)} (9 以內安全)`;
                 }
             }
-            hint.textContent = txt;
-            hint.classList.toggle('hidden', !txt);
+            setTxt('ground-hint', txt);
+            setHidden('ground-hint', !txt);
         }
 
         function drawMinimap(headingRad) {
@@ -2922,10 +3316,10 @@
                 if (airplaneGroup) {
                     airplaneGroup.visible = true;
                     airplaneGroup.position.copy(plane.position);
-                    // [修正] Object3D.lookAt 對一般物件是讓 +Z 軸指向目標，而機頭是 -Z，
-                    // 原本看向「前方」會讓選單裡的飛機倒著飛。改成看向「後方」讓機頭朝行進方向。
+                    // Object3D.lookAt 讓 +Z 指向目標，機頭是 -Z，所以看向「後方」讓機頭朝行進方向
                     const pt = t - 0.05;
-                    airplaneGroup.lookAt(new THREE.Vector3(Math.sin(pt) * 200, 78 + Math.sin(pt * 2) * 8, Math.cos(pt) * 200));
+                    _v1.set(Math.sin(pt) * 200, 78 + Math.sin(pt * 2) * 8, Math.cos(pt) * 200);
+                    airplaneGroup.lookAt(_v1);
                 }
                 if (currentRuntime) {
                     currentRuntime.propellers.forEach(p => { p.rotation.z += 35 * dt; });
@@ -2938,21 +3332,23 @@
 
             if (cameraMode === 0) {
                 const dist = plane.boost ? 19.5 : 16.5;
-                const idealOffset = new THREE.Vector3(0, 4.6, dist).applyQuaternion(plane.quaternion);
-                const idealPos = plane.position.clone().add(idealOffset);
-                idealPos.y = Math.max(2.5, idealPos.y);
-                camera.position.lerp(idealPos, Math.min(1, dt * 8.5));
-                const lookAhead = new THREE.Vector3(0, 1.2, -22).applyQuaternion(plane.quaternion).add(plane.position);
+                _v1.set(0, 4.6, dist).applyQuaternion(plane.quaternion).add(plane.position);
+                _v1.y = Math.max(2.5, _v1.y);
+                camera.position.lerp(_v1, Math.min(1, dt * 8.5));
+                _v2.set(0, 1.2, -22).applyQuaternion(plane.quaternion).add(plane.position);
                 camera.up.set(0, 1, 0);
-                camera.lookAt(lookAhead);
-                camera.fov = THREE.MathUtils.lerp(camera.fov, plane.boost ? 76 : 62, dt * 5);
-                camera.updateProjectionMatrix();
+                camera.lookAt(_v2);
+                const targetFov = plane.boost ? 76 : 62;
+                if (Math.abs(camera.fov - targetFov) > 0.01) {
+                    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 5);
+                    camera.updateProjectionMatrix();
+                }
             } else if (cameraMode === 1) {
-                const cOff = new THREE.Vector3(0, 1.15, -1.6).applyQuaternion(plane.quaternion);
-                camera.position.copy(plane.position).add(cOff);
-                const fLook = new THREE.Vector3(0, 0.9, -40).applyQuaternion(plane.quaternion).add(plane.position);
+                _v1.set(0, 1.15, -1.6).applyQuaternion(plane.quaternion);
+                camera.position.copy(plane.position).add(_v1);
+                _v2.set(0, 0.9, -40).applyQuaternion(plane.quaternion).add(plane.position);
                 camera.up.set(0, 1, 0).applyQuaternion(plane.quaternion);
-                camera.lookAt(fLook);
+                camera.lookAt(_v2);
                 camera.up.set(0, 1, 0);
             } else {
                 camOrbitAngle += dt * 0.35;
@@ -3388,12 +3784,137 @@
         // ============================================================================
         // 啟動與主迴圈 (含自動切換 2D 備援與錯誤回報)
         // ============================================================================
+        // ============================================================================
+        // 設定選單 (畫質 / 幀率 / 效能監控)、品牌初始化
+        // ============================================================================
+        function updateSettingsButtons() {
+            document.querySelectorAll('[data-quality]').forEach(b => {
+                const on = b.dataset.quality === qualityLevel;
+                b.className = 'py-2.5 rounded-xl border text-sm font-bold transition ' + (on
+                    ? 'bg-amber-500/30 border-amber-400 text-amber-100'
+                    : 'bg-slate-800/70 border-sky-400/25 text-sky-200 hover:bg-slate-700/70');
+            });
+            document.querySelectorAll('[data-fps]').forEach(b => {
+                const on = Number(b.dataset.fps) === fpsCap;
+                b.className = 'py-2.5 rounded-xl border text-sm font-bold transition ' + (on
+                    ? 'bg-amber-500/30 border-amber-400 text-amber-100'
+                    : 'bg-slate-800/70 border-sky-400/25 text-sky-200 hover:bg-slate-700/70');
+            });
+            const d = document.getElementById('quality-desc');
+            if (d) d.textContent = Q().desc;
+        }
+
+        function openSettings() {
+            if (currentState === GameState.PLAYING) togglePause();
+            updateSettingsButtons();
+            document.getElementById('settings-modal').classList.remove('hidden');
+            updateSettingsStats();
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function setQuality(level) {
+            if (!QUALITY_PRESETS[level]) return;
+            qualityLevel = level;
+            applyQuality();
+            updateSettingsButtons();
+        }
+
+        function setFpsCap(v) {
+            fpsCap = v;
+            updateSettingsButtons();
+        }
+
+        function applyQuality() {
+            if (useFallback2D || !renderer) return;
+            const q = Q();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            if (scene && scene.fog) scene.fog.density = q.fog;
+
+            if (oceanMesh && OCEAN_SEGS !== q.oceanSegs) {
+                const old = oceanGeo;
+                oceanGeo = createOceanGeometry(q.oceanSegs);
+                oceanMesh.geometry = oceanGeo;
+                old.dispose();
+            }
+
+            wingtipTrails.forEach(t => { t.line.visible = q.trails; });
+            for (let i = 0; i < thrustWaves.length; i++) {
+                if (i >= q.waves) { thrustWaves[i].active = false; thrustWaves[i].mesh.visible = false; }
+            }
+            for (const chunk of activeChunks.values()) {
+                chunk.clouds.forEach((c, i) => { c.visible = i < q.clouds; });
+            }
+
+            // 視野範圍 (區塊半徑)：立即重新整理區塊 (多餘的會被釋放)
+            if (CHUNK_RADIUS !== q.chunkRadius) {
+                CHUNK_RADIUS = q.chunkRadius;
+                lastChunkX = null;
+                lastChunkZ = null;
+                updateChunks(true);
+            }
+        }
+
+        function updateSettingsStats() {
+            const modal = document.getElementById('settings-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            const el = document.getElementById('settings-stats');
+            if (!el) return;
+            const lines = [`FPS：${currentFps}（上限 ${fpsCap > 0 ? fpsCap : '不限'}）`];
+            if (renderer && !useFallback2D) {
+                const info = renderer.info;
+                lines.push(`繪製呼叫：${info.render.calls}｜三角形：${info.render.triangles}`);
+                lines.push(`幾何體：${info.memory.geometries}｜貼圖：${info.memory.textures}`);
+                lines.push(`載入區塊：${activeChunks.size}｜渲染器：WebGL`);
+            } else {
+                lines.push('渲染器：2D 備援');
+            }
+            if (performance && performance.memory) {
+                lines.push(`JS 記憶體：${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB`);
+            }
+            el.textContent = lines.join('\n');
+            el.style.whiteSpace = 'pre-line';
+        }
+
+        // 品牌：版本號、App 圖示 (加到主畫面時使用一筆畫黑貓)
+        function initBranding() {
+            document.title = `${GAME_NAME} ${GAME_VERSION}`;
+            const mv = document.getElementById('menu-version');
+            if (mv) mv.textContent = GAME_VERSION;
+            const sv = document.getElementById('settings-version');
+            if (sv) sv.textContent = GAME_VERSION;
+            try {
+                const c = document.createElement('canvas');
+                c.width = c.height = 180;
+                const g = c.getContext('2d');
+                g.fillStyle = '#ffffff';
+                g.fillRect(0, 0, 180, 180);
+                g.translate(10, 10);
+                g.scale(160 / 200, 160 / 200);
+                g.strokeStyle = '#000000';
+                g.lineWidth = 6.5;
+                g.lineCap = 'round';
+                g.lineJoin = 'round';
+                g.stroke(new Path2D(CAT_PATH));
+                const url = c.toDataURL('image/png');
+                ['apple-touch-icon', 'icon'].forEach(rel => {
+                    let l = document.querySelector(`link[rel="${rel}"]`);
+                    if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); }
+                    l.href = url;
+                });
+            } catch (e) { /* 圖示產生失敗不影響遊戲 */ }
+        }
+
         let loopStart = performance.now();
         let lastFrameTime = performance.now();
 
         function bootstrap() {
             updateAircraftLabels();
             updateSpawnButtons();
+            initBranding();
             setupControls();
             window.addEventListener('resize', onResize);
             window.addEventListener('orientationchange', () => setTimeout(onResize, 250));
@@ -3416,10 +3937,26 @@
             }
 
             requestAnimationFrame(mainLoop);
+            // 啟動完成：載入畫面至少顯示 3 秒，之後平滑淡出進入主選單
+            if (window.hideLoadingScreen) window.hideLoadingScreen(false);
         }
 
-        function mainLoop() {
+        let lastRenderTs = 0, fpsFrames = 0, fpsAccum = 0, currentFps = 0;
+        function mainLoop(ts) {
             requestAnimationFrame(mainLoop);
+            ts = ts || performance.now();
+            // 幀率上限：未到間隔就略過這一幀 (dt 由 clock 累積，物理不受影響)
+            if (fpsCap > 0 && ts - lastRenderTs < 1000 / fpsCap - 1.5) return;
+            const gap = ts - lastRenderTs;
+            lastRenderTs = ts;
+            if (gap < 1000) {
+                fpsFrames++; fpsAccum += gap;
+                if (fpsAccum >= 500) {
+                    currentFps = Math.round(fpsFrames * 1000 / fpsAccum);
+                    fpsFrames = 0; fpsAccum = 0;
+                    updateSettingsStats();
+                }
+            }
 
             try {
                 if (!useFallback2D && renderer && scene && camera && clock) {
