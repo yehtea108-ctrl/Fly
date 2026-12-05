@@ -301,7 +301,7 @@
     <div id="waypoint-indicator" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
         <div class="glass-hud px-4 py-1.5 rounded-full flex items-center gap-2.5 text-white border-amber-400/50 shadow-lg">
             <span id="waypoint-arrow" class="text-amber-400 font-bold text-base inline-block transition-transform duration-75">▲</span>
-            <span class="text-xs text-amber-100">下一檢查點</span>
+            <span id="waypoint-label" class="text-xs text-amber-100">下一檢查點</span>
             <span id="waypoint-dist" class="font-mono-hud text-sm font-bold text-amber-300">260 m</span>
         </div>
     </div>
@@ -354,6 +354,9 @@
                 <span id="boost-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px] animate-pulse">🔥 渦輪全開</span>
             </div>
         </div>
+
+        <!-- 地面滑行 / 降落提示 -->
+        <div id="ground-hint" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 glass-hud px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap shadow-lg"></div>
 
         <!-- 小地圖雷達 -->
         <div class="fixed top-16 right-3 hidden sm:block">
@@ -468,6 +471,18 @@
                 </button>
             </div>
 
+            <!-- 起飛位置 -->
+            <div class="mb-5 bg-slate-900/70 border border-sky-400/20 rounded-2xl p-3.5">
+                <div class="text-xs font-bold text-cyan-300 mb-2">🛫 起飛位置
+                    <span class="text-[10px] font-normal text-sky-300/80">機場島在自由飛行起點正北約 1.4 公里，畫面上方「🛬 機場」箭頭與小地圖橘點可導航</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-spawn="air" onclick="setSpawnMode('air')"><div class="text-lg leading-none">✈️</div><div>空中巡航</div></button>
+                    <button type="button" data-spawn="runway" onclick="setSpawnMode('runway')"><div class="text-lg leading-none">🛫</div><div>機場跑道</div></button>
+                    <button type="button" data-spawn="water" onclick="setSpawnMode('water')"><div class="text-lg leading-none">🌊</div><div>水面起飛<span class="block text-[9px] font-normal opacity-80">僅水上機</span></div></button>
+                </div>
+            </div>
+
             <!-- 操作說明 -->
             <div class="bg-slate-900/70 border border-sky-400/20 rounded-2xl p-3.5 text-xs text-sky-100">
                 <div class="font-bold text-cyan-300 mb-1.5 flex items-center gap-1.5">
@@ -479,7 +494,8 @@
                     <div><span class="text-amber-300 font-bold">W/S 或 ↑/↓</span>：俯仰控制 (可切換 Y 軸反轉)</div>
                     <div><span class="text-amber-300 font-bold">A/D 或 ←/→</span>：滾轉壓坡轉向 (Q/E 方向舵)</div>
                     <div><span class="text-amber-300 font-bold">Shift / Ctrl</span>：加減油門 ｜ <span class="text-amber-300 font-bold">Space</span>：渦輪加速</div>
-                    <div><span class="text-amber-300 font-bold">12 款飛機機庫</span>：隨時切換不同外型與氣動手感</div>
+                    <div><span class="text-amber-300 font-bold">地面起飛</span>：推油門滑行，空速達標後下拉搖桿 / 按 S 抬頭</div>
+                    <div><span class="text-amber-300 font-bold">12 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
                 </div>
             </div>
         </div>
@@ -578,7 +594,13 @@
         <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto">
             <div class="text-4xl mb-2">⏸️</div>
             <h2 class="text-2xl font-black mb-1">飛行已暫停</h2>
-            <p class="text-sm text-sky-200 mb-5">請選擇要繼續飛行、更換機型或返回主選單</p>
+            <p class="text-sm text-sky-200 mb-3">請選擇要繼續飛行、更換機型或返回主選單</p>
+            <div class="mb-1 text-[11px] text-sky-300">起飛位置（按「重新起飛」生效）</div>
+            <div class="grid grid-cols-3 gap-1.5 mb-4">
+                <button type="button" data-spawn="air" onclick="setSpawnMode('air')"><div>✈️ 空中</div></button>
+                <button type="button" data-spawn="runway" onclick="setSpawnMode('runway')"><div>🛫 跑道</div></button>
+                <button type="button" data-spawn="water" onclick="setSpawnMode('water')"><div>🌊 水面</div></button>
+            </div>
             <div class="flex flex-col gap-2.5">
                 <button type="button" onclick="togglePause()" class="btn-coral w-full py-3 rounded-xl font-bold text-base">
                     ▶ 繼續飛行
@@ -769,6 +791,48 @@
 
         // 僅存於目前執行期記憶體的機型選擇
         let selectedAircraftId = 'coralwing_seaplane';
+
+        // ---- 機場島 (固定在區塊 0,-1 的中心，跑道南北向，機頭朝 -Z) ----
+        const AIRPORT = {
+            chunkX: 0, chunkZ: -1,
+            x: 0, z: -1200,
+            rx: 190, rz: 330,          // 島嶼橢圓半徑
+            topY: 3.0, grassY: 3.1, runwayY: 3.3,
+            runwayHalfW: 22, runwayHalfL: 270
+        };
+        const AIRPORT_KEY = `${AIRPORT.chunkX},${AIRPORT.chunkZ}`;
+
+        // 可在水面起降的機型 (雙浮筒 / 船型機身)
+        const SEAPLANE_IDS = new Set(['coralwing_seaplane', 'tradewind_flying_boat']);
+        function isSeaplane(id) { return SEAPLANE_IDS.has(id); }
+        function groundOffsetFor(id) {
+            if (id === 'coralwing_seaplane') return 1.8;
+            if (id === 'tradewind_flying_boat') return 1.45;
+            return 1.55; // 起落架輪子底部到機身中心
+        }
+
+        // 起飛位置：'air' 空中巡航 | 'runway' 機場跑道 | 'water' 水面 (僅水上機)
+        let spawnMode = 'air';
+        function setSpawnMode(m) {
+            spawnMode = m;
+            updateSpawnButtons();
+        }
+        function updateSpawnButtons() {
+            document.querySelectorAll('[data-spawn]').forEach(b => {
+                const on = b.dataset.spawn === spawnMode;
+                b.className = 'spawn-btn py-2 px-1 rounded-xl border text-xs font-bold leading-tight transition ' + (on
+                    ? 'bg-amber-500/30 border-amber-400 text-amber-100'
+                    : 'bg-slate-800/70 border-sky-400/25 text-sky-200 hover:bg-slate-700/70');
+            });
+        }
+        function showToast(msg, ms = 2000) {
+            const toast = document.getElementById('combo-toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toast.classList.add('hidden'), ms);
+        }
 
         function reportRuntimeStatus(message, type = 'ok') {
             const textEl = document.getElementById('engine-status-text');
@@ -974,7 +1038,16 @@
             climbBonus: 28,
             engineType: 'prop',
             flightAssist: true,
-            invertY: false
+            invertY: false,
+            // ---- 地面 / 水面起降 ----
+            onGround: false,
+            surface: null,        // 'runway' | 'water'
+            onGroundTime: 0,
+            grace: 0,             // 剛起飛後的短暫免接地判定
+            vy: 0,                // 垂直速度 (負值 = 下降)
+            groundOffset: 1.55,
+            groundSpawn: false,
+            colPts: []
         };
 
         const challenge = {
@@ -1075,6 +1148,32 @@
                 d.updateMatrix();
                 SharedAssets.leafLocals.push(d.matrix.clone());
             }
+
+            // 拱門碰撞：沿曲線取樣的球體 (本地座標)
+            SharedAssets.archPts = archCurve.getPoints(24);
+
+            // 機場材質 / 跑道貼圖
+            const cv = document.createElement('canvas');
+            cv.width = 128; cv.height = 1024;
+            const c2 = cv.getContext('2d');
+            c2.fillStyle = '#3b424c';
+            c2.fillRect(0, 0, 128, 1024);
+            c2.fillStyle = '#f1f5f9';
+            c2.fillRect(6, 0, 4, 1024);
+            c2.fillRect(118, 0, 4, 1024);
+            for (let y = 150; y < 880; y += 70) c2.fillRect(61, y, 6, 40);
+            for (let k = 0; k < 8; k++) {
+                c2.fillRect(18 + k * 12, 24, 6, 90);
+                c2.fillRect(18 + k * 12, 910, 6, 90);
+            }
+            const tex = new THREE.CanvasTexture(cv);
+            if (renderer && renderer.capabilities) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            SharedAssets.runwayMat = new THREE.MeshLambertMaterial({ map: tex });
+            SharedAssets.asphaltMat = new THREE.MeshLambertMaterial({ color: 0x3b424c });
+            SharedAssets.towerMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+            SharedAssets.towerCabMat = new THREE.MeshLambertMaterial({ color: 0x0ea5e9 });
+            SharedAssets.hangarMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+            SharedAssets.hangarRoofMat = new THREE.MeshLambertMaterial({ color: 0xea580c });
         }
 
         function initThreeRenderer() {
@@ -1182,6 +1281,83 @@
             return im;
         }
 
+        // 機場島碰撞資料 (建築物方塊使用世界座標)
+        function makeAirportIsland(ox, oz) {
+            const A = AIRPORT;
+            return {
+                x: ox, z: oz,
+                radius: 420,       // 同時用來讓一般島嶼遠離機場
+                drawR: 190,        // 小地圖繪製半徑
+                height: 0,
+                airport: true,
+                boxes: [
+                    { minX: ox - 76, maxX: ox - 64, minZ: oz + 54, maxZ: oz + 66, maxY: A.grassY + 29 },   // 塔台
+                    { minX: ox + 77, maxX: ox + 113, minZ: oz - 75, maxZ: oz - 25, maxY: A.grassY + 15.5 } // 機庫
+                ]
+            };
+        }
+
+        function buildAirport(group, trunkMats, leafMats) {
+            const A = AIRPORT;
+            const g = new THREE.Group();
+            group.add(g);
+
+            const lagoon = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.12, 0.8, 40), SharedAssets.lagoonMat);
+            lagoon.scale.set(A.rx * 1.55, 1, A.rz * 1.3);
+            lagoon.position.y = 0.25;
+            g.add(lagoon);
+
+            const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.97, 1.0, 6, 40), SharedAssets.sandMat);
+            sand.scale.set(A.rx, 1, A.rz);
+            sand.position.y = A.topY - 3;
+            g.add(sand);
+
+            const grass = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.3, 40), SharedAssets.grassMat);
+            grass.scale.set(A.rx, 1, A.rz);
+            grass.position.y = A.topY - 0.05;
+            g.add(grass);
+
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(A.runwayHalfW * 2 + 4, 0.4, A.runwayHalfL * 2 + 4), SharedAssets.asphaltMat);
+            slab.position.y = A.runwayY - 0.2;
+            g.add(slab);
+
+            const rwGeo = new THREE.PlaneGeometry(A.runwayHalfW * 2, A.runwayHalfL * 2);
+            rwGeo.rotateX(-Math.PI / 2);
+            const runway = new THREE.Mesh(rwGeo, SharedAssets.runwayMat);
+            runway.position.y = A.runwayY + 0.03;
+            g.add(runway);
+
+            // 塔台
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(12, 22, 12), SharedAssets.towerMat);
+            tower.position.set(-70, A.grassY + 11, 60);
+            const cab = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 16), SharedAssets.towerCabMat);
+            cab.position.set(-70, A.grassY + 25, 60);
+            // 機庫
+            const hangar = new THREE.Mesh(new THREE.BoxGeometry(36, 13, 50), SharedAssets.hangarMat);
+            hangar.position.set(95, A.grassY + 6.5, -50);
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(38, 1.6, 52), SharedAssets.hangarRoofMat);
+            roof.position.set(95, A.grassY + 13.8, -50);
+            g.add(tower, cab, hangar, roof);
+
+            // 棕櫚樹 (避開跑道與建築)
+            const tmp = new THREE.Object3D();
+            const palmM = new THREE.Matrix4();
+            for (let k = 0; k < 18; k++) {
+                const a = (k / 18) * Math.PI * 2 + 0.2;
+                const px = Math.cos(a) * A.rx * 0.78;
+                const pz = Math.sin(a) * A.rz * 0.78;
+                if (Math.abs(px) < 60) continue;
+                if (Math.hypot(px + 70, pz - 60) < 45 || Math.hypot(px - 95, pz + 50) < 55) continue;
+                tmp.position.set(px, A.grassY, pz);
+                tmp.rotation.set(0, 0, 0);
+                tmp.scale.set(1.1, 1.1, 1.1);
+                tmp.updateMatrix();
+                palmM.copy(tmp.matrix);
+                trunkMats.push(new THREE.Matrix4().multiplyMatrices(palmM, SharedAssets.trunkLocal));
+                for (let l = 0; l < 6; l++) leafMats.push(new THREE.Matrix4().multiplyMatrices(palmM, SharedAssets.leafLocals[l]));
+            }
+        }
+
         function buildChunk(gx, gz) {
             const rng = createSeededRng(gx, gz);
             const group = new THREE.Group();
@@ -1191,6 +1367,9 @@
 
             const islands = [];
             const clouds = [];
+            const isAirportChunk = (gx === AIRPORT.chunkX && gz === AIRPORT.chunkZ);
+            // 機場島先放進清單，讓同區塊內的一般島嶼自動避開
+            if (isAirportChunk) islands.push(makeAirportIsland(ox, oz));
             const count = (gx === 0 && gz === 0) ? 3 : (2 + Math.floor(rng() * 3));
 
             const trunkMats = [];
@@ -1279,6 +1458,7 @@
                     coralMats[c % 4].push(tmp.matrix.clone());
                 }
 
+                let archSpheres = null;
                 if (hasArch) {
                     const arch = new THREE.Mesh(SharedAssets.archGeo, SharedAssets.rockMat);
                     arch.userData.sharedGeo = true;
@@ -1287,6 +1467,14 @@
                     arch.position.set(Math.cos(aAng) * aDist, 0, Math.sin(aAng) * aDist);
                     arch.rotation.y = aAng + Math.PI / 2;
                     islGroup.add(arch);
+                    // 拱門碰撞球 (世界座標)：本地曲線繞 Y 軸旋轉 θ
+                    const th = aAng + Math.PI / 2, cth = Math.cos(th), sth = Math.sin(th);
+                    archSpheres = SharedAssets.archPts.map(p => ({
+                        x: ox + lx + Math.cos(aAng) * aDist + p.x * cth,
+                        y: p.y,
+                        z: oz + lz + Math.sin(aAng) * aDist - p.x * sth,
+                        r: 5.5
+                    }));
                 }
 
                 group.add(islGroup);
@@ -1294,9 +1482,17 @@
                     x: ox + lx,
                     z: oz + lz,
                     radius: radius * 0.78,
-                    height: height * 0.85
+                    height: height * 0.85,
+                    // [修正] 實體碰撞資料：山丘圓錐 / 沙灘 / 山頂岩石 / 海蝕拱門
+                    r0: radius,
+                    h0: height,
+                    reach: Math.max(radius * 1.15, hasArch ? radius * 1.18 + 40 : 0),
+                    peak: { x: ox + lx + radius * 0.1, y: height * 0.72, z: oz + lz - radius * 0.08, r: radius * 0.3 },
+                    arch: archSpheres
                 });
             }
+
+            if (isAirportChunk) buildAirport(group, trunkMats, leafMats);
 
             const trunkInst = makeInstanced(SharedAssets.trunkGeo, SharedAssets.trunkMat, trunkMats);
             if (trunkInst) group.add(trunkInst);
@@ -1477,6 +1673,23 @@
                 runtime.rudder = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.75, 0.5), aMat);
                 runtime.rudder.position.set(0, 1.05, tz + 0.65);
                 group.add(runtime.leftAileron, runtime.rightAileron, runtime.elevator, runtime.rudder);
+            };
+
+            // 輪式起落架 (水上機使用浮筒 / 船體，不需要)
+            const addGear = () => {
+                const tire = mat(0x1e293b, 20);
+                [-1.5, 1.5].forEach(gx => {
+                    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.2), darkMetal);
+                    strut.position.set(gx, -0.55, 0.6);
+                    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 12), tire);
+                    wheel.rotation.z = Math.PI / 2; wheel.position.set(gx, -1.17, 0.6);
+                    group.add(strut, wheel);
+                });
+                const nStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1), darkMetal);
+                nStrut.position.set(0, -0.55, -2.4);
+                const nWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12), tire);
+                nWheel.rotation.z = Math.PI / 2; nWheel.position.set(0, -1.17, -2.4);
+                group.add(nStrut, nWheel);
             };
 
             let wingSpan = 13.6;
@@ -1767,7 +1980,21 @@
                 }
             }
 
+            if (!isSeaplane(id)) addGear();
+
             return { group, runtime, wingSpan, wingY };
+        }
+
+        // 碰撞取樣點 (機身本地座標)：機身中心、機頭、機尾、兩側翼尖、輪子底部
+        function rebuildCollisionPoints(span, wy) {
+            plane.colPts = [
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, 0.2, -5.2),
+                new THREE.Vector3(0, 0.5, 4.2),
+                new THREE.Vector3(-span * 0.46, wy, -0.2),
+                new THREE.Vector3(span * 0.46, wy, -0.2),
+                new THREE.Vector3(0, -plane.groundOffset + 0.25, 0.4)
+            ];
         }
 
         function equipAircraft(id) {
@@ -1783,6 +2010,8 @@
             plane.assistMult = spec.physics.assistMult;
             plane.climbBonus = spec.physics.climbBonus;
             plane.engineType = spec.engineType;
+            plane.groundOffset = groundOffsetFor(spec.id);
+            rebuildCollisionPoints(13.6, 0.92);
 
             updateAircraftLabels();
 
@@ -1795,6 +2024,7 @@
             const built = buildAircraftMesh(spec.id);
             airplaneGroup = built.group;
             currentRuntime = built.runtime;
+            rebuildCollisionPoints(built.wingSpan, built.wingY);
             // [修正] 新機身立刻對齊目前位置/姿態；否則暫停中換機時，新飛機會停在世界原點 (0,0,0) 直到下一次物理更新
             airplaneGroup.position.copy(plane.position);
             airplaneGroup.quaternion.copy(plane.quaternion);
@@ -1844,10 +2074,10 @@
             const turnDelta = isFirst ? 0 : (Math.random() - 0.5) * 0.72;
             challenge.lastHeading += turnDelta;
 
-            const step = isFirst ? 140 : (260 + Math.random() * 75);
+            const step = isFirst ? (plane.groundSpawn ? 420 : 140) : (260 + Math.random() * 75);
             const nx = challenge.lastPos.x - Math.sin(challenge.lastHeading) * step;
             const nz = challenge.lastPos.z - Math.cos(challenge.lastHeading) * step;
-            let ny = isFirst ? 68 : THREE.MathUtils.clamp(challenge.lastPos.y + (Math.random() - 0.48) * 36, 26, 135);
+            let ny = isFirst ? (plane.groundSpawn ? 55 : 68) : THREE.MathUtils.clamp(challenge.lastPos.y + (Math.random() - 0.48) * 36, 26, 135);
 
             for (const isl of getIslandList()) {
                 if (Math.hypot(nx - isl.x, nz - isl.z) < isl.radius * 1.15) {
@@ -1900,7 +2130,7 @@
             challenge.score = 0;
             challenge.combo = 0;
             challenge.maxCombo = 0;
-            challenge.timeLeft = 75;
+            challenge.timeLeft = plane.groundSpawn ? 95 : 75;
             challenge.lastHeading = 0;
             challenge.lastPos.copy(plane.position);
             for (let i = 0; i < 6; i++) {
@@ -1926,20 +2156,44 @@
             const isChallenge = mode === 'challenge';
             document.getElementById('hud-mode-label').textContent = isChallenge ? '無盡穿環挑戰' : '無邊際自由飛行';
             document.getElementById('challenge-stats').classList.toggle('hidden', !isChallenge);
-            document.getElementById('waypoint-indicator').classList.toggle('hidden', !isChallenge);
+            // 穿環模式顯示下一個光環；自由飛行顯示「機場」方位，方便返航降落
+            document.getElementById('waypoint-indicator').classList.remove('hidden');
+            document.getElementById('waypoint-label').textContent = isChallenge ? '下一檢查點' : '🛬 機場';
 
             resetFlight();
         }
 
         function resetFlight() {
-            plane.position.set(0, 82, 220);
+            let mode = spawnMode;
+            if (useFallback2D) mode = 'air'; // 2D 備援渲染器沒有機場
+            if (mode === 'water' && !isSeaplane(selectedAircraftId)) {
+                mode = 'runway';
+                showToast('此機型不是水上機，改由機場跑道起飛', 2600);
+            }
+
             plane.quaternion.identity();
-            plane.speed = 48;
-            plane.throttle = 0.65;
             plane.boost = false;
             plane.pitchRate = 0;
             plane.rollRate = 0;
             plane.yawRate = 0;
+            plane.vy = 0;
+            plane.grace = 0;
+            plane.onGroundTime = 0;
+            plane.groundSpawn = mode !== 'air';
+
+            if (mode === 'runway') {
+                plane.position.set(AIRPORT.x, AIRPORT.runwayY + plane.groundOffset, AIRPORT.z + 240);
+                plane.onGround = true; plane.surface = 'runway';
+                plane.speed = 0; plane.throttle = 0.12;
+            } else if (mode === 'water') {
+                plane.position.set(AIRPORT.x + 300, plane.groundOffset, AIRPORT.z + 250);
+                plane.onGround = true; plane.surface = 'water';
+                plane.speed = 0; plane.throttle = 0.12;
+            } else {
+                plane.position.set(0, 82, 220);
+                plane.onGround = false; plane.surface = null;
+                plane.speed = 48; plane.throttle = 0.65;
+            }
             updateThrottleUI();
 
             if (airplaneGroup) {
@@ -1950,6 +2204,12 @@
 
             wingtipTrails.forEach(t => { t.points = []; });
             updateChunks(true);
+
+            // 攝影機直接就位，避免從選單位置長距離飛過來
+            if (camera && !useFallback2D) {
+                const off = new THREE.Vector3(0, 4.6, 16.5).applyQuaternion(plane.quaternion);
+                camera.position.copy(plane.position).add(off);
+            }
 
             if (gameMode === 'challenge') {
                 initChallengeRings();
@@ -2008,8 +2268,9 @@
 
             const descMap = {
                 time: '倒數時間已結束！看看你在無盡珊瑚礁航道中穿過了幾個光環。',
-                water: '機腹觸水失速迫降！低空掠海時請保持充足空速並拉平機頭。',
-                terrain: '機身擦撞島嶼岩壁！穿越群島時請留意高度表與前方山峰。'
+                water: '機腹觸水迫降！這個機型不是水上機，請降落在機場島跑道，或到機庫換成水上機。',
+                terrain: '機身擦撞岩石、山壁或建築物！穿越群島時請留意前方山峰與海蝕拱門。',
+                hardland: '著陸過猛！接地時請降低下降率 (9 以內)、保持機翼水平並稍微抬頭。'
             };
             document.getElementById('end-desc').textContent = descMap[reason] || descMap.water;
 
@@ -2025,26 +2286,185 @@
         }
 
         // ============================================================================
+        // 碰撞：岩石 / 山丘 / 拱門 / 建築 與 地面 (跑道) / 水面接地判定
+        // ============================================================================
+        const _cpt = new THREE.Vector3();
+        const AIRPORT_POS = new THREE.Vector3(AIRPORT.x, AIRPORT.runwayY, AIRPORT.z);
+
+        function airportSurfaceAt(x, z) {
+            if (!activeChunks.has(AIRPORT_KEY)) return null;
+            const A = AIRPORT;
+            const dx = (x - A.x) / A.rx, dz = (z - A.z) / A.rz;
+            const e = dx * dx + dz * dz;
+            if (e > 0.94 * 0.94) return null;
+            if (Math.abs(x - A.x) < A.runwayHalfW + 2 && Math.abs(z - A.z) < A.runwayHalfL + 2) return A.runwayY;
+            return e < 0.84 * 0.84 ? A.grassY : A.topY;
+        }
+
+        // 單一點是否撞到障礙物 (不含機場跑道 / 海面，那兩者由接地判定處理)
+        function pointHitsObstacle(x, y, z) {
+            const list = getIslandList();
+            for (let i = 0; i < list.length; i++) {
+                const isl = list[i];
+                if (isl.airport) {
+                    if (y > 34) continue;
+                    const b = isl.boxes;
+                    for (let k = 0; k < b.length; k++) {
+                        const bx = b[k];
+                        if (x > bx.minX && x < bx.maxX && z > bx.minZ && z < bx.maxZ && y < bx.maxY && y > AIRPORT.topY) return true;
+                    }
+                    continue;
+                }
+                const dx = x - isl.x, dz = z - isl.z;
+                if (!isl.peak) { // 2D 備援渲染器的簡化島嶼
+                    const d0 = Math.hypot(dx, dz);
+                    if (d0 < isl.radius && y < (1 - d0 / isl.radius) * isl.height + 2.5) return true;
+                    continue;
+                }
+                if (dx * dx + dz * dz > isl.reach * isl.reach) continue;
+                const d = Math.hypot(dx, dz);
+                // 山丘：與視覺上的圓錐 (底半徑 0.74r、高 h、尖端 0.95h) 一致
+                const Rc = isl.r0 * 0.74;
+                if (d < Rc && y < isl.h0 * 0.95 - isl.h0 * d / Rc + 0.8) return true;
+                // 沙灘平台
+                if (d < isl.r0 * 0.9 && y < 3.9) return true;
+                // 山頂岩石
+                const p = isl.peak;
+                const px = x - p.x, py = y - p.y, pz = z - p.z;
+                const pr = p.r * 0.95 + 0.5;
+                if (px * px + py * py + pz * pz < pr * pr) return true;
+                // 海蝕拱門
+                if (isl.arch) {
+                    for (let k = 0; k < isl.arch.length; k++) {
+                        const sp = isl.arch[k];
+                        const ax = x - sp.x, ay = y - sp.y, az = z - sp.z;
+                        const ar = sp.r + 0.8;
+                        if (ax * ax + ay * ay + az * az < ar * ar) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function planeHitsObstacle() {
+            const pts = plane.colPts;
+            for (let i = 0; i < pts.length; i++) {
+                _cpt.copy(pts[i]).applyQuaternion(plane.quaternion).add(plane.position);
+                if (pointHitsObstacle(_cpt.x, _cpt.y, _cpt.z)) return true;
+            }
+            return false;
+        }
+
+        // 回傳 true 代表遊戲結束
+        function checkCollisions(dt) {
+            if (planeHitsObstacle()) {
+                SoundEngine.playCrash(false);
+                triggerGameOver('terrain');
+                return true;
+            }
+
+            const seaplane = isSeaplane(selectedAircraftId);
+            const surfA = airportSurfaceAt(plane.position.x, plane.position.z);
+            const type = surfA !== null ? 'runway' : 'water';
+            const surfY = surfA !== null ? surfA : 0;
+
+            if (plane.onGround) {
+                if (type === 'water' && !seaplane) { // 滑出跑道掉進海裡
+                    SoundEngine.playCrash(true);
+                    triggerGameOver('water');
+                    return true;
+                }
+                plane.surface = type;
+                const bob = type === 'water' ? Math.sin(performance.now() / 1000 * 1.8) * 0.25 : 0;
+                const targetY = surfY + plane.groundOffset + bob;
+                plane.position.y = THREE.MathUtils.lerp(plane.position.y, targetY, Math.min(1, dt * 8));
+                return false;
+            }
+
+            if (plane.grace > 0) return false;
+            const clearance = plane.position.y - plane.groundOffset - surfY;
+            if (clearance > 0) return false;
+
+            // 空中 -> 接地
+            if (type === 'water' && !seaplane) {
+                SoundEngine.playCrash(true);
+                triggerGameOver('water');
+                return true;
+            }
+            const e = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
+            const sink = -plane.vy;
+            const limit = type === 'water' ? 11 : 9;
+            const ok = sink <= limit && Math.abs(e.z) < 0.4 && e.x > -0.2 && e.x < 0.55;
+            if (!ok) {
+                SoundEngine.playCrash(type === 'water');
+                triggerGameOver('hardland');
+                return true;
+            }
+            plane.onGround = true;
+            plane.surface = type;
+            plane.onGroundTime = 0;
+            plane.pitchRate = 0; plane.rollRate = 0; plane.yawRate = 0;
+            plane.quaternion.setFromEuler(new THREE.Euler(Math.max(0, e.x), e.y, 0, 'YXZ'));
+            plane.position.y = surfY + plane.groundOffset;
+            showToast(type === 'water' ? '🌊 水面降落成功' : '🛬 降落成功');
+            return false;
+        }
+
+        // ============================================================================
         // 飛行物理與 HUD 更新
         // ============================================================================
-        function updateFlightPhysics(dt) {
-            if (input.throttleUp) {
-                plane.throttle = Math.min(1.0, plane.throttle + dt * 0.55);
-                updateThrottleUI();
-            }
-            if (input.throttleDown) {
-                plane.throttle = Math.max(0.12, plane.throttle - dt * 0.55);
-                updateThrottleUI();
-            }
+        // 地面 / 水面滑行：推力加速、阻力與煞車、方向舵轉向、達到抬頭速度後拉桿起飛
+        function updateGroundPhysics(dt, rawPitch, rawRoll, rawYaw) {
+            const water = plane.surface === 'water';
+            plane.onGroundTime += dt;
+            const Vr = plane.minSpeed * 1.2;
+            const eff = Math.max(0, (plane.throttle - 0.12) / 0.88);
 
-            plane.boost = input.boost && plane.throttle > 0.25;
+            let accel = eff * 6.2 * (plane.maxSpeed / 98) * (plane.boost ? 1.35 : 1);
+            if (water) accel *= 0.85;
+            const drag = water ? 0.05 * plane.speed + 0.4 : 0.012 * plane.speed + 0.2;
+            const brake = (eff < 0.02 && plane.speed > 0) ? (water ? 0.5 : 2.4) : 0; // 油門收到底 = 煞車
+            plane.speed = THREE.MathUtils.clamp(plane.speed + (accel - drag - brake) * dt, 0, plane.maxSpeed);
 
-            const yDir = plane.invertY ? -1 : 1;
-            // [修正] 搖桿俯仰方向原本與鍵盤相反（鍵盤 ↓/S = 拉桿抬頭，搖桿下拉卻是壓頭）。
-            // 現在統一為標準飛行桿：下拉(+joyY) = 抬頭、上推 = 俯衝；覺得反了可按 Y軸 切換。
-            const rawPitch = THREE.MathUtils.clamp(((input.pitchUp ? 1 : 0) - (input.pitchDown ? 1 : 0) + input.joyY) * yDir, -1, 1);
-            const rawRoll = THREE.MathUtils.clamp((input.rollLeft ? 1 : 0) - (input.rollRight ? 1 : 0) - input.joyX, -1, 1);
-            const rawYaw = THREE.MathUtils.clamp((input.yawLeft ? 1 : 0) - (input.yawRight ? 1 : 0), -1, 1);
+            // 轉向：方向舵 + 搖桿左右
+            const steer = THREE.MathUtils.clamp(rawYaw + rawRoll, -1, 1);
+            const authority = THREE.MathUtils.clamp(plane.speed / 8, 0.2, 1) * (1 - Math.min(0.55, plane.speed / 90));
+            plane.yawRate = THREE.MathUtils.lerp(plane.yawRate, steer * 0.9 * authority * (water ? 0.7 : 1) * plane.yawMult, dt * 5);
+
+            const euler = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
+            const heading = euler.y + plane.yawRate * dt;
+            let pitch = euler.x;
+            if (plane.speed < Vr) {
+                pitch = THREE.MathUtils.lerp(pitch, 0, dt * 4);          // 速度不足：機頭放不起來
+            } else if (Math.abs(rawPitch) > 0.05) {
+                pitch += rawPitch * 1.1 * plane.pitchMult * dt;           // 下拉搖桿 / S = 抬頭
+            } else {
+                pitch = THREE.MathUtils.lerp(pitch, 0, dt * 1.2);
+            }
+            pitch = THREE.MathUtils.clamp(pitch, 0, 0.5);
+            plane.quaternion.setFromEuler(new THREE.Euler(pitch, heading, 0, 'YXZ'));
+
+            const sp = plane.speed * dt;
+            plane.position.x += -Math.sin(heading) * sp;
+            plane.position.z += -Math.cos(heading) * sp;
+            plane.vy = 0;
+            plane.pitchRate = 0;
+            plane.rollRate = 0;
+
+            // 離地
+            if (plane.speed >= Vr && pitch >= 0.12 && plane.onGroundTime > 0.9) {
+                plane.onGround = false;
+                plane.surface = null;
+                plane.grace = 0.6;
+                plane.pitchRate = 0.25;
+                plane.position.y += 0.5;
+                showToast('🛫 起飛！', 1500);
+            }
+            return false;
+        }
+
+        function updateAirPhysics(dt, rawPitch, rawRoll, rawYaw) {
+            plane.grace = Math.max(0, plane.grace - dt);
 
             plane.pitchRate = THREE.MathUtils.lerp(plane.pitchRate, rawPitch * 1.48 * plane.pitchMult, dt * 6.2);
             plane.rollRate = THREE.MathUtils.lerp(plane.rollRate, rawRoll * 2.25 * plane.rollMult, dt * 6.2);
@@ -2060,8 +2480,7 @@
 
             if (plane.flightAssist && Math.abs(rawRoll) < 0.04) {
                 const e2 = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
-                // [修正] 接近垂直爬升/俯衝 (|pitch| > ~69°) 時 YXZ 歐拉角處於萬向鎖，
-                // 修改 z 會讓航向突然跳動，因此該範圍內不介入自動改平。
+                // 接近垂直時 YXZ 歐拉角處於萬向鎖，不介入自動改平
                 if (Math.abs(e2.x) < 1.2) {
                     e2.z = THREE.MathUtils.lerp(e2.z, 0, dt * 1.35 * plane.assistMult);
                     if (Math.abs(rawPitch) < 0.04 && Math.abs(e2.x) < 0.25) {
@@ -2084,6 +2503,31 @@
             plane.position.addScaledVector(forward, plane.speed * dt);
             plane.position.y -= stallSink * dt;
             if (plane.position.y > 750) plane.position.y = 750;
+            plane.vy = forward.y * plane.speed - stallSink;
+            return isStalling;
+        }
+
+        function updateFlightPhysics(dt) {
+            if (input.throttleUp) {
+                plane.throttle = Math.min(1.0, plane.throttle + dt * 0.55);
+                updateThrottleUI();
+            }
+            if (input.throttleDown) {
+                plane.throttle = Math.max(0.12, plane.throttle - dt * 0.55);
+                updateThrottleUI();
+            }
+
+            plane.boost = input.boost && plane.throttle > 0.25;
+
+            const yDir = plane.invertY ? -1 : 1;
+            // 標準飛行桿：下拉(+joyY) = 抬頭、上推 = 俯衝；覺得反了可按 Y軸 切換
+            const rawPitch = THREE.MathUtils.clamp(((input.pitchUp ? 1 : 0) - (input.pitchDown ? 1 : 0) + input.joyY) * yDir, -1, 1);
+            const rawRoll = THREE.MathUtils.clamp((input.rollLeft ? 1 : 0) - (input.rollRight ? 1 : 0) - input.joyX, -1, 1);
+            const rawYaw = THREE.MathUtils.clamp((input.yawLeft ? 1 : 0) - (input.yawRight ? 1 : 0), -1, 1);
+
+            let isStalling = false;
+            if (plane.onGround) updateGroundPhysics(dt, rawPitch, rawRoll, rawYaw);
+            else isStalling = updateAirPhysics(dt, rawPitch, rawRoll, rawYaw);
 
             if (!useFallback2D && airplaneGroup) {
                 airplaneGroup.position.copy(plane.position);
@@ -2106,7 +2550,7 @@
             SoundEngine.update(plane.throttle, plane.boost, true, plane.engineType);
 
             if (!useFallback2D && airplaneGroup && wingtipTrails.length > 0) {
-                const show = plane.speed > 42 || plane.boost;
+                const show = !plane.onGround && (plane.speed > 42 || plane.boost);
                 wingtipTrails.forEach(tr => {
                     if (show) {
                         tr.points.push(tr.offset.clone().applyMatrix4(airplaneGroup.matrixWorld));
@@ -2126,24 +2570,7 @@
                 });
             }
 
-            // 碰撞檢查
-            if (plane.position.y <= 1.6) {
-                SoundEngine.playCrash(true);
-                triggerGameOver('water');
-                return;
-            }
-
-            for (const isl of getIslandList()) {
-                const d = Math.hypot(plane.position.x - isl.x, plane.position.z - isl.z);
-                if (d < isl.radius) {
-                    const groundY = (1 - d / isl.radius) * isl.height + 2.5;
-                    if (plane.position.y < groundY) {
-                        SoundEngine.playCrash(false);
-                        triggerGameOver('terrain');
-                        return;
-                    }
-                }
-            }
+            if (checkCollisions(dt)) return;
 
             if (gameMode === 'challenge') {
                 updateChallenge(dt);
@@ -2231,7 +2658,7 @@
 
         function updateHUD(isStalling) {
             document.getElementById('hud-speed').textContent = Math.round(plane.speed * 2.1);
-            document.getElementById('hud-alt').textContent = Math.max(0, Math.round(plane.position.y));
+            document.getElementById('hud-alt').textContent = Math.max(0, Math.round(plane.position.y - plane.groundOffset));
             document.getElementById('hud-coords').textContent = `${(plane.position.x / 1000).toFixed(1)}, ${(-plane.position.z / 1000).toFixed(1)} km`;
             document.getElementById('hud-throttle-pct').textContent = `${Math.round(plane.throttle * 100)}%`;
             document.getElementById('boost-badge').classList.toggle('hidden', !plane.boost);
@@ -2242,7 +2669,42 @@
             document.getElementById('horizon-pitch').style.transform = `rotate(${-rollDeg}deg) translateY(${pitchPx}px)`;
             document.getElementById('warning-banner').classList.toggle('hidden', !isStalling);
 
+            updateGroundHint();
+            if (gameMode === 'free') updateWaypointArrow(AIRPORT_POS);
+
             drawMinimap(euler.y);
+        }
+
+        function updateWaypointArrow(target) {
+            const dist = plane.position.distanceTo(target);
+            document.getElementById('waypoint-dist').textContent = dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist)} m`;
+            const local = target.clone().sub(plane.position).normalize().applyQuaternion(plane.quaternion.clone().invert());
+            document.getElementById('waypoint-arrow').style.transform = `rotate(${Math.atan2(local.x, -local.z)}rad)`;
+        }
+
+        // 地面滑行 / 進場降落提示
+        function updateGroundHint() {
+            const hint = document.getElementById('ground-hint');
+            if (!hint) return;
+            let txt = '';
+            if (plane.onGround) {
+                const Vr = plane.minSpeed * 1.2;
+                const kt = Math.round(plane.speed * 2.1), vrKt = Math.round(Vr * 2.1);
+                const action = plane.speed >= Vr
+                    ? '下拉搖桿 / 按 S 抬頭起飛！'
+                    : (plane.throttle < 0.2 ? '推高油門 (右側推桿 / Shift)' : '加速中…');
+                txt = `${plane.surface === 'water' ? '🌊 水面滑行' : '🛫 跑道滑行'}｜空速 ${kt} / 抬頭速度 ${vrKt} KTS｜${action}`;
+            } else if (plane.grace <= 0 && plane.vy < -0.3) {
+                const surfA = airportSurfaceAt(plane.position.x, plane.position.z);
+                const canLand = surfA !== null || isSeaplane(selectedAircraftId);
+                const agl = plane.position.y - plane.groundOffset - (surfA !== null ? surfA : 0);
+                if (canLand && agl < 40) {
+                    const sink = -plane.vy;
+                    txt = `${sink > 9 ? '⚠ ' : '🛬 '}離地 ${Math.round(agl)}m｜下降率 ${sink.toFixed(1)} (9 以內安全)`;
+                }
+            }
+            hint.textContent = txt;
+            hint.classList.toggle('hidden', !txt);
         }
 
         function drawMinimap(headingRad) {
@@ -2274,13 +2736,13 @@
             ctx.translate(cx, cy);
             ctx.rotate(headingRad);
 
-            ctx.fillStyle = 'rgba(74, 222, 128, 0.7)';
             for (const isl of getIslandList()) {
+                ctx.fillStyle = isl.airport ? 'rgba(251, 191, 36, 0.95)' : 'rgba(74, 222, 128, 0.7)';
                 const rx = (isl.x - plane.position.x) * scale;
                 const rz = (isl.z - plane.position.z) * scale;
                 if (Math.hypot(rx, rz) < cx - 3) {
                     ctx.beginPath();
-                    ctx.arc(rx, rz, Math.max(2.5, isl.radius * scale), 0, Math.PI * 2);
+                    ctx.arc(rx, rz, Math.max(2.5, (isl.drawR || isl.radius) * scale), 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
@@ -2610,7 +3072,7 @@
                         }">${active ? '出勤中' : '可選用'}</span>
                     </div>
                     <div class="font-bold text-xs sm:text-sm text-white leading-snug mb-1">${ac.name}</div>
-                    <div class="text-[10px] text-sky-300/80">${ac.engineLabel}</div>
+                    <div class="text-[10px] text-sky-300/80">${ac.engineLabel}${isSeaplane(ac.id) ? '<span class="text-cyan-300"> · 🌊水上機</span>' : ''}</div>
                 `;
                 grid.appendChild(btn);
             });
@@ -2621,7 +3083,7 @@
             const ac = AIRCRAFT_CATALOG.find(a => a.id === id) || AIRCRAFT_CATALOG[0];
             const isEquipped = selectedAircraftId === ac.id;
 
-            document.getElementById('hangar-engine-badge').textContent = ac.engineLabel;
+            document.getElementById('hangar-engine-badge').textContent = ac.engineLabel + (isSeaplane(ac.id) ? ' · 可水上起降' : '');
             document.getElementById('preview-name').textContent = ac.name;
             document.getElementById('preview-desc').textContent = ac.desc;
 
@@ -2666,6 +3128,17 @@
             if (!ac || selectedAircraftId === ac.id) return;
             equipAircraft(ac.id);
             SoundEngine.playRing(5);
+            // 暫停中換機：停在地面 / 水面時要重新對齊高度；非水上機不能留在水面
+            if (currentState === GameState.PAUSED && plane.onGround) {
+                if (plane.surface === 'water' && !isSeaplane(ac.id)) {
+                    spawnMode = 'runway';
+                    updateSpawnButtons();
+                    resetFlight();
+                } else {
+                    const sf = airportSurfaceAt(plane.position.x, plane.position.z);
+                    plane.position.y = (sf !== null ? sf : 0) + plane.groundOffset;
+                }
+            }
             selectHangarAircraft(ac.id);
         }
 
@@ -2920,6 +3393,7 @@
 
         function bootstrap() {
             updateAircraftLabels();
+            updateSpawnButtons();
             setupControls();
             window.addEventListener('resize', onResize);
             window.addEventListener('orientationchange', () => setTimeout(onResize, 250));
