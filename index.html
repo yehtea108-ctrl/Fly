@@ -41,7 +41,7 @@
         #joystick-touch-area, #throttle-slider-track {
             touch-action: none;
         }
-        #start-screen, #pause-screen, #gameover-screen, #hangar-modal, #hangar-body, #hangar-grid, #settings-modal {
+        #start-screen, #pause-screen, #gameover-screen, #hangar-modal, #hangar-body, #hangar-grid, #settings-modal, #map-modal {
             touch-action: pan-y;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
@@ -262,6 +262,15 @@
         }
         /* 渦輪能量耗盡 (冷卻中) */
         .turbo-locked { background: linear-gradient(90deg, #ef4444, #b91c1c) !important; }
+        /* 輸入框需要能選取文字 (全域 user-select:none 會讓 iOS 無法輸入) */
+        input { -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+        /* 地圖 */
+        #map-body { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+        #map-canvas { display: block; border-radius: 16px; background: #0b3a57; touch-action: manipulation; }
+        @media (orientation: landscape) {
+            #map-body { flex-direction: row; }
+            #map-side { width: 250px; max-height: 78vh; overflow-y: auto; }
+        }
     </style>
 </head>
 <body>
@@ -306,6 +315,13 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
                 <span id="hud-mode-label" class="text-xs sm:text-sm font-bold tracking-wider text-cyan-200">無邊際自由飛行</span>
                 <span id="hud-coords" class="text-[10px] font-mono-hud bg-sky-500/25 border border-sky-400/30 px-1.5 py-0.5 rounded text-sky-200">0.0, 0.0 km</span>
+            </div>
+
+            <div class="glass-hud px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 text-white text-xs" title="飛行點：每飛行 20 公里 +1">
+                <span>⭐</span>
+                <span id="hud-points" class="font-mono-hud font-bold text-amber-300">0</span>
+                <span id="hud-dist-progress" class="text-[10px] font-mono-hud text-sky-200">0.0/20 km</span>
+                <span id="hud-dev-badge" class="hidden px-1.5 rounded bg-fuchsia-600 text-[9px] font-black">DEV</span>
             </div>
 
             <div class="hidden md:flex glass-hud px-3 py-1.5 rounded-xl items-center gap-2 text-xs text-white">
@@ -355,6 +371,9 @@
             </button>
             <button type="button" onclick="resetFlight()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="重新起飛">
                 ↺
+            </button>
+            <button type="button" onclick="openMap()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition" title="地圖">
+                🗺️
             </button>
             <button type="button" onclick="openSettings()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="設定">
                 ⚙️
@@ -431,7 +450,7 @@
 
         <!-- 小地圖雷達 -->
         <div class="fixed top-16 right-3 hidden sm:block">
-            <div class="glass-hud p-1.5 rounded-full shadow-lg">
+            <div class="glass-hud p-1.5 rounded-full shadow-lg pointer-events-auto cursor-pointer" onclick="openMap()" title="點開地圖" style="touch-action:none">
                 <canvas id="minimap-canvas" width="114" height="114" class="rounded-full block"></canvas>
             </div>
         </div>
@@ -526,6 +545,7 @@
                     黑貓飛行模擬器
                 </h1>
                 <div id="menu-version" class="font-mono-hud text-[11px] text-sky-300/90 mt-1"></div>
+                <div id="menu-points" class="text-[11px] text-amber-200 mt-1"></div>
                 <p class="text-sky-200/90 text-xs sm:text-sm mt-1.5">
                     目前出勤座機：<span id="menu-selected-aircraft" class="text-amber-300 font-bold">珊瑚翼經典水上機</span>
                 </p>
@@ -559,12 +579,13 @@
             <!-- 起飛位置 -->
             <div class="mb-5 bg-slate-900/70 border border-sky-400/20 rounded-2xl p-3.5">
                 <div class="text-xs font-bold text-cyan-300 mb-2">🛫 起飛位置
-                    <span class="text-[10px] font-normal text-sky-300/80">機場島在自由飛行起點正北約 1.4 公里，畫面上方「🛬 機場」箭頭與小地圖橘點可導航</span>
+                    <span class="text-[10px] font-normal text-sky-300/80">機場島在起點正北約 1.4 公里；更遠處每 10～30 公里有一座大型島嶼，可用地圖導航</span>
                 </div>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button type="button" data-spawn="air" onclick="setSpawnMode('air')"><div class="text-lg leading-none">✈️</div><div>空中巡航</div></button>
                     <button type="button" data-spawn="runway" onclick="setSpawnMode('runway')"><div class="text-lg leading-none">🛫</div><div>機場跑道</div></button>
                     <button type="button" data-spawn="water" onclick="setSpawnMode('water')"><div class="text-lg leading-none">🌊</div><div>水面起飛<span class="block text-[9px] font-normal opacity-80">僅水上機</span></div></button>
+                    <button type="button" data-spawn="island" onclick="setSpawnMode('island')"><div class="text-lg leading-none">🏝️</div><div>最近降落島<span class="block text-[9px] font-normal opacity-80">降落後解鎖</span></div></button>
                 </div>
             </div>
 
@@ -595,7 +616,7 @@
                     <span class="text-2xl">🛩️</span>
                     <div>
                         <h2 class="text-xl sm:text-2xl font-black text-white leading-tight">黑貓皇家機庫</h2>
-                        <p class="text-xs text-sky-300">內建 12 款不同樣式飛行器，點擊立即預覽與切換出勤</p>
+                        <p class="text-xs text-sky-300">內建 12 款飛行器，點擊預覽；<span id="hangar-points" class="text-amber-300 font-bold"></span></p>
                     </div>
                 </div>
                 <button type="button" onclick="closeHangarModal()" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-red-500/60 border border-sky-400/30 flex items-center justify-center text-white font-bold transition">
@@ -669,6 +690,32 @@
                     <button type="button" id="btn-hangar-action" onclick="handleHangarAction()" class="btn-coral w-full py-2.5 rounded-xl font-black text-sm text-white shadow-lg">
                         ✓ 目前已裝備此機型
                     </button>
+                    <div id="hangar-msg" class="mt-2 text-center text-[11px] text-amber-200 min-h-[1rem]"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 地圖 -->
+    <div id="map-modal" class="fixed inset-0 z-[45] hidden flex justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+        <div class="glass-panel rounded-3xl p-3 sm:p-4 text-white my-auto" style="max-width:97vw">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/25">
+                <h2 class="text-lg font-black">🗺️ 地圖</h2>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="mapZoom(1)" class="w-8 h-8 rounded-lg bg-slate-800/80 border border-sky-400/30 font-bold">－</button>
+                    <span id="map-range" class="text-[11px] font-mono-hud text-sky-200 w-16 text-center">±40 km</span>
+                    <button type="button" onclick="mapZoom(-1)" class="w-8 h-8 rounded-lg bg-slate-800/80 border border-sky-400/30 font-bold">＋</button>
+                    <button type="button" onclick="closeMap()" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-red-500/60 border border-sky-400/30 font-bold">✕</button>
+                </div>
+            </div>
+            <div id="map-body">
+                <canvas id="map-canvas" width="320" height="320"></canvas>
+                <div id="map-side" class="flex-1 min-w-0 text-xs space-y-2">
+                    <div id="map-next" class="bg-slate-900/70 border border-sky-400/25 rounded-xl p-2.5 leading-relaxed"></div>
+                    <div id="map-target" class="bg-slate-900/70 border border-amber-400/30 rounded-xl p-2.5 leading-relaxed"></div>
+                    <button id="map-clear" type="button" onclick="mapPick(null)" class="hidden w-full py-1.5 rounded-lg bg-slate-800/80 border border-sky-400/30 text-sky-200 font-bold">取消導航目標 (改為自動)</button>
+                    <div id="map-list" class="space-y-1.5"></div>
+                    <p class="text-[10px] text-sky-300/70 leading-relaxed">▲ 橘色直角三角形＝機場島。點地圖上的島嶼或下方清單可設為導航目標，飛行畫面上方的箭頭會指向它。</p>
                 </div>
             </div>
         </div>
@@ -718,7 +765,23 @@
                 </div>
             </div>
 
-            <div class="mt-5 text-center text-[10px] text-sky-300/70 tracking-wide">Powered By Gemini &amp; Claude</div>
+            <div class="pt-4">
+                <div class="text-sm font-bold text-cyan-300 mb-2">🛠️ 開發者模式</div>
+                <div id="dev-off">
+                    <div class="flex gap-2">
+                        <input id="dev-pass" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="輸入密碼"
+                               class="flex-1 min-w-0 rounded-xl bg-slate-900/80 border border-sky-400/30 px-3 py-2 text-sm text-white">
+                        <button type="button" onclick="tryDevMode()" class="px-4 rounded-xl bg-amber-500/30 border border-amber-400 text-amber-100 text-sm font-bold">啟用</button>
+                    </div>
+                </div>
+                <div id="dev-on" class="hidden">
+                    <p class="text-[11px] text-emerald-300 mb-2">✅ 已啟用：所有模式與所有飛機皆已解鎖</p>
+                    <button type="button" onclick="exitDevMode()" class="w-full py-2 rounded-xl bg-red-900/50 border border-red-400/50 text-red-100 text-sm font-bold">退出開發者模式</button>
+                </div>
+                <p id="dev-msg" class="text-[11px] text-sky-300/80 mt-1.5 min-h-[1rem]"></p>
+            </div>
+
+            <div class="mt-3 text-center text-[10px] text-sky-300/70 tracking-wide">Powered By Gemini &amp; Claude</div>
         </div>
     </div>
 
@@ -729,10 +792,11 @@
             <h2 class="text-2xl font-black mb-1">飛行已暫停</h2>
             <p class="text-sm text-sky-200 mb-3">請選擇要繼續飛行、更換機型或返回主選單</p>
             <div class="mb-1 text-[11px] text-sky-300">起飛位置（按「重新起飛」生效）</div>
-            <div class="grid grid-cols-3 gap-1.5 mb-4">
+            <div class="grid grid-cols-4 gap-1.5 mb-4">
                 <button type="button" data-spawn="air" onclick="setSpawnMode('air')"><div>✈️ 空中</div></button>
                 <button type="button" data-spawn="runway" onclick="setSpawnMode('runway')"><div>🛫 跑道</div></button>
                 <button type="button" data-spawn="water" onclick="setSpawnMode('water')"><div>🌊 水面</div></button>
+                <button type="button" data-spawn="island" onclick="setSpawnMode('island')"><div>🏝️ 降落島</div></button>
             </div>
             <div class="flex flex-col gap-2.5">
                 <button type="button" onclick="togglePause()" class="btn-coral w-full py-3 rounded-xl font-bold text-base">
@@ -760,6 +824,7 @@
             <div id="end-icon" class="text-5xl mb-3">🌊</div>
             <h2 id="end-title" class="text-2xl sm:text-3xl font-black mb-2">迫降結束</h2>
             <p id="end-desc" class="text-sm text-sky-200 mb-5">機腹觸水失速迫降！請注意高度表與保持足夠空速。</p>
+            <div id="end-reward" class="hidden mb-4 px-3 py-2 rounded-xl bg-amber-500/25 border border-amber-400/60 text-amber-200 font-black text-lg"></div>
 
             <div id="end-stats" class="bg-slate-900/65 border border-sky-400/25 rounded-2xl p-4 mb-6 grid grid-cols-3 gap-2">
                 <div>
@@ -793,7 +858,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.0.0
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.1.0
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -951,15 +1016,20 @@
         // 起飛位置：'air' 空中巡航 | 'runway' 機場跑道 | 'water' 水面 (僅水上機)
         let spawnMode = 'air';
         function setSpawnMode(m) {
+            if (m === 'island' && !(profile.lastLanded && profile.lastLanded.key !== 'airport')) return;
             spawnMode = m;
             updateSpawnButtons();
         }
         function updateSpawnButtons() {
             document.querySelectorAll('[data-spawn]').forEach(b => {
                 const on = b.dataset.spawn === spawnMode;
-                b.className = 'spawn-btn py-2 px-1 rounded-xl border text-xs font-bold leading-tight transition ' + (on
-                    ? 'bg-amber-500/30 border-amber-400 text-amber-100'
-                    : 'bg-slate-800/70 border-sky-400/25 text-sky-200 hover:bg-slate-700/70');
+                const disabled = b.dataset.spawn === 'island' && !(profile.lastLanded && profile.lastLanded.key !== 'airport');
+                b.disabled = disabled;
+                b.className = 'spawn-btn py-2 px-1 rounded-xl border text-xs font-bold leading-tight transition ' + (disabled
+                    ? 'bg-slate-800/40 border-slate-600/40 text-slate-500 cursor-not-allowed'
+                    : (on
+                        ? 'bg-amber-500/30 border-amber-400 text-amber-100'
+                        : 'bg-slate-800/70 border-sky-400/25 text-sky-200 hover:bg-slate-700/70'));
             });
         }
         function showToast(msg, ms = 2000) {
@@ -994,7 +1064,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.0.0';
+        const GAME_VERSION = 'v1.1.0';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -1293,11 +1363,11 @@
 
         // ---- 畫質 / 幀率設定 (僅存在於目前執行期) ----
         const QUALITY_PRESETS = {
-            low:    { label: '低', pixelRatio: 1,   oceanSegs: 40, chunkRadius: 1, clouds: 2, waves: 6,  trails: false, fog: 0.0009,
+            low:    { label: '低', pixelRatio: 1,   oceanSegs: 40, chunkRadius: 1, clouds: 2, waves: 6,  trails: false, fog: 0.0009, decor: 0.45,
                       desc: '像素比 1.0｜海面 40 格｜視野 3×3 區塊｜雲 2 朵｜無翼尖軌跡｜推進波 6 環' },
-            medium: { label: '中', pixelRatio: 1.5, oceanSegs: 64, chunkRadius: 2, clouds: 3, waves: 10, trails: true,  fog: 0.0005,
+            medium: { label: '中', pixelRatio: 1.5, oceanSegs: 64, chunkRadius: 2, clouds: 3, waves: 10, trails: true,  fog: 0.0005, decor: 0.75,
                       desc: '像素比 1.5｜海面 64 格｜視野 5×5 區塊｜雲 3 朵｜翼尖軌跡｜推進波 10 環' },
-            high:   { label: '高', pixelRatio: 2,   oceanSegs: 88, chunkRadius: 2, clouds: 4, waves: 14, trails: true,  fog: 0.0005,
+            high:   { label: '高', pixelRatio: 2,   oceanSegs: 88, chunkRadius: 2, clouds: 4, waves: 14, trails: true,  fog: 0.0005, decor: 1,
                       desc: '像素比 2.0｜海面 88 格｜視野 5×5 區塊｜雲 4 朵｜翼尖軌跡｜推進波 14 環' }
         };
         let qualityLevel = 'high';
@@ -1384,6 +1454,11 @@
             SharedAssets.towerCabMat = new THREE.MeshLambertMaterial({ color: 0x0ea5e9 });
             SharedAssets.hangarMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
             SharedAssets.hangarRoofMat = new THREE.MeshLambertMaterial({ color: 0xea580c });
+            // 大型島嶼裝飾用的單位幾何 (以實例矩陣縮放，重複使用)
+            SharedAssets.unitCone = new THREE.ConeGeometry(1, 1, 7);
+            SharedAssets.unitSphere = new THREE.SphereGeometry(1, 8, 6);
+            SharedAssets.unitCyl = new THREE.CylinderGeometry(1, 1, 1, 6);
+            SharedAssets.unitBox = new THREE.BoxGeometry(1, 1, 1);
         }
 
         // 海面網格 (畫質變更時可重建)
@@ -1617,6 +1692,7 @@
                         break;
                     }
                 }
+                if (!tooClose && nearBigIsland(ox + lx, oz + lz, radius * 1.7)) tooClose = true;
                 if (tooClose) continue;
 
                 const islGroup = new THREE.Group();
@@ -1772,7 +1848,7 @@
                                 const lz = (gx === 0 && gz === 0 && i === 0) ? 0 : (rng() - 0.5) * (CHUNK_SIZE * 0.72);
                                 const radius = (gx === 0 && gz === 0 && i === 0) ? 105 : (75 + rng() * 85);
                                 const height = (gx === 0 && gz === 0 && i === 0) ? 38 : (24 + rng() * 48);
-                                fallbackIslands.push({ x: ox + lx, z: oz + lz, radius: radius * 0.78, height: height * 0.85 });
+                                if (!nearBigIsland(ox + lx, oz + lz, radius * 1.7)) fallbackIslands.push({ x: ox + lx, z: oz + lz, radius: radius * 0.78, height: height * 0.85 });
                             }
                         }
                     }
@@ -2307,6 +2383,7 @@
                     ny = Math.max(ny, isl.height + 26);
                 }
             }
+            ny = Math.max(ny, bigIslandClearanceAt(nx, nz));
 
             const pos = new THREE.Vector3(nx, ny, nz);
             challenge.fallbackRings.push(pos);
@@ -2381,7 +2458,7 @@
             document.getElementById('challenge-stats').classList.toggle('hidden', !isChallenge);
             // 穿環模式顯示下一個光環；自由飛行顯示「機場」方位，方便返航降落
             document.getElementById('waypoint-indicator').classList.remove('hidden');
-            document.getElementById('waypoint-label').textContent = isChallenge ? '下一檢查點' : '🛬 機場';
+            setTxt('waypoint-label', isChallenge ? '下一檢查點' : '🧭 導航');
 
             resetFlight();
         }
@@ -2389,6 +2466,9 @@
         function resetFlight() {
             let mode = spawnMode;
             if (useFallback2D) mode = 'air'; // 2D 備援渲染器沒有機場
+            if (mode === 'island' && (useFallback2D || !profile.lastLanded || profile.lastLanded.key === 'airport' || !getIslandByKey(profile.lastLanded.key))) {
+                mode = 'runway';
+            }
             if (mode === 'water' && !isSeaplane(selectedAircraftId)) {
                 mode = 'runway';
                 showToast('此機型不是水上機，改由機場跑道起飛', 2600);
@@ -2408,7 +2488,14 @@
             resetThrustWaves();
             updateTurboUI();
 
-            if (mode === 'runway') {
+            if (mode === 'island') {
+                const isl = getIslandByKey(profile.lastLanded.key);
+                const dl = STRIP_HALF_L * 0.85;
+                plane.position.set(isl.x + dl * isl.sinR, BIG_STRIP_Y + plane.groundOffset, isl.z + dl * isl.cosR);
+                plane.quaternion.setFromAxisAngle(_AY, isl.rot);
+                plane.onGround = true; plane.surface = 'runway';
+                plane.speed = 0; plane.throttle = 0.12;
+            } else if (mode === 'runway') {
                 plane.position.set(AIRPORT.x, AIRPORT.runwayY + plane.groundOffset, AIRPORT.z + 240);
                 plane.onGround = true; plane.surface = 'runway';
                 plane.speed = 0; plane.throttle = 0.12;
@@ -2431,6 +2518,7 @@
 
             wingtipTrails.forEach(t => { t.count = 0; });
             updateChunks(true);
+            updateBigIslands(0, true);
 
             // 攝影機直接就位，避免從選單位置長距離飛過來
             if (camera && !useFallback2D) {
@@ -2491,10 +2579,13 @@
             SoundEngine.update(0, false, false, plane.engineType);
 
             document.getElementById('gameover-screen').classList.remove('hidden');
-            document.getElementById('end-icon').textContent = reason === 'time' ? '⏱️' : (reason === 'water' ? '🌊' : '💥');
-            document.getElementById('end-title').textContent = reason === 'time' ? '挑戰時間到！' : '迫降結束';
+            document.getElementById('end-icon').textContent = reason === 'win' ? '🏆' : (reason === 'time' ? '⏱️' : (reason === 'water' ? '🌊' : '💥'));
+            document.getElementById('end-title').textContent = reason === 'win' ? '挑戰成功！' : (reason === 'time' ? '挑戰時間到！' : '迫降結束');
+            setTxt('end-reward', reason === 'win' ? `🎁 獲勝獎勵 +${WIN_REWARD_POINTS} 飛行點` : '');
+            setHidden('end-reward', reason !== 'win');
 
             const descMap = {
+                win: `你在時間內穿過了 ${CHALLENGE_TARGET} 個光環！`,
                 time: '倒數時間已結束！看看你在無盡珊瑚礁航道中穿過了幾個光環。',
                 water: '機腹觸水迫降！這個機型不是水上機，請降落在機場島跑道，或到機庫換成水上機。',
                 terrain: '機身擦撞岩石、山壁或建築物！穿越群島時請留意前方山峰與海蝕拱門。',
@@ -2519,18 +2610,36 @@
         const _cpt = new THREE.Vector3();
         const AIRPORT_POS = new THREE.Vector3(AIRPORT.x, AIRPORT.runwayY, AIRPORT.z);
 
+        // 地面高度：機場島或大型島嶼的平台 (含跑道)；回傳 null 代表是海面。同時記錄是哪座島 (_surfOwner)
         function airportSurfaceAt(x, z) {
-            if (!activeChunks.has(AIRPORT_KEY)) return null;
-            const A = AIRPORT;
-            const dx = (x - A.x) / A.rx, dz = (z - A.z) / A.rz;
-            const e = dx * dx + dz * dz;
-            if (e > 0.94 * 0.94) return null;
-            if (Math.abs(x - A.x) < A.runwayHalfW + 2 && Math.abs(z - A.z) < A.runwayHalfL + 2) return A.runwayY;
-            return e < 0.84 * 0.84 ? A.grassY : A.topY;
+            if (activeChunks.has(AIRPORT_KEY)) {
+                const A = AIRPORT;
+                const dx = (x - A.x) / A.rx, dz = (z - A.z) / A.rz;
+                const e = dx * dx + dz * dz;
+                if (e <= 0.94 * 0.94) {
+                    _surfOwner = 'airport';
+                    if (Math.abs(x - A.x) < A.runwayHalfW + 2 && Math.abs(z - A.z) < A.runwayHalfL + 2) return A.runwayY;
+                    return e < 0.84 * 0.84 ? A.grassY : A.topY;
+                }
+            }
+            for (let i = 0; i < bigNear.length; i++) {
+                const isl = bigNear[i];
+                const dx = x - isl.x, dz = z - isl.z;
+                if (dx * dx + dz * dz > isl.reach2) continue;
+                const lx = dx * isl.cosR - dz * isl.sinR, lz = dx * isl.sinR + dz * isl.cosR;
+                const e = (lx / isl.rx) * (lx / isl.rx) + (lz / isl.rz) * (lz / isl.rz);
+                if (e <= 0.96 * 0.96) {
+                    _surfOwner = isl;
+                    return (Math.abs(lx) < STRIP_HALF_W + 2 && Math.abs(lz) < STRIP_HALF_L + 2) ? BIG_STRIP_Y : BIG_LAND_Y;
+                }
+            }
+            _surfOwner = null;
+            return null;
         }
 
         // 單一點是否撞到障礙物 (不含機場跑道 / 海面，那兩者由接地判定處理)
         function pointHitsObstacle(x, y, z) {
+            if (bigIslandHit(x, y, z)) return true;
             const list = getIslandList();
             for (let i = 0; i < list.length; i++) {
                 const isl = list[i];
@@ -2635,6 +2744,7 @@
             plane.quaternion.setFromEuler(new THREE.Euler(Math.max(0, e.x), e.y, 0, 'YXZ'));
             plane.position.y = surfY + plane.groundOffset;
             showToast(type === 'water' ? '🌊 水面降落成功' : '🛬 降落成功');
+            recordLanding(type);
             return false;
         }
 
@@ -2965,6 +3075,8 @@
                 updateThrustWaves(dt);
             }
 
+            if (!plane.onGround) trackDistance(plane.speed * dt);
+
             if (checkCollisions(dt)) return;
 
             if (gameMode === 'challenge') {
@@ -3027,6 +3139,13 @@
                 toast.classList.remove('hidden');
                 clearTimeout(toast._t);
                 toast._t = setTimeout(() => toast.classList.add('hidden'), 1350);
+
+                if (challenge.ringsPassed >= CHALLENGE_TARGET) { // 達成目標：獲勝
+                    addPoints(WIN_REWARD_POINTS);
+                    SoundEngine.playRing(14);
+                    triggerGameOver('win');
+                    return;
+                }
             }
 
             const nextP = useFallback2D
@@ -3039,7 +3158,7 @@
         }
 
         function updateChallengeHUD() {
-            document.getElementById('hud-rings').textContent = challenge.ringsPassed;
+            document.getElementById('hud-rings').textContent = `${challenge.ringsPassed}/${CHALLENGE_TARGET}`;
             const sec = Math.ceil(challenge.timeLeft);
             const m = Math.floor(sec / 60).toString().padStart(2, '0');
             const s = (sec % 60).toString().padStart(2, '0');
@@ -3062,7 +3181,7 @@
             setHidden('warning-banner', !(isStalling && !terrainWarn));
 
             updateGroundHint();
-            if (gameMode === 'free') updateWaypointArrow(AIRPORT_POS);
+            if (gameMode === 'free') updateNavArrow();
 
             drawMinimap(_e1.y);
         }
@@ -3140,6 +3259,8 @@
                     ctx.fill();
                 }
             }
+
+            drawMinimapBigIslands(ctx, scale, cx);
 
             const nextRing = useFallback2D
                 ? challenge.fallbackRings[0]
@@ -3421,6 +3542,7 @@
             hangarSelectedId = selectedAircraftId;
             document.getElementById('hangar-modal').classList.remove('hidden');
 
+            updatePointsUI();
             renderHangarGrid();
             selectHangarAircraft(hangarSelectedId);
             resizeHangarPreview();
@@ -3445,6 +3567,14 @@
             document.getElementById('hangar-modal').classList.add('hidden');
         }
 
+        function hangarNotice(msg) {
+            const el = document.getElementById('hangar-msg');
+            if (!el) return;
+            el.textContent = msg;
+            clearTimeout(el._t);
+            el._t = setTimeout(() => { el.textContent = ''; }, 2600);
+        }
+
         function renderHangarGrid() {
             const grid = document.getElementById('hangar-grid');
             grid.innerHTML = '';
@@ -3452,6 +3582,7 @@
             AIRCRAFT_CATALOG.forEach((ac, idx) => {
                 const active = selectedAircraftId === ac.id;
                 const picked = hangarSelectedId === ac.id;
+                const locked = !isUnlocked(ac.id);
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.onclick = () => selectHangarAircraft(ac.id);
@@ -3459,13 +3590,13 @@
                     picked
                         ? 'bg-sky-800/80 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.35)]'
                         : 'bg-slate-900/65 hover:bg-slate-800/75 border-sky-400/20'
-                }`;
+                } ${locked ? 'opacity-75' : ''}`;
+                const tag = active ? '出勤中' : (locked ? '🔒 未解鎖' : '可選用');
+                const tagCls = active ? 'bg-emerald-500/30 text-emerald-300' : (locked ? 'bg-slate-600/50 text-slate-300' : 'bg-sky-500/20 text-sky-300');
                 btn.innerHTML = `
                     <div class="flex items-center justify-between w-full mb-1">
                         <span class="font-mono-hud text-[10px] text-sky-400">#${String(idx + 1).padStart(2, '0')}</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            active ? 'bg-emerald-500/30 text-emerald-300' : 'bg-sky-500/20 text-sky-300'
-                        }">${active ? '出勤中' : '可選用'}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tagCls}">${tag}</span>
                     </div>
                     <div class="font-bold text-xs sm:text-sm text-white leading-snug mb-1">${ac.name}</div>
                     <div class="text-[10px] text-sky-300/80">${ac.engineLabel}${isSeaplane(ac.id) ? '<span class="text-cyan-300"> · 🌊水上機</span>' : ''}</div>
@@ -3478,16 +3609,19 @@
             hangarSelectedId = id;
             const ac = AIRCRAFT_CATALOG.find(a => a.id === id) || AIRCRAFT_CATALOG[0];
             const isEquipped = selectedAircraftId === ac.id;
+            const locked = !isUnlocked(ac.id);
 
             document.getElementById('hangar-engine-badge').textContent = ac.engineLabel + (isSeaplane(ac.id) ? ' · 可水上起降' : '');
             document.getElementById('preview-name').textContent = ac.name;
             document.getElementById('preview-desc').textContent = ac.desc;
 
             const tag = document.getElementById('preview-status-tag');
-            tag.textContent = isEquipped ? '出勤中' : '可切換';
+            tag.textContent = isEquipped ? '出勤中' : (locked ? '🔒 未解鎖' : '可切換');
             tag.className = isEquipped
                 ? 'px-2 py-0.5 rounded-md bg-emerald-500/25 text-emerald-300 text-xs font-bold shrink-0'
-                : 'px-2 py-0.5 rounded-md bg-sky-500/25 text-sky-300 text-xs font-bold shrink-0';
+                : (locked
+                    ? 'px-2 py-0.5 rounded-md bg-slate-600/50 text-slate-300 text-xs font-bold shrink-0'
+                    : 'px-2 py-0.5 rounded-md bg-sky-500/25 text-sky-300 text-xs font-bold shrink-0');
 
             ['speed', 'climb', 'agility', 'stability'].forEach(k => {
                 document.getElementById(`stat-val-${k}`).textContent = `${ac.stats[k]}%`;
@@ -3498,6 +3632,13 @@
             if (isEquipped) {
                 actBtn.textContent = '✓ 目前已裝備此機型';
                 actBtn.className = 'w-full py-2.5 rounded-xl font-black text-sm bg-emerald-600/80 text-white cursor-default';
+            } else if (locked) {
+                const cost = unlockCost();
+                const enough = profile.points >= cost;
+                actBtn.textContent = enough ? `🔓 以 ${cost} 飛行點解鎖並裝備` : `🔒 點數不足（需要 ${cost} 點，目前 ${profile.points} 點）`;
+                actBtn.className = enough
+                    ? 'btn-gold w-full py-2.5 rounded-xl font-black text-sm text-white shadow-lg'
+                    : 'w-full py-2.5 rounded-xl font-black text-sm bg-slate-700/80 text-slate-300 cursor-not-allowed';
             } else {
                 actBtn.textContent = '✈️ 切換並裝備此飛機';
                 actBtn.className = 'btn-coral w-full py-2.5 rounded-xl font-black text-sm text-white shadow-lg';
@@ -3516,12 +3657,28 @@
                 hangarScene.add(hangarPreviewMesh);
             }
 
+            updatePointsUI();
             renderHangarGrid();
         }
 
         function handleHangarAction() {
             const ac = AIRCRAFT_CATALOG.find(a => a.id === hangarSelectedId);
-            if (!ac || selectedAircraftId === ac.id) return;
+            if (!ac) return;
+
+            if (!isUnlocked(ac.id)) {
+                const cost = unlockCost();
+                if (profile.points < cost) {
+                    hangarNotice(`飛行點不足：需要 ${cost} 點 (每飛行 20 公里 +1 點，其他模式獲勝 +2 點)`);
+                    return;
+                }
+                profile.points -= cost;
+                profile.unlockCount++;
+                profile.unlocked.add(ac.id);
+                updatePointsUI();
+                hangarNotice(`🔓 已解鎖 ${ac.name}！下一架需要 ${unlockCost()} 點`);
+            }
+            if (selectedAircraftId === ac.id) { selectHangarAircraft(ac.id); return; }
+
             equipAircraft(ac.id);
             SoundEngine.playRing(5);
             // 暫停中換機：停在地面 / 水面時要重新對齊高度；非水上機不能留在水面
@@ -3807,6 +3964,7 @@
         function openSettings() {
             if (currentState === GameState.PLAYING) togglePause();
             updateSettingsButtons();
+            refreshDevUI();
             document.getElementById('settings-modal').classList.remove('hidden');
             updateSettingsStats();
         }
@@ -3848,6 +4006,7 @@
             for (const chunk of activeChunks.values()) {
                 chunk.clouds.forEach((c, i) => { c.visible = i < q.clouds; });
             }
+            rebuildBigIslandMeshes(); // 裝飾密度依畫質調整
 
             // 視野範圍 (區塊半徑)：立即重新整理區塊 (多餘的會被釋放)
             if (CHUNK_RADIUS !== q.chunkRadius) {
@@ -3908,6 +4067,989 @@
             } catch (e) { /* 圖示產生失敗不影響遊戲 */ }
         }
 
+        // ============================================================================
+        // v1.1.0：飛行點、解鎖、開發者模式
+        // ============================================================================
+        const POINT_METERS = 20000;       // 每飛行 20 公里 +1 點
+        const WIN_REWARD_POINTS = 2;      // 其他模式獲勝一局 +2 點
+        const CHALLENGE_TARGET = 15;      // 穿環挑戰：穿過 15 個光環即獲勝
+        const DEV_PASSWORD = '724825';
+
+        const profile = {
+            points: 0,
+            totalMeters: 0,
+            awardedByDistance: 0,
+            unlocked: new Set(['coralwing_seaplane']), // 初始只有經典水上機
+            unlockCount: 0,
+            lastLanded: null                            // { key } 最近一次降落的島嶼
+        };
+        let devMode = false;
+
+        function isUnlocked(id) { return devMode || profile.unlocked.has(id); }
+        function isModeUnlocked(mode) { return true; } // 目前所有模式皆開放；階段三的新模式可在此設門檻，開發者模式一律解鎖
+        function unlockCost() { return 4 + 2 * profile.unlockCount; } // 4、6、8…
+
+        function addPoints(n, msg) {
+            profile.points += n;
+            updatePointsUI();
+            if (msg) showToast(msg, 2400);
+        }
+
+        function trackDistance(meters) {
+            profile.totalMeters += meters;
+            const earned = Math.floor(profile.totalMeters / POINT_METERS);
+            if (earned > profile.awardedByDistance) {
+                const diff = earned - profile.awardedByDistance;
+                profile.awardedByDistance = earned;
+                addPoints(diff, `✈️ 累積飛行 ${earned * 20} 公里，獲得 ${diff} 飛行點！`);
+            } else {
+                setTxt('hud-dist-progress', `${((profile.totalMeters % POINT_METERS) / 1000).toFixed(1)}/20 km`);
+            }
+        }
+
+        function updatePointsUI() {
+            setTxt('hud-points', devMode ? '∞' : profile.points);
+            setTxt('hud-dist-progress', `${((profile.totalMeters % POINT_METERS) / 1000).toFixed(1)}/20 km`);
+            setHidden('hud-dev-badge', !devMode);
+            const unlockedCount = AIRCRAFT_CATALOG.filter(a => isUnlocked(a.id)).length;
+            setTxt('menu-points', `⭐ 飛行點 ${profile.points}｜已解鎖 ${unlockedCount}/${AIRCRAFT_CATALOG.length}${devMode ? '｜🛠 開發者模式' : ''}`);
+            setTxt('hangar-points', devMode ? '開發者模式：全部機型已解鎖' : `⭐ ${profile.points} 點｜下一架需 ${unlockCost()} 點`);
+        }
+
+        function recordLanding(type) {
+            if (type !== 'runway') return;
+            if (_surfOwner === 'airport') profile.lastLanded = { key: 'airport' };
+            else if (_surfOwner && _surfOwner.key) profile.lastLanded = { key: _surfOwner.key };
+            updateSpawnButtons();
+        }
+
+        function setDevMsg(t) { const e = document.getElementById('dev-msg'); if (e) e.textContent = t; }
+        function refreshDevUI() {
+            document.getElementById('dev-off').classList.toggle('hidden', devMode);
+            document.getElementById('dev-on').classList.toggle('hidden', !devMode);
+        }
+        function tryDevMode() {
+            const inp = document.getElementById('dev-pass');
+            if (inp.value.trim() === DEV_PASSWORD) {
+                devMode = true;
+                inp.value = '';
+                setDevMsg('開發者模式已啟用。');
+            } else {
+                setDevMsg('密碼錯誤。');
+            }
+            refreshDevUI();
+            updatePointsUI();
+        }
+        function exitDevMode() {
+            devMode = false;
+            // 若目前座機在退出後是未解鎖的，改回初始機型
+            if (!profile.unlocked.has(selectedAircraftId)) {
+                equipAircraft('coralwing_seaplane');
+                if (currentState === GameState.PAUSED) resetFlight();
+            }
+            setDevMsg('已退出開發者模式。');
+            refreshDevUI();
+            updatePointsUI();
+            if (!document.getElementById('hangar-modal').classList.contains('hidden')) selectHangarAircraft(hangarSelectedId);
+        }
+
+        // ============================================================================
+        // v1.1.0：大型島嶼 (10～30 公里間隔、六種外觀、可降落停留)
+        // ============================================================================
+        const BIG_CELL = 20000;          // 格距 20 km；每格一座島，位置在格內 ±5 km 隨機 -> 相鄰島嶼間隔約 10～30 km
+        const BIG_JITTER = 5000;
+        const STRIP_HALF_L = 240, STRIP_HALF_W = 22;
+        const BIG_LAND_Y = 3.1, BIG_STRIP_Y = 3.3;
+
+        const STYLE_INFO = {
+            airport:  { label: '機場島',     mapColor: '#fbbf24', proxyG: 0x8a9099, proxyF: 0xe5e7eb },
+            tropical: { label: '熱帶椰林島', mapColor: '#22c55e', names: ['椰影', '翡翠', '碧潮', '晨曦', '棕櫚', '藍灣'],
+                        plat: 0x3f9b52, rim: 0xfde68a, lagoon: 0x2dd4bf, feat: 0x15803d, rock: 0x6b7280, proxyG: 0x4aa862, proxyF: 0x1f7a3a,
+                        strip: ['#3b424c', '#f1f5f9'] },
+            volcano:  { label: '火山島',     mapColor: '#ef4444', names: ['赤焰', '熔岩', '炎岳', '黑曜', '烈燼', '赤霄'],
+                        plat: 0x3a3535, rim: 0x1f1b1b, lagoon: 0x0e7490, feat: 0x4a3b36, rock: 0x2b2524, proxyG: 0x4a4140, proxyF: 0x6b3a2a,
+                        strip: ['#262322', '#ff8a3d'] },
+            snow:     { label: '雪冠冰島',   mapColor: '#e0f2fe', names: ['霜冠', '極光', '白嶺', '凜冬', '冰晶', '雪瀾'],
+                        plat: 0xe8f1f8, rim: 0xcfe3f2, lagoon: 0x93c5fd, feat: 0xf8fafc, rock: 0x94a3b8, proxyG: 0xe6f0f7, proxyF: 0xffffff,
+                        strip: ['#9fc3e0', '#1e3a8a'] },
+            desert:   { label: '沙漠綠洲島', mapColor: '#f59e0b', names: ['金沙', '赤岩', '綠洲', '落日', '駝影', '熱砂'],
+                        plat: 0xd8a657, rim: 0xe9c46a, lagoon: 0x5eead4, feat: 0xb45309, rock: 0x92400e, proxyG: 0xd9aa60, proxyF: 0xb45309,
+                        strip: ['#b98a50', '#fff7e6'] },
+            city:     { label: '城市島',     mapColor: '#a78bfa', names: ['霓虹', '天際', '星港', '鋼都', '銀塔', '曜城'],
+                        plat: 0x6b7280, rim: 0x9ca3af, lagoon: 0x38bdf8, feat: 0x9ca3af, rock: 0x4b5563, proxyG: 0x6b7280, proxyF: 0x9aa4b5,
+                        strip: ['#2f3640', '#f8fafc'] },
+            atoll:    { label: '環礁潟湖島', mapColor: '#22d3ee', names: ['月環', '珍珠', '潟湖', '海螺', '玉環', '銀灣'],
+                        plat: 0xf5e6b8, rim: 0xfef3c7, lagoon: 0x22d3ee, feat: 0xf8fafc, rock: 0x9ca3af, proxyG: 0xf0e2b4, proxyF: 0xf8fafc,
+                        strip: ['#b9c2cc', '#ffffff'] }
+        };
+        const ISLAND_STYLE_KEYS = ['tropical', 'volcano', 'snow', 'desert', 'city', 'atoll'];
+
+        // 初始飛機島 (機場島)：沿用原本由區塊系統建立的模型，這裡只提供地圖 / 導航 / 遠景資料
+        const AIRPORT_ISLAND = {
+            key: 'airport', name: '黑貓機場島', style: 'airport',
+            x: AIRPORT.x, z: AIRPORT.z, rot: 0, cosR: 1, sinR: 0,
+            rx: AIRPORT.rx, rz: AIRPORT.rz, reach: 420, reach2: 420 * 420,
+            features: { cones: [], boxes: [
+                { x0: -76, x1: -64, z0: 54, z1: 66, y1: 32, kind: 'bld' },
+                { x0: 77, x1: 113, z0: -75, z1: -25, y1: 18, kind: 'bld' }], spheres: [], maxH: 32 },
+            mesh: null, proxy: null
+        };
+
+        const bigIslandCache = new Map();
+        function getBigIsland(ci, cj) {
+            if (ci === 0 && cj === 0) return null; // 這一格就是初始機場島
+            const key = `${ci},${cj}`;
+            let isl = bigIslandCache.get(key);
+            if (isl) return isl;
+            const r = (n) => hash2D(ci * 3571 + 11, cj * 9137 + 5, 777 + n);
+            const style = ISLAND_STYLE_KEYS[Math.floor(r(3) * ISLAND_STYLE_KEYS.length)];
+            const info = STYLE_INFO[style];
+            const sc = 1.7 + r(4) * 1.3;                         // 尺寸倍率 1.7～3.0：面積約為機場島的 2.9～9 倍
+            const rx = 190 * sc, rz = 330 * sc * (0.9 + r(5) * 0.25);
+            const rot = r(6) * Math.PI * 2;
+            const code = `${ci >= 0 ? 'E' : 'W'}${Math.abs(ci)}${cj < 0 ? 'N' : 'S'}${Math.abs(cj)}`;
+            isl = {
+                key, ci, cj, style,
+                name: `${info.names[Math.floor(r(7) * info.names.length)]}島 ${code}`,
+                x: ci * BIG_CELL + (r(1) * 2 - 1) * BIG_JITTER,
+                z: cj * BIG_CELL + (r(2) * 2 - 1) * BIG_JITTER,
+                rot, cosR: Math.cos(rot), sinR: Math.sin(rot), rx, rz,
+                reach: Math.max(rx, rz) * 1.12,
+                features: null, mesh: null, proxy: null, queued: false
+            };
+            isl.reach2 = isl.reach * isl.reach;
+            bigIslandCache.set(key, isl);
+            return isl;
+        }
+
+        function getIslandByKey(key) {
+            if (key === 'airport') return AIRPORT_ISLAND;
+            const p = String(key).split(',');
+            if (p.length !== 2) return null;
+            return getBigIsland(parseInt(p[0], 10), parseInt(p[1], 10));
+        }
+
+        // 區塊系統的小島避開大型島嶼
+        function nearBigIsland(x, z, margin) {
+            const ci = Math.round(x / BIG_CELL), cj = Math.round(z / BIG_CELL);
+            for (let di = -1; di <= 1; di++) {
+                for (let dj = -1; dj <= 1; dj++) {
+                    const isl = getBigIsland(ci + di, cj + dj);
+                    if (!isl) continue;
+                    const dx = x - isl.x, dz = z - isl.z;
+                    const lim = isl.reach + margin + 200;
+                    if (dx * dx + dz * dz > lim * lim) continue;
+                    const lx = dx * isl.cosR - dz * isl.sinR, lz = dx * isl.sinR + dz * isl.cosR;
+                    const ex = lx / (isl.rx * 1.12 + margin), ez = lz / (isl.rz * 1.12 + margin);
+                    if (ex * ex + ez * ez < 1) return true;
+                }
+            }
+            return false;
+        }
+
+        // 島嶼橢圓內外值：< 1 表示在島上
+        function islandEllipseValue(isl, x, z) {
+            const dx = x - isl.x, dz = z - isl.z;
+            const lx = dx * isl.cosR - dz * isl.sinR, lz = dx * isl.sinR + dz * isl.cosR;
+            return (lx / isl.rx) * (lx / isl.rx) + (lz / isl.rz) * (lz / isl.rz);
+        }
+
+        // 這一點附近大型島嶼地形的最低安全高度 (穿環光環用)
+        function bigIslandClearanceAt(x, z) {
+            let h = 0;
+            const ci = Math.round(x / BIG_CELL), cj = Math.round(z / BIG_CELL);
+            for (let di = -1; di <= 1; di++) {
+                for (let dj = -1; dj <= 1; dj++) {
+                    const isl = getBigIsland(ci + di, cj + dj);
+                    if (!isl) continue;
+                    if (islandEllipseValue(isl, x, z) < 1.4) h = Math.max(h, generateIslandFeatures(isl).maxH + 30);
+                }
+            }
+            return h;
+        }
+
+        // ---- 島嶼地形特徵 (本地座標；碰撞與模型共用同一份資料) ----
+        function generateIslandFeatures(isl) {
+            if (isl.features) return isl.features;
+            const rng = createSeededRng(isl.ci * 7919 + 101, isl.cj * 104729 + 17);
+            const rx = isl.rx, rz = isl.rz, Y = BIG_LAND_Y;
+            const corX = STRIP_HALF_W + 55, corZ = STRIP_HALF_L + 70;   // 跑道淨空走廊
+            const F = { cones: [], boxes: [], spheres: [], palms: [], pines: [], cacti: [], pools: [], maxH: Y };
+            const placed = [];
+            const minR = Math.min(rx, rz);
+            const af = (rx * rz) / (190 * 330);                          // 面積倍率
+            const inside = (x, z, r) => Math.sqrt((x / rx) * (x / rx) + (z / rz) * (z / rz)) + r / minR < 0.86;
+            const clearCorridor = (x, z, r) => !(Math.abs(x) < corX + r && Math.abs(z) < corZ + r);
+            const clearOf = (x, z, r, pad) => {
+                for (let i = 0; i < placed.length; i++) {
+                    const p = placed[i];
+                    if (Math.hypot(x - p.x, z - p.z) < r + p.r + pad) return false;
+                }
+                return true;
+            };
+            const tryPlace = (r, pad, tries) => {
+                for (let t = 0; t < (tries || 70); t++) {
+                    const x = (rng() * 2 - 1) * rx * 0.88, z = (rng() * 2 - 1) * rz * 0.88;
+                    if (inside(x, z, r) && clearCorridor(x, z, r) && clearOf(x, z, r, pad)) { placed.push({ x, z, r }); return { x, z }; }
+                }
+                return null;
+            };
+            const scatter = (n, r, out) => {
+                for (let i = 0; i < n; i++) {
+                    for (let t = 0; t < 12; t++) {
+                        const x = (rng() * 2 - 1) * rx * 0.9, z = (rng() * 2 - 1) * rz * 0.9;
+                        if (inside(x, z, r) && clearCorridor(x, z, r) && clearOf(x, z, r, 4)) { out.push({ x, z, s: 0.8 + rng() * 0.6 }); break; }
+                    }
+                }
+            };
+            const rocks = (n) => {
+                for (let i = 0; i < n; i++) {
+                    const r = 5 + rng() * 9;
+                    const p = tryPlace(r, 6, 30);
+                    if (p) F.spheres.push({ x: p.x, y: Y + r * 0.45, z: p.z, r });
+                }
+            };
+            const cone = (p, r, rt, h, extra) => {
+                F.cones.push(Object.assign({ x: p.x, z: p.z, r, rt, h, y0: Y }, extra || {}));
+                F.maxH = Math.max(F.maxH, Y + h);
+            };
+
+            switch (isl.style) {
+                case 'tropical': {
+                    const nh = 2 + Math.floor(rng() * 3);
+                    for (let i = 0; i < nh; i++) {
+                        const r = Math.min(200, Math.max(80, (0.2 + rng() * 0.15) * rx));
+                        const p = tryPlace(r, 25);
+                        if (p) cone(p, r, 0, 45 + rng() * 60);
+                    }
+                    rocks(6);
+                    scatter(Math.floor(Math.min(170, 20 * af)), 5, F.palms);
+                    break;
+                }
+                case 'volcano': {
+                    let r = Math.min(260, Math.max(80, 0.45 * rx - 50));
+                    r = Math.min(r, (0.84 * rx - corX - 20) / 2);
+                    const side = rng() < 0.5 ? -1 : 1;
+                    const vx = side * (corX + r + 25), vz = (rng() * 2 - 1) * rz * 0.3;
+                    placed.push({ x: vx, z: vz, r: r * 1.05 });
+                    cone({ x: vx, z: vz }, r, r * 0.2, r * 1.3, { crater: true });
+                    const r2 = r * 0.38;
+                    const p2 = tryPlace(r2, 30);
+                    if (p2) cone(p2, r2, r2 * 0.18, r2 * 1.2);
+                    rocks(14);
+                    const lp = tryPlace(26, 10);
+                    if (lp) F.pools.push({ x: lp.x, z: lp.z, r: 26, kind: 'lava' });
+                    break;
+                }
+                case 'snow': {
+                    const np = 3 + Math.floor(rng() * 3);
+                    for (let i = 0; i < np; i++) {
+                        const r = 50 + rng() * 55;
+                        const p = tryPlace(r, 20);
+                        if (p) cone(p, r, 0, r * (2.2 + rng() * 0.8));
+                    }
+                    scatter(Math.floor(Math.min(200, 22 * af)), 6, F.pines);
+                    for (let i = 0; i < 8; i++) {
+                        const w = 10 + rng() * 14;
+                        const p = tryPlace(w, 8, 30);
+                        if (p) { F.boxes.push({ x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - w / 2, z1: p.z + w / 2, y1: Y + 8 + rng() * 14, kind: 'ice' }); F.maxH = Math.max(F.maxH, Y + 22); }
+                    }
+                    break;
+                }
+                case 'desert': {
+                    const nm = 3 + Math.floor(rng() * 3);
+                    for (let i = 0; i < nm; i++) {
+                        const r = 50 + rng() * 60;
+                        const p = tryPlace(r, 20);
+                        if (p) cone(p, r, r * 0.84, 30 + rng() * 55);
+                    }
+                    scatter(Math.floor(Math.min(90, 9 * af)), 3, F.cacti);
+                    const op = tryPlace(42, 10);
+                    if (op) {
+                        F.pools.push({ x: op.x, z: op.z, r: 34, kind: 'water' });
+                        for (let k = 0; k < 7; k++) F.palms.push({ x: op.x + Math.cos(k / 7 * 6.2832) * 40, z: op.z + Math.sin(k / 7 * 6.2832) * 40, s: 1 });
+                    }
+                    rocks(8);
+                    break;
+                }
+                case 'city': {
+                    let n = 0;
+                    for (let x = corX + 20; x < rx * 0.84; x += 52) {
+                        for (const side of [-1, 1]) {
+                            for (let z = -rz * 0.84; z < rz * 0.84; z += 52) {
+                                if (n >= 130) break;
+                                const bx = side * x + (rng() - 0.5) * 10, bz = z + (rng() - 0.5) * 10;
+                                if (!inside(bx, bz, 22) || rng() < 0.22) continue;
+                                const w = 16 + rng() * 20, d = 16 + rng() * 20;
+                                const falloff = 1 - Math.sqrt((bx / rx) * (bx / rx) + (bz / rz) * (bz / rz));
+                                const h = 18 + Math.pow(rng(), 1.8) * (60 + falloff * 130);
+                                F.boxes.push({ x0: bx - w / 2, x1: bx + w / 2, z0: bz - d / 2, z1: bz + d / 2, y1: Y + h, kind: 'bld', c: Math.floor(rng() * 5) });
+                                F.maxH = Math.max(F.maxH, Y + h);
+                                n++;
+                            }
+                        }
+                    }
+                    break;
+                }
+                case 'atoll': {
+                    const side = rng() < 0.5 ? -1 : 1;
+                    const lp = { x: side * (corX + 30), z: -STRIP_HALF_L * 0.4 };
+                    placed.push({ x: lp.x, z: lp.z, r: 12 });
+                    cone(lp, 7, 5.5, 55, { kind: 'lighthouse' });
+                    const nHut = 14 + Math.floor(rng() * 8);
+                    for (let i = 0; i < nHut; i++) {
+                        const p = tryPlace(8, 10, 30);
+                        if (p) F.boxes.push({ x0: p.x - 3.5, x1: p.x + 3.5, z0: p.z - 3.5, z1: p.z + 3.5, y1: Y + 5, kind: 'hut' });
+                    }
+                    scatter(Math.floor(Math.min(120, 12 * af)), 5, F.palms);
+                    rocks(4);
+                    break;
+                }
+            }
+            isl.features = F;
+            return F;
+        }
+
+        // 大型島嶼碰撞 (島嶼本地座標)：圓錐/圓台、方塊、球
+        function bigIslandHit(x, y, z) {
+            for (let i = 0; i < bigNear.length; i++) {
+                const isl = bigNear[i];
+                const dx = x - isl.x, dz = z - isl.z;
+                if (dx * dx + dz * dz > isl.reach2) continue;
+                const lx = dx * isl.cosR - dz * isl.sinR, lz = dx * isl.sinR + dz * isl.cosR;
+                const F = isl.features;
+                if (!F) continue;
+                for (let k = 0; k < F.cones.length; k++) {
+                    const c = F.cones[k];
+                    const ddx = lx - c.x, ddz = lz - c.z;
+                    const d = Math.sqrt(ddx * ddx + ddz * ddz);
+                    if (d < c.r) {
+                        const t = d <= c.rt ? 0 : (d - c.rt) / (c.r - c.rt);
+                        if (y < c.y0 + c.h * (1 - t) + 0.8) return true;
+                    }
+                }
+                for (let k = 0; k < F.boxes.length; k++) {
+                    const b = F.boxes[k];
+                    if (lx > b.x0 && lx < b.x1 && lz > b.z0 && lz < b.z1 && y < b.y1 + 0.5 && y > BIG_LAND_Y) return true;
+                }
+                for (let k = 0; k < F.spheres.length; k++) {
+                    const s = F.spheres[k];
+                    const sx = lx - s.x, sy = y - s.y, sz = lz - s.z;
+                    const rr = s.r + 0.8;
+                    if (sx * sx + sy * sy + sz * sz < rr * rr) return true;
+                }
+            }
+            return false;
+        }
+
+        // ---- 大型島嶼模型 ----
+        const StyleAssets = {};
+        const _tmpObj = new THREE.Object3D();
+        const BLD_COLORS = [0xcbd5e1, 0x94a3b8, 0x7dd3fc, 0xe2e8f0, 0xa5b4fc].map(c => new THREE.Color(c));
+        function instM(px, py, pz, sx, sy, sz, ry) {
+            _tmpObj.position.set(px, py, pz);
+            _tmpObj.rotation.set(0, ry || 0, 0);
+            _tmpObj.scale.set(sx, sy, sz);
+            _tmpObj.updateMatrix();
+            return _tmpObj.matrix.clone();
+        }
+
+        function makeStripTexture(base, line) {
+            const cv = document.createElement('canvas');
+            cv.width = 128; cv.height = 1024;
+            const c2 = cv.getContext('2d');
+            c2.fillStyle = base;
+            c2.fillRect(0, 0, 128, 1024);
+            c2.fillStyle = line;
+            c2.fillRect(6, 0, 4, 1024);
+            c2.fillRect(118, 0, 4, 1024);
+            for (let y = 150; y < 880; y += 70) c2.fillRect(61, y, 6, 40);
+            for (let k = 0; k < 8; k++) {
+                c2.fillRect(18 + k * 12, 24, 6, 90);
+                c2.fillRect(18 + k * 12, 910, 6, 90);
+            }
+            const tex = new THREE.CanvasTexture(cv);
+            if (renderer && renderer.capabilities) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            return tex;
+        }
+
+        function styleAssets(style) {
+            if (StyleAssets[style]) return StyleAssets[style];
+            const i = STYLE_INFO[style];
+            const L = (c) => new THREE.MeshLambertMaterial({ color: c });
+            const A = {
+                platMat: L(i.plat), rimMat: L(i.rim), featMat: L(i.feat), rockMat: L(i.rock),
+                lagoonMat: new THREE.MeshBasicMaterial({ color: i.lagoon, transparent: true, opacity: style === 'atoll' ? 0.6 : 0.45 }),
+                stripMat: new THREE.MeshLambertMaterial({ map: makeStripTexture(i.strip[0], i.strip[1]) }),
+                slabMat: L(0x2a2f36),
+                white: L(0xf8fafc), red: L(0xdc2626), wood: L(0x92400e), roof: L(0xea580c),
+                pine: L(0x14532d), cactus: L(0x3f7d3a), ice: L(0xbfe3f7), bld: L(0xffffff),
+                water: new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }),
+                lava: new THREE.MeshBasicMaterial({ color: 0xff5a1f }),
+                glow: new THREE.MeshBasicMaterial({ color: 0xff7a2f, transparent: true, opacity: 0.55 }),
+                smoke: new THREE.MeshLambertMaterial({ color: 0x9ca3af, transparent: true, opacity: 0.6 }),
+                reef: new THREE.MeshBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+            };
+            StyleAssets[style] = A;
+            return A;
+        }
+
+        function makeInstancedColored(geo, mat, matrices, colors) {
+            const im = makeInstanced(geo, mat, matrices);
+            if (!im) return null;
+            for (let i = 0; i < colors.length; i++) im.setColorAt(i, colors[i]);
+            if (im.instanceColor) im.instanceColor.needsUpdate = true;
+            return im;
+        }
+
+        function buildBigIslandMesh(isl) {
+            const F = generateIslandFeatures(isl);
+            const A = styleAssets(isl.style);
+            const Y = BIG_LAND_Y, rx = isl.rx, rz = isl.rz;
+            const atoll = isl.style === 'atoll';
+            const g = new THREE.Group();
+            g.position.set(isl.x, 0, isl.z);
+            g.rotation.y = isl.rot;
+            const add = (o) => { if (o) g.add(o); };
+
+            const lagoon = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.1, 0.8, 48), A.lagoonMat);
+            lagoon.scale.set(rx * (atoll ? 1.9 : 1.45), 1, rz * (atoll ? 1.7 : 1.35));
+            lagoon.position.y = 0.25;
+            const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.97, 1.0, 6, 48), A.rimMat);
+            rim.scale.set(rx, 1, rz);
+            rim.position.y = Y - 3;
+            const plat = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 48), A.platMat);
+            plat.scale.set(rx, 1, rz);
+            plat.position.y = Y - 0.05;
+            g.add(lagoon, rim, plat);
+            if (atoll) {
+                const rg = new THREE.RingGeometry(0.97, 1.08, 64);
+                rg.rotateX(-Math.PI / 2);
+                const reef = new THREE.Mesh(rg, A.reef);
+                reef.scale.set(rx * 1.55, 1, rz * 1.45);
+                reef.position.y = 0.7;
+                g.add(reef);
+            }
+
+            // 跑道 / 降落帶 (沿本地 Z 軸)
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(STRIP_HALF_W * 2 + 4, 0.4, STRIP_HALF_L * 2 + 4), A.slabMat);
+            slab.position.y = BIG_STRIP_Y - 0.2;
+            const pg = new THREE.PlaneGeometry(STRIP_HALF_W * 2, STRIP_HALF_L * 2);
+            pg.rotateX(-Math.PI / 2);
+            const strip = new THREE.Mesh(pg, A.stripMat);
+            strip.position.y = BIG_STRIP_Y + 0.03;
+            g.add(slab, strip);
+
+            // 山丘 / 火山 / 雪峰 / 平頂岩 / 燈塔
+            for (const c of F.cones) {
+                const lighthouse = c.kind === 'lighthouse';
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(c.rt, c.r, c.h, c.r > 40 ? 24 : 12), lighthouse ? A.white : A.featMat);
+                m.position.set(c.x, c.y0 + c.h / 2, c.z);
+                g.add(m);
+                if (lighthouse) {
+                    const cap = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 5.5, 12, 12), A.red);
+                    cap.position.set(c.x, c.y0 + c.h + 6, c.z);
+                    const lamp = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), A.glow);
+                    lamp.position.set(c.x, c.y0 + c.h + 14, c.z);
+                    g.add(cap, lamp);
+                }
+                if (c.crater) {
+                    const pool = new THREE.Mesh(new THREE.CylinderGeometry(c.rt * 0.9, c.rt * 0.9, 2.5, 20), A.lava);
+                    pool.position.set(c.x, c.y0 + c.h + 0.3, c.z);
+                    const flame = new THREE.Mesh(new THREE.ConeGeometry(c.rt * 0.8, c.rt * 2.2, 16), A.glow);
+                    flame.position.set(c.x, c.y0 + c.h + c.rt * 1.2, c.z);
+                    g.add(pool, flame);
+                    for (let i = 0; i < 3; i++) {
+                        const sm = new THREE.Mesh(new THREE.SphereGeometry(c.rt * (1.2 + i * 0.45), 10, 8), A.smoke);
+                        sm.position.set(c.x + i * c.rt * 0.6, c.y0 + c.h + c.rt * (3 + i * 2.2), c.z);
+                        g.add(sm);
+                    }
+                }
+            }
+
+            // 岩石
+            const rockM = F.spheres.map(s => instM(s.x, s.y, s.z, s.r, s.r * 0.8, s.r, 0));
+            add(makeInstanced(SharedAssets.unitSphere, A.rockMat, rockM));
+
+            // 方塊類：大樓 / 冰塊 / 小屋
+            const bl = [], blc = [], ice = [], hut = [], roofs = [];
+            for (const b of F.boxes) {
+                const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 - Y;
+                const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+                if (b.kind === 'bld') { bl.push(instM(cx, Y + h / 2, cz, w, h, d, 0)); blc.push(BLD_COLORS[b.c || 0]); }
+                else if (b.kind === 'ice') ice.push(instM(cx, Y + h / 2, cz, w, h, d, 0));
+                else if (b.kind === 'hut') {
+                    hut.push(instM(cx, Y + h / 2, cz, w, h, d, 0));
+                    roofs.push(instM(cx, b.y1 + 1.6, cz, w * 0.85, 3.2, d * 0.85, Math.PI / 4));
+                }
+            }
+            add(makeInstancedColored(SharedAssets.unitBox, A.bld, bl, blc));
+            add(makeInstanced(SharedAssets.unitBox, A.ice, ice));
+            add(makeInstanced(SharedAssets.unitBox, A.wood, hut));
+            add(makeInstanced(SharedAssets.unitCone, A.roof, roofs));
+
+            // 植被 (依畫質調整密度)
+            const dec = Q().decor;
+            const nPalm = Math.ceil(F.palms.length * dec);
+            const tm = [], lm = [];
+            for (let i = 0; i < nPalm; i++) {
+                const p = F.palms[i];
+                _tmpObj.position.set(p.x, Y + 0.1, p.z);
+                _tmpObj.rotation.set(0, 0, 0);
+                _tmpObj.scale.set(p.s * 1.1, p.s * 1.1, p.s * 1.1);
+                _tmpObj.updateMatrix();
+                const pm = _tmpObj.matrix.clone();
+                tm.push(new THREE.Matrix4().multiplyMatrices(pm, SharedAssets.trunkLocal));
+                for (let l = 0; l < 6; l++) lm.push(new THREE.Matrix4().multiplyMatrices(pm, SharedAssets.leafLocals[l]));
+            }
+            add(makeInstanced(SharedAssets.trunkGeo, SharedAssets.trunkMat, tm));
+            add(makeInstanced(SharedAssets.leafGeo, SharedAssets.leafMat, lm));
+
+            const nPine = Math.ceil(F.pines.length * dec);
+            const pineLo = [], pineHi = [];
+            for (let i = 0; i < nPine; i++) {
+                const p = F.pines[i];
+                pineLo.push(instM(p.x, Y + 4.5 * p.s, p.z, 3.4 * p.s, 9 * p.s, 3.4 * p.s, 0));
+                pineHi.push(instM(p.x, Y + 11 * p.s, p.z, 2.4 * p.s, 7 * p.s, 2.4 * p.s, 0));
+            }
+            add(makeInstanced(SharedAssets.unitCone, A.pine, pineLo));
+            add(makeInstanced(SharedAssets.unitCone, A.pine, pineHi));
+
+            const nCac = Math.ceil(F.cacti.length * dec);
+            const cac = [];
+            for (let i = 0; i < nCac; i++) {
+                const p = F.cacti[i];
+                cac.push(instM(p.x, Y + 3.2 * p.s, p.z, 0.9 * p.s, 6.4 * p.s, 0.9 * p.s, 0));
+            }
+            add(makeInstanced(SharedAssets.unitCyl, A.cactus, cac));
+
+            for (const p of F.pools) {
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, 0.4, 20), p.kind === 'lava' ? A.lava : A.water);
+                m.position.set(p.x, Y + 0.15, p.z);
+                g.add(m);
+            }
+
+            scene.add(g);
+            isl.mesh = g;
+        }
+
+        function removeBigIslandMesh(isl) {
+            if (!isl.mesh) return;
+            scene.remove(isl.mesh);
+            disposeGroupGeos(isl.mesh);
+            isl.mesh = null;
+        }
+
+        function rebuildBigIslandMeshes() {
+            bigBuildQueue.length = 0;
+            for (const isl of bigIslandCache.values()) {
+                isl.queued = false;
+                if (isl.mesh) removeBigIslandMesh(isl);
+            }
+        }
+
+        // ---- 遠景剪影：超出霧氣範圍的島嶼仍可從遠處辨識 (投影到 4300m 球面並等比縮小) ----
+        const proxyList = [];
+        const _hazeCol = new THREE.Color(0x7dd3fc);
+
+        function buildIslandProxy(isl) {
+            const info = STYLE_INFO[isl.style];
+            const F = generateIslandFeatures(isl);
+            const gMat = new THREE.MeshBasicMaterial({ color: info.proxyG, fog: false });
+            const fMat = new THREE.MeshBasicMaterial({ color: info.proxyF, fog: false });
+            const group = new THREE.Group();
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 36, 20), gMat);
+            base.scale.set(isl.rx, 1, isl.rz);
+            base.position.y = BIG_LAND_Y - 18;
+            group.add(base);
+            F.cones.slice().sort((a, b) => b.h - a.h).slice(0, 4).forEach(c => {
+                const h = c.h * 1.5;
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(c.rt, Math.max(c.r, 1), h, 8), fMat);
+                m.position.set(c.x, BIG_LAND_Y + h / 2, c.z);
+                group.add(m);
+            });
+            F.boxes.slice().sort((a, b) => b.y1 - a.y1).slice(0, 8).forEach(b => {
+                const h = (b.y1 - BIG_LAND_Y) * 1.4;
+                const m = new THREE.Mesh(new THREE.BoxGeometry(b.x1 - b.x0, h, b.z1 - b.z0), fMat);
+                m.position.set((b.x0 + b.x1) / 2, BIG_LAND_Y + h / 2, (b.z0 + b.z1) / 2);
+                group.add(m);
+            });
+            group.visible = false;
+            scene.add(group);
+            isl.proxy = { group, gMat, fMat, c0: new THREE.Color(info.proxyG), c1: new THREE.Color(info.proxyF) };
+            proxyList.push(isl);
+        }
+
+        function disposeProxy(isl) {
+            if (!isl.proxy) return;
+            scene.remove(isl.proxy.group);
+            isl.proxy.group.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+            isl.proxy.gMat.dispose();
+            isl.proxy.fMat.dispose();
+            const i = proxyList.indexOf(isl);
+            if (i >= 0) proxyList.splice(i, 1);
+            isl.proxy = null;
+        }
+
+        function updateProxies() {
+            if (useFallback2D || !scene) return;
+            const px = plane.position.x, py = plane.position.y, pz = plane.position.z;
+            for (let i = 0; i < proxyList.length; i++) {
+                const isl = proxyList[i];
+                const p = isl.proxy;
+                const dx = isl.x - px, dz = isl.z - pz;
+                const D = Math.hypot(dx, dz);
+                if (D < 2200 || D > 52000) { p.group.visible = false; continue; }
+                const s = Math.min(1, 4300 / D);
+                p.group.visible = true;
+                p.group.position.set(px + dx * s, py - py * s, pz + dz * s);
+                p.group.scale.set(s, s, s);
+                p.group.rotation.y = isl.rot;
+                const f = Math.min(0.62, 1 - Math.exp(-Math.pow(Q().fog * D, 2)));
+                p.gMat.color.copy(p.c0).lerp(_hazeCol, f);
+                p.fMat.color.copy(p.c1).lerp(_hazeCol, f);
+            }
+        }
+
+        // ---- 串流管理：近處建立詳細模型、遠處用剪影，並維護碰撞用的 bigNear ----
+        let bigTick = 0;
+        let bigNear = [];
+        let nextIsland = null, nextIslandDist = Infinity;
+        let navTarget = null;
+        let _surfOwner = null;
+        const bigBuildQueue = [];
+        const _navPos = new THREE.Vector3();
+
+        function updateBigIslands(dt, force) {
+            bigTick -= dt;
+            if (force || bigTick <= 0) {
+                bigTick = 0.25;
+                const px = plane.position.x, pz = plane.position.z;
+                const ci0 = Math.round(px / BIG_CELL), cj0 = Math.round(pz / BIG_CELL);
+                const render = !useFallback2D && scene;
+                bigNear.length = 0;
+
+                const handle = (isl, isAirport) => {
+                    const D = Math.hypot(isl.x - px, isl.z - pz);
+                    if (render) {
+                        if (D < 52000 && !isl.proxy) buildIslandProxy(isl);
+                        else if (D > 60000 && isl.proxy) disposeProxy(isl);
+                    }
+                    if (isAirport) return;
+                    if (render) {
+                        if (!isl.mesh && D < 5500 + isl.reach) {
+                            if (force && D < 3500 + isl.reach) buildBigIslandMesh(isl);
+                            else if (!isl.queued) { isl.queued = true; bigBuildQueue.push(isl); }
+                        } else if (isl.mesh && D > 8000 + isl.reach) {
+                            removeBigIslandMesh(isl);
+                        }
+                    }
+                    if (D < isl.reach + 1500) { generateIslandFeatures(isl); bigNear.push(isl); }
+                };
+                handle(AIRPORT_ISLAND, true);
+                for (let di = -2; di <= 2; di++) {
+                    for (let dj = -2; dj <= 2; dj++) {
+                        const isl = getBigIsland(ci0 + di, cj0 + dj);
+                        if (isl) handle(isl, false);
+                    }
+                }
+                // 清掉太遠的快取
+                for (const [key, isl] of bigIslandCache) {
+                    if (Math.abs(isl.ci - ci0) > 4 || Math.abs(isl.cj - cj0) > 4) {
+                        if (isl.mesh) removeBigIslandMesh(isl);
+                        if (isl.proxy) disposeProxy(isl);
+                        if (navTarget === isl) navTarget = null;
+                        bigIslandCache.delete(key);
+                    }
+                }
+                computeNextIsland();
+                navCheck();
+            }
+            if (!useFallback2D && scene) {
+                updateProxies();
+                // 每幀最多建立一座詳細島嶼，避免卡頓
+                while (bigBuildQueue.length) {
+                    const isl = bigBuildQueue.shift();
+                    isl.queued = false;
+                    if (!isl.mesh && bigIslandCache.get(isl.key) === isl) { buildBigIslandMesh(isl); break; }
+                }
+            }
+        }
+
+        // ---- 導航 / 地圖 ----
+        function islandsInRange(x, z, range) {
+            const out = [AIRPORT_ISLAND];
+            const c0 = Math.floor((x - range) / BIG_CELL) - 1, c1 = Math.ceil((x + range) / BIG_CELL) + 1;
+            const d0 = Math.floor((z - range) / BIG_CELL) - 1, d1 = Math.ceil((z + range) / BIG_CELL) + 1;
+            for (let ci = c0; ci <= c1; ci++) {
+                for (let cj = d0; cj <= d1; cj++) {
+                    const isl = getBigIsland(ci, cj);
+                    if (isl && Math.hypot(isl.x - x, isl.z - z) <= range + isl.reach) out.push(isl);
+                }
+            }
+            return out;
+        }
+
+        function computeNextIsland() {
+            const px = plane.position.x, pz = plane.position.z;
+            let best = null, bd = Infinity;
+            const list = islandsInRange(px, pz, 60000);
+            for (let i = 0; i < list.length; i++) {
+                const isl = list[i];
+                if (islandEllipseValue(isl, px, pz) < 1) continue; // 目前所在的島不算「下一座」
+                const d = Math.hypot(isl.x - px, isl.z - pz);
+                if (d < bd) { bd = d; best = isl; }
+            }
+            nextIsland = best;
+            nextIslandDist = bd;
+        }
+
+        function navIsland() { return navTarget || nextIsland; }
+
+        function navCheck() {
+            if (navTarget && plane.onGround && islandEllipseValue(navTarget, plane.position.x, plane.position.z) < 1) {
+                showToast(`🏝️ 已抵達 ${navTarget.name}`, 2200);
+                navTarget = null;
+            }
+        }
+
+        function updateNavArrow() {
+            const t = navIsland();
+            if (!t) return;
+            setTxt('waypoint-label', '🧭 ' + t.name);
+            _navPos.set(t.x, plane.position.y, t.z);
+            updateWaypointArrow(_navPos);
+        }
+
+        function bearingLabel(dx, dz) {
+            const a = Math.atan2(dx, -dz); // 0 = 北 (-Z)，順時針
+            const names = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
+            return names[Math.round((((a % 6.2832) + 6.2832) % 6.2832) / 0.7854) % 8];
+        }
+
+        function drawMinimapBigIslands(ctx, scale, cx) {
+            for (let i = 0; i < bigNear.length; i++) {
+                const isl = bigNear[i];
+                const sx = (isl.x - plane.position.x) * scale, sz = (isl.z - plane.position.z) * scale;
+                if (Math.hypot(sx, sz) - Math.max(isl.rx, isl.rz) * scale > cx) continue;
+                ctx.fillStyle = STYLE_INFO[isl.style].mapColor;
+                ctx.globalAlpha = 0.8;
+                ctx.beginPath();
+                ctx.ellipse(sx, sz, isl.rx * scale, isl.rz * scale, -isl.rot, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+            if (gameMode === 'free') {
+                const t = navIsland();
+                if (t) {
+                    let tx = (t.x - plane.position.x) * scale, tz = (t.z - plane.position.z) * scale;
+                    const d = Math.hypot(tx, tz);
+                    if (d > cx - 7) { tx = tx / d * (cx - 7); tz = tz / d * (cx - 7); }
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.beginPath();
+                    ctx.moveTo(tx, tz - 5); ctx.lineTo(tx + 5, tz); ctx.lineTo(tx, tz + 5); ctx.lineTo(tx - 5, tz);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+        }
+
+        // ---- 地圖畫面 ----
+        const MAP_RANGES = [10, 20, 40, 80]; // 半幅 (公里)
+        let mapZoomIdx = 2, mapPausedGame = false;
+
+        function layoutMap() {
+            const c = document.getElementById('map-canvas');
+            if (!c) return;
+            const land = window.innerWidth > window.innerHeight;
+            const size = Math.floor(Math.max(200, Math.min(
+                land ? window.innerHeight * 0.8 : window.innerWidth * 0.9,
+                land ? window.innerWidth - 330 : window.innerHeight * 0.55)));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            c.style.width = size + 'px';
+            c.style.height = size + 'px';
+            c.width = Math.round(size * dpr);
+            c.height = Math.round(size * dpr);
+        }
+
+        function openMap() {
+            if (currentState === GameState.PLAYING) { togglePause(); mapPausedGame = true; } else mapPausedGame = false;
+            document.getElementById('map-modal').classList.remove('hidden');
+            layoutMap();
+            computeNextIsland();
+            drawMap();
+            refreshMapInfo();
+        }
+
+        function closeMap() {
+            document.getElementById('map-modal').classList.add('hidden');
+            if (mapPausedGame && currentState === GameState.PAUSED) togglePause();
+            mapPausedGame = false;
+        }
+
+        function mapZoom(dir) {
+            mapZoomIdx = Math.max(0, Math.min(MAP_RANGES.length - 1, mapZoomIdx + dir));
+            drawMap();
+            refreshMapInfo();
+        }
+
+        function mapPick(arg) {
+            let isl = (typeof arg === 'string') ? getIslandByKey(arg) : arg;
+            if (isl && navTarget === isl) isl = null; // 再點一次取消
+            navTarget = isl;
+            computeNextIsland();
+            drawMap();
+            refreshMapInfo();
+        }
+
+        function drawMap() {
+            const c = document.getElementById('map-canvas');
+            if (!c) return;
+            const g = c.getContext('2d');
+            if (!g) return;
+            const W = c.width, H = c.height, u = W / 360;
+            const half = MAP_RANGES[mapZoomIdx] * 1000, sc = (W / 2) / half;
+            const px = plane.position.x, pz = plane.position.z;
+            g.clearRect(0, 0, W, H);
+            g.fillStyle = '#0b3a57';
+            g.fillRect(0, 0, W, H);
+
+            // 方格 (每格 2 / 5 / 10 公里)
+            const step = half >= 40000 ? 10000 : (half >= 20000 ? 5000 : 2000);
+            g.strokeStyle = 'rgba(125,211,252,0.18)';
+            g.lineWidth = 1;
+            for (let gx = Math.floor((px - half) / step) * step; gx <= px + half; gx += step) {
+                const sx = W / 2 + (gx - px) * sc;
+                g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, H); g.stroke();
+            }
+            for (let gz = Math.floor((pz - half) / step) * step; gz <= pz + half; gz += step) {
+                const sy = H / 2 + (gz - pz) * sc;
+                g.beginPath(); g.moveTo(0, sy); g.lineTo(W, sy); g.stroke();
+            }
+
+            // 島嶼
+            const tgt = navIsland();
+            const list = islandsInRange(px, pz, half * 1.5);
+            for (let i = 0; i < list.length; i++) {
+                const isl = list[i];
+                const sx = W / 2 + (isl.x - px) * sc, sy = H / 2 + (isl.z - pz) * sc;
+                if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
+                const col = STYLE_INFO[isl.style].mapColor;
+                if (isl.style === 'airport') { // 機場島：等腰直角三角形
+                    const a = 10 * u;
+                    g.fillStyle = col;
+                    g.strokeStyle = '#ffffff';
+                    g.lineWidth = 1.5 * u;
+                    g.beginPath();
+                    g.moveTo(sx - a, sy + a); g.lineTo(sx + a, sy + a); g.lineTo(sx - a, sy - a);
+                    g.closePath();
+                    g.fill(); g.stroke();
+                } else {
+                    g.fillStyle = col;
+                    g.globalAlpha = 0.85;
+                    g.beginPath();
+                    g.ellipse(sx, sy, Math.max(isl.rx * sc, 5 * u), Math.max(isl.rz * sc, 5 * u), -isl.rot, 0, Math.PI * 2);
+                    g.fill();
+                    g.globalAlpha = 1;
+                    g.strokeStyle = 'rgba(255,255,255,0.7)';
+                    g.lineWidth = 1 * u;
+                    g.stroke();
+                }
+                if (isl === tgt) {
+                    g.strokeStyle = '#fbbf24';
+                    g.lineWidth = 2 * u;
+                    g.beginPath(); g.arc(sx, sy, 14 * u, 0, Math.PI * 2); g.stroke();
+                }
+                g.fillStyle = '#e0f2fe';
+                g.font = `${10 * u}px sans-serif`;
+                g.fillText(isl.name, sx + 12 * u, sy - 10 * u);
+            }
+
+            // 導航目標連線
+            if (tgt) {
+                g.strokeStyle = 'rgba(251,191,36,0.8)';
+                g.setLineDash([6 * u, 5 * u]);
+                g.lineWidth = 1.5 * u;
+                g.beginPath();
+                g.moveTo(W / 2, H / 2);
+                g.lineTo(W / 2 + (tgt.x - px) * sc, H / 2 + (tgt.z - pz) * sc);
+                g.stroke();
+                g.setLineDash([]);
+            }
+
+            // 飛機 (朝向)
+            _v1.set(0, 0, -1).applyQuaternion(plane.quaternion);
+            const ang = Math.atan2(_v1.x, -_v1.z);
+            g.save();
+            g.translate(W / 2, H / 2);
+            g.rotate(ang);
+            g.fillStyle = '#ffffff';
+            g.strokeStyle = '#000000';
+            g.lineWidth = 1.5 * u;
+            g.beginPath();
+            g.moveTo(0, -10 * u); g.lineTo(7 * u, 8 * u); g.lineTo(0, 4 * u); g.lineTo(-7 * u, 8 * u);
+            g.closePath();
+            g.fill(); g.stroke();
+            g.restore();
+
+            g.fillStyle = '#e0f2fe';
+            g.font = `bold ${12 * u}px sans-serif`;
+            g.fillText('N', W / 2 - 4 * u, 14 * u);
+            setTxt('map-range', `±${MAP_RANGES[mapZoomIdx]} km`);
+        }
+
+        function refreshMapInfo() {
+            const px = plane.position.x, pz = plane.position.z;
+            const km = (m) => (m / 1000).toFixed(1);
+            const nx = domEl('map-next');
+            if (nextIsland) {
+                nx.innerHTML = `🧭 距離下一座島嶼：<b class="text-amber-300 text-sm">${km(nextIslandDist)} km</b><br>${nextIsland.name}（${STYLE_INFO[nextIsland.style].label}，${bearingLabel(nextIsland.x - px, nextIsland.z - pz)}方）`;
+            } else {
+                nx.textContent = '🧭 附近沒有其他島嶼';
+            }
+            const tg = domEl('map-target');
+            if (navTarget) {
+                tg.innerHTML = `🎯 導航目標：<b>${navTarget.name}</b>｜${km(Math.hypot(navTarget.x - px, navTarget.z - pz))} km｜${bearingLabel(navTarget.x - px, navTarget.z - pz)}方`;
+            } else {
+                tg.textContent = '🎯 導航目標：自動（最近的島嶼）';
+            }
+            setHidden('map-clear', !navTarget);
+
+            const list = islandsInRange(px, pz, 80000)
+                .map(isl => ({ isl, d: Math.hypot(isl.x - px, isl.z - pz) }))
+                .filter(o => o.d <= 80000)
+                .sort((a, b) => a.d - b.d)
+                .slice(0, 8);
+            domEl('map-list').innerHTML = list.map(o => {
+                const sel = navTarget === o.isl;
+                return `<button type="button" onclick="mapPick('${o.isl.key}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-left ${sel ? 'border-amber-400 bg-amber-500/20' : 'border-sky-400/25 bg-slate-900/60'}">`
+                    + `<span class="flex items-center gap-1.5 min-w-0"><span style="background:${STYLE_INFO[o.isl.style].mapColor}" class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"></span><span class="truncate">${o.isl.name}</span></span>`
+                    + `<span class="font-mono-hud text-sky-200 shrink-0">${km(o.d)} km</span></button>`;
+            }).join('');
+        }
+
+        function initMap() {
+            const c = document.getElementById('map-canvas');
+            if (c) {
+                c.addEventListener('click', (e) => {
+                    const rect = c.getBoundingClientRect();
+                    const k = c.width / rect.width;
+                    const mx = (e.clientX - rect.left) * k, my = (e.clientY - rect.top) * k;
+                    const W = c.width, u = W / 360;
+                    const half = MAP_RANGES[mapZoomIdx] * 1000, sc = (W / 2) / half;
+                    let best = null, bd = 40 * u;
+                    const px = plane.position.x, pz = plane.position.z;
+                    islandsInRange(px, pz, half * 1.5).forEach(isl => {
+                        const sx = W / 2 + (isl.x - px) * sc, sy = c.height / 2 + (isl.z - pz) * sc;
+                        const d = Math.hypot(mx - sx, my - sy);
+                        if (d < bd) { bd = d; best = isl; }
+                    });
+                    if (best) mapPick(best);
+                });
+            }
+            refreshDevUI();
+        }
+
         let loopStart = performance.now();
         let lastFrameTime = performance.now();
 
@@ -3915,6 +5057,8 @@
             updateAircraftLabels();
             updateSpawnButtons();
             initBranding();
+            initMap();
+            updatePointsUI();
             setupControls();
             window.addEventListener('resize', onResize);
             window.addEventListener('orientationchange', () => setTimeout(onResize, 250));
@@ -3971,6 +5115,7 @@
                     // [修正] 所有狀態都維護區塊 (選單繞行時飛機位置也會變)，並且每幀最多建立一個排隊區塊
                     updateChunks(false);
                     processChunkQueue();
+                    updateBigIslands(dt);
                     renderer.render(scene, camera);
 
                     if (!document.getElementById('hangar-modal').classList.contains('hidden') && hangarRenderer && hangarPreviewMesh) {
@@ -3996,6 +5141,7 @@
                         updateFlightPhysics(dt);
                     }
                     updateChunks(false);
+                    updateBigIslands(dt);
                     renderFallback2D(elapsed);
                 }
             } catch (err) {
