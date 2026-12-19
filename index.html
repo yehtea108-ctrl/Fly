@@ -97,6 +97,13 @@
         .btn-gold:active {
             transform: translateY(1px);
         }
+        .btn-battle {
+            background: linear-gradient(135deg, #dc2626 0%, #7c2d12 100%);
+            box-shadow: 0 6px 18px rgba(220, 38, 38, 0.42);
+            transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+        }
+        .btn-battle:hover { transform: translateY(-2px); filter: brightness(1.08); }
+        .btn-battle:active { transform: translateY(1px); }
         @keyframes pulse-stall {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.45; transform: scale(1.04); }
@@ -325,7 +332,7 @@
             </div>
 
             <div class="hidden md:flex glass-hud px-3 py-1.5 rounded-xl items-center gap-2 text-xs text-white">
-                <span id="hud-aircraft-name" class="font-bold text-amber-300">✈️ 珊瑚翼經典水上機</span>
+                <span id="hud-aircraft-name" class="font-bold text-amber-300">✈️ 白零・二戰戰鬥機</span>
             </div>
         </div>
 
@@ -345,6 +352,26 @@
             <div class="hidden sm:flex items-center gap-1.5">
                 <span class="text-emerald-400 text-sm">★</span>
                 <span id="hud-score" class="font-mono-hud font-bold text-base text-emerald-300">0</span>
+            </div>
+        </div>
+
+        <!-- 新生空中大戰計分 -->
+        <div id="battle-stats" class="hidden glass-hud px-3.5 py-1.5 rounded-xl flex items-center gap-3 sm:gap-4 text-white pointer-events-auto">
+            <div class="flex items-center gap-1.5">
+                <span class="text-red-400 text-sm">🎯</span>
+                <span class="text-xs text-sky-200">擊落</span>
+                <span id="hud-kills" class="font-mono-hud font-bold text-sm sm:text-base text-red-300">0/8</span>
+            </div>
+            <div class="w-px h-4 bg-sky-400/30"></div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-emerald-400 text-sm">❤️</span>
+                <span class="text-xs text-sky-200">機體</span>
+                <span id="hud-hp" class="font-mono-hud font-bold text-sm sm:text-base text-emerald-300">100</span>
+            </div>
+            <div class="w-px h-4 bg-sky-400/30 hidden sm:block"></div>
+            <div class="hidden sm:flex items-center gap-1.5">
+                <span class="text-amber-400 text-sm">★</span>
+                <span id="hud-battle-score" class="font-mono-hud font-bold text-base text-amber-300">0</span>
             </div>
         </div>
 
@@ -477,6 +504,10 @@
                         <div id="turbo-fill" class="h-full bg-gradient-to-r from-amber-400 to-orange-500" style="width:100%"></div>
                     </div>
                 </div>
+                <button type="button" id="touch-fire" class="hidden w-16 h-16 rounded-full bg-gradient-to-br from-red-500 to-red-800 border-2 border-red-200 text-white font-black text-xs shadow-xl active:scale-95 flex-col items-center justify-center transition">
+                    <span class="text-lg leading-none">🎯</span>
+                    <span class="mt-0.5">射擊</span>
+                </button>
                 <button type="button" id="touch-boost" class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-2 border-amber-200 text-slate-950 font-black text-xs shadow-xl active:scale-95 flex flex-col items-center justify-center transition">
                     <span class="text-lg leading-none">🔥</span>
                     <span class="mt-0.5">渦輪加速</span>
@@ -512,7 +543,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-sky-400/20">
                 <div class="flex items-center gap-2 text-xs">
                     <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">
-                        🛩️ 可選機型：<span id="menu-unlocked-count" class="font-mono-hud">12/12</span>
+                        🛩️ 可選機型：<span id="menu-unlocked-count" class="font-mono-hud">1/50</span>
                     </span>
                 </div>
                 <button type="button" onclick="openSettings()" class="px-3 py-1.5 rounded-xl bg-slate-700/50 hover:bg-slate-600/60 border border-sky-400/40 text-sky-100 text-xs font-bold flex items-center gap-1.5 transition">
@@ -521,7 +552,7 @@
                 </button>
                 <button type="button" onclick="openHangarModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition">
                     <span>🛩️</span>
-                    <span>飛機機庫 (12款)</span>
+                    <span>飛機機庫 (50款)</span>
                 </button>
             </div>
 
@@ -547,7 +578,7 @@
                 <div id="menu-version" class="font-mono-hud text-[11px] text-sky-300/90 mt-1"></div>
                 <div id="menu-points" class="text-[11px] text-amber-200 mt-1"></div>
                 <p class="text-sky-200/90 text-xs sm:text-sm mt-1.5">
-                    目前出勤座機：<span id="menu-selected-aircraft" class="text-amber-300 font-bold">珊瑚翼經典水上機</span>
+                    目前出勤座機：<span id="menu-selected-aircraft" class="text-amber-300 font-bold">白零・二戰戰鬥機</span>
                 </p>
             </div>
 
@@ -572,6 +603,17 @@
                     <div>
                         <div class="text-lg font-black text-white">穿環挑戰</div>
                         <div class="text-xs text-amber-100 mt-0.5">沿途無限生成發光檢查點光環，穿環加時、累積連擊與挑戰高分</div>
+                    </div>
+                </button>
+
+                <button type="button" onclick="startGame('battle')" class="btn-battle p-4 rounded-2xl text-left flex flex-col justify-between sm:col-span-2">
+                    <div class="flex items-center justify-between w-full mb-2">
+                        <span class="text-2xl">🎯</span>
+                        <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">擊落 8 架獲勝 · +2 飛行點</span>
+                    </div>
+                    <div>
+                        <div class="text-lg font-black text-white">新生空中大戰</div>
+                        <div class="text-xs text-red-100 mt-0.5">瞄準敵方戰機射擊（F／J 鍵或觸控射擊鈕），注意機體耐久，擊落 8 架即獲勝</div>
                     </div>
                 </button>
             </div>
@@ -601,13 +643,14 @@
                     <div><span class="text-amber-300 font-bold">A/D 或 ←/→</span>：滾轉壓坡轉向 (Q/E 方向舵)</div>
                     <div><span class="text-amber-300 font-bold">Shift / Ctrl</span>：加減油門 ｜ <span class="text-amber-300 font-bold">Space</span>：渦輪加速</div>
                     <div><span class="text-amber-300 font-bold">地面起飛</span>：推油門滑行，空速達標後下拉搖桿 / 按 S 抬頭</div>
-                    <div><span class="text-amber-300 font-bold">12 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
+                    <div><span class="text-amber-300 font-bold">50 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
+                    <div><span class="text-amber-300 font-bold">空中大戰射擊</span>：F／J 鍵或右下紅色射擊鈕；準星對準敵機連射</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 12 款獨特飛機機庫視窗
+    <!-- 50 款獨特飛機機庫視窗
          [修正] 內容區 (#hangar-body) 整塊可捲動；清單在手機上不再被限制成 44vh 的小視窗 -->
     <div id="hangar-modal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md">
         <div class="glass-panel max-w-5xl w-full max-h-[92vh] rounded-3xl p-4 sm:p-6 text-white flex flex-col overflow-hidden">
@@ -616,7 +659,7 @@
                     <span class="text-2xl">🛩️</span>
                     <div>
                         <h2 class="text-xl sm:text-2xl font-black text-white leading-tight">黑貓皇家機庫</h2>
-                        <p class="text-xs text-sky-300">內建 12 款飛行器，點擊預覽；<span id="hangar-points" class="text-amber-300 font-bold"></span></p>
+                        <p class="text-xs text-sky-300">內建 50 款飛行器，點擊預覽；<span id="hangar-points" class="text-amber-300 font-bold"></span></p>
                     </div>
                 </div>
                 <button type="button" onclick="closeHangarModal()" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-red-500/60 border border-sky-400/30 flex items-center justify-center text-white font-bold transition">
@@ -632,7 +675,7 @@
                         <div class="relative w-full h-44 sm:h-52 rounded-xl overflow-hidden bg-gradient-to-b from-sky-900/60 to-slate-950 border border-sky-400/30 mb-3">
                             <canvas id="hangar-preview-canvas" class="w-full h-full block"></canvas>
                             <div id="hangar-engine-badge" class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-[10px] font-bold">
-                                單發螺旋槳水上機
+                                白色日軍二戰戰鬥機
                             </div>
                             <div class="absolute bottom-2 right-2.5 text-[10px] text-sky-200/75">
                                 360° 展示
@@ -640,11 +683,11 @@
                         </div>
 
                         <div class="flex items-start justify-between gap-2 mb-1">
-                            <h3 id="preview-name" class="text-lg sm:text-xl font-black text-amber-300">珊瑚翼經典水上機</h3>
+                            <h3 id="preview-name" class="text-lg sm:text-xl font-black text-amber-300">白零・二戰戰鬥機</h3>
                             <span id="preview-status-tag" class="px-2 py-0.5 rounded-md bg-emerald-500/25 text-emerald-300 text-xs font-bold shrink-0">出勤中</span>
                         </div>
                         <p id="preview-desc" class="text-xs text-sky-200/90 leading-relaxed mb-3">
-                            紅白塗裝雙浮筒單引擎螺旋槳飛機，操控平衡穩健，最適合探索熱帶潟湖與群島。
+                            白色機身、橢圓主翼與長座艙的二戰戰鬥機，轉彎靈活，是黑貓飛行員的初始座機。
                         </p>
 
                         <div class="space-y-2 text-xs mb-4">
@@ -766,6 +809,22 @@
             </div>
 
             <div class="pt-4">
+                <div class="text-sm font-bold text-cyan-300 mb-2">🐈‍⬛ 玩家名稱與存檔</div>
+                <div class="flex gap-2">
+                    <input id="player-name" type="text" autocomplete="off" maxlength="16" placeholder="自訂名稱"
+                           class="flex-1 min-w-0 rounded-xl bg-slate-900/80 border border-sky-400/30 px-3 py-2 text-sm text-white">
+                    <button type="button" onclick="savePlayerName()" class="px-4 rounded-xl bg-sky-500/30 border border-sky-400 text-sky-100 text-sm font-bold">儲存名稱</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                    <button type="button" onclick="exportSaveFile()" class="py-2.5 rounded-xl bg-emerald-600/40 border border-emerald-400/60 text-emerald-100 text-sm font-bold">⬇ 下載存檔</button>
+                    <button type="button" onclick="document.getElementById('save-file-input').click()" class="py-2.5 rounded-xl bg-amber-500/30 border border-amber-400/60 text-amber-100 text-sm font-bold">⬆ 恢復資料</button>
+                </div>
+                <input id="save-file-input" type="file" accept=".txt,text/plain" class="hidden" onchange="importSaveFile(this)">
+                <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">存檔會打包成一串數字下載成檔案，包含自訂名稱、飛行點、已解鎖飛機與目前座機。換裝置時在這裡上傳該檔案即可還原。</p>
+                <p id="save-msg" class="text-[11px] text-sky-300/80 mt-1.5 min-h-[1rem]"></p>
+            </div>
+
+            <div class="pt-4">
                 <div class="text-sm font-bold text-cyan-300 mb-2">🛠️ 開發者模式</div>
                 <div id="dev-off">
                     <div class="flex gap-2">
@@ -803,7 +862,7 @@
                     ▶ 繼續飛行
                 </button>
                 <button type="button" onclick="openHangarModal()" class="glass-hud hover:bg-amber-600/40 text-amber-200 border-amber-400/40 w-full py-2.5 rounded-xl font-bold text-sm">
-                    🛩️ 切換機庫機型 (12款)
+                    🛩️ 切換機庫機型 (50款)
                 </button>
                 <button type="button" onclick="openSettings()" class="glass-hud hover:bg-sky-800/60 w-full py-2.5 rounded-xl font-bold text-sm">
                     ⚙️ 設定 (畫質 / 幀率)
@@ -828,15 +887,15 @@
 
             <div id="end-stats" class="bg-slate-900/65 border border-sky-400/25 rounded-2xl p-4 mb-6 grid grid-cols-3 gap-2">
                 <div>
-                    <div class="text-xs text-sky-300">穿越光環</div>
+                    <div id="stat-label-1" class="text-xs text-sky-300">穿越光環</div>
                     <div id="stat-rings" class="font-mono-hud text-xl font-black text-amber-300 mt-0.5">0</div>
                 </div>
                 <div>
-                    <div class="text-xs text-sky-300">最高連擊</div>
+                    <div id="stat-label-2" class="text-xs text-sky-300">最高連擊</div>
                     <div id="stat-combo" class="font-mono-hud text-xl font-black text-cyan-300 mt-0.5">0x</div>
                 </div>
                 <div>
-                    <div class="text-xs text-sky-300">總積分</div>
+                    <div id="stat-label-3" class="text-xs text-sky-300">總積分</div>
                     <div id="stat-score" class="font-mono-hud text-xl font-black text-emerald-300 mt-0.5">0</div>
                 </div>
             </div>
@@ -858,7 +917,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.1.0
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.2.0
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -872,21 +931,21 @@
         };
 
         let currentState = GameState.MENU;
-        let gameMode = 'free'; // 'free' | 'challenge'
+        let gameMode = 'free'; // 'free' | 'challenge' | 'battle'
         let cameraMode = 0;    // 0: 追尾視角 | 1: 駕駛艙視角 | 2: 電影視角
         const cameraNames = ['追尾視角', '駕駛艙視角', '電影視角'];
 
         let useFallback2D = false;
         let fallbackCtx = null;
 
-        // 12 款獨特飛機資料與專屬氣動參數
+        // 50 款獨特飛機資料與專屬氣動參數（原 12 款 + 白色二戰戰鬥機 + 階段三新增 37 款）
         const AIRCRAFT_CATALOG = [
             {
                 id: 'coralwing_seaplane',
                 name: '珊瑚翼經典水上機',
                 engineType: 'prop',
                 engineLabel: '單發螺旋槳水上機',
-                desc: '紅白塗裝雙浮筒單引擎螺旋槳飛機，操控平衡穩健，最適合探索熱帶潟湖與群島。',
+                desc: '白色機身、橢圓主翼與長座艙的二戰戰鬥機，轉彎靈活，是黑貓飛行員的初始座機。',
                 stats: { speed: 62, climb: 60, agility: 66, stability: 82 },
                 physics: { minSpeed: 22, maxSpeed: 98, boostMaxSpeed: 138, pitchMult: 1.0, rollMult: 1.0, yawMult: 1.0, assistMult: 1.0, climbBonus: 28 }
             },
@@ -991,8 +1050,89 @@
             }
         ];
 
+        // ---- 階段三：初始機（白色日軍二戰戰鬥機）+ 新增 37 架結構差異化機型，總計 50 架 ----
+        AIRCRAFT_CATALOG.unshift({
+            id: 'zero_white_fighter',
+            name: '白零・二戰戰鬥機',
+            engineType: 'prop',
+            engineLabel: '白色日軍二戰戰鬥機',
+            desc: '白色機身、橢圓主翼、長座艙與紅色圓形標誌的二戰戰鬥機，轉彎靈活，是黑貓飛行員的初始座機。',
+            stats: { speed: 70, climb: 74, agility: 88, stability: 76 },
+            physics: { minSpeed: 20, maxSpeed: 112, boostMaxSpeed: 152, pitchMult: 1.18, rollMult: 1.32, yawMult: 1.15, assistMult: 1.0, climbBonus: 26 }
+        });
+
+        // [id, 名稱, 類型標籤, 機翼, 尾翼, 引擎配置, 機身, 主色, 輔色, 翼展, 翼高, 浮筒]
+        const STAGE3_AIRCRAFT = [
+            ['skywhale_highwing','天鯨高翼運輸機','高翼雙發運輸機','straight','t','wing2','wide',0xe2e8f0,0x0369a1,17.5,1.35,0],
+            ['storm_gullwing','暴風海鷗翼巡邏機','海鷗翼單發巡邏機','gull','single','nose','slim',0x94a3b8,0xdc2626,13.8,0.75,0],
+            ['viper_cranked','毒蛇曲翼截擊機','曲翼噴射截擊機','crank','twin','jet1','slim',0x334155,0xf59e0b,12.4,0.15,0],
+            ['comet_canard','彗星鴨翼實驗機','鴨翼推進實驗機','canard','none','pusher','pod',0xf8fafc,0x7c3aed,12.8,0.35,0],
+            ['dragon_tandem','雙龍串列翼機','串列雙翼機','tandem','single','nose','slim',0x166534,0xfacc15,13.2,0.8,0],
+            ['ring_annular','圓環翼飛行器','環形翼實驗機','annular','v','pusher','pod',0xf97316,0x1e293b,11.6,0.55,0],
+            ['orca_quad_boat','虎鯨四發飛行艇','四發船身飛行艇','straight','single','wing4','boat',0x0f766e,0xf8fafc,19.0,1.5,1],
+            ['hawk_lowwing','蒼鷹低翼攻擊機','低翼單發攻擊機','straight','single','nose','slim',0x57534e,0xfacc15,13.0,-0.35,0],
+            ['phoenix_biplane_jet','鳳凰雙翼噴射機','雙翼噴射特技機','biplane','single','jet1','slim',0xdc2626,0xfbbf24,11.9,1.25,0],
+            ['wolf_twinboom_jet','野狼雙尾撐噴射機','雙尾撐雙噴射機','swept','twinboom','jet2','wide',0x475569,0x38bdf8,14.6,0.45,0],
+            ['bee_shortwing','蜜蜂短翼競速機','短翼大螺旋槳競速機','straight','single','nose','pod',0xfacc15,0x111827,9.8,0.25,0],
+            ['crane_longwing','白鶴超長翼滑翔機','超長翼雙發滑翔機','straight','t','wing2','slim',0xffffff,0x0ea5e9,22.5,0.95,0],
+            ['shark_delta_twin','鯊魚雙三角翼機','雙三角翼噴射機','delta','twin','jet2','wide',0x155e75,0xe2e8f0,13.4,0.05,0],
+            ['bat_night_wing','夜蝠飛翼轟炸機','大型飛翼轟炸機','flyingwing','none','jet2','wide',0x1e1b4b,0x818cf8,18.5,0.2,0],
+            ['fox_forward_jet','赤狐前掠噴射機','前掠翼噴射機','forward','v','jet1','slim',0xea580c,0x111827,12.7,0.2,0],
+            ['turtle_float_biplane','海龜雙翼水上機','雙翼雙浮筒水上機','biplane','single','nose','wide',0x65a30d,0xfef3c7,12.6,1.3,1],
+            ['eagle_vtail','雄鷹 V 尾巡航機','V 型尾翼巡航機','straight','v','pusher','pod',0xe7e5e4,0xb45309,14.2,0.65,0],
+            ['cobra_trijet','眼鏡蛇三噴口戰機','三噴口後掠戰機','swept','twin','jet3','wide',0x312e81,0x22d3ee,13.6,0.15,0],
+            ['penguin_pusher','企鵝推進式小飛機','海鷗翼後推螺旋槳小飛機','gull','twinboom','pusher','pod',0x111827,0xffffff,11.2,0.85,0],
+            ['lion_quad_prop','雄獅四發螺旋槳機','四發低翼運輸機','straight','single','wing4','wide',0xb45309,0x78350f,18.8,-0.1,0],
+            ['swift_gull_jet','雨燕海鷗翼噴射機','海鷗翼噴射機','gull','twin','jet1','slim',0x0284c7,0xf8fafc,13.5,0.45,0],
+            ['rhino_boxwing','犀牛盒式翼機','盒式連翼機','boxwing','twin','pusher','wide',0x78716c,0xdc2626,14.0,0.9,0],
+            ['owl_twin_nose','貓頭鷹雙機頭機','雙機身連翼機','straight','t','wing2','twinbody',0x7c2d12,0xfde68a,16.8,0.75,0],
+            ['stingray_delta_prop','魟魚三角翼螺旋槳機','三角翼推進機','delta','none','pusher','wide',0x0e7490,0xa5f3fc,14.8,0.1,0],
+            ['falconet_crank_jet','小隼曲翼雙噴機','曲翼雙噴射機','crank','single','jet2','slim',0x9f1239,0xfda4af,12.2,0.1,0],
+            ['albatross2_float_twin','信天翁雙浮筒雙發機','雙發雙浮筒水上機','straight','single','wing2','wide',0xf0f9ff,0x0369a1,16.4,1.25,1],
+            ['dragonfly_quadrotor','蜻蜓四旋翼飛行器','四旋翼傾轉飛行器','straight','twin','rotor4','pod',0x059669,0xecfdf5,14.5,0.9,0],
+            ['meteor_needle','流星針型超音速機','針型機身超音速機','delta','single','jet1','needle',0xe2e8f0,0xdc2626,10.8,0.0,0],
+            ['bison_biplane_cargo','野牛雙翼貨運機','大型雙翼貨運機','biplane','twin','wing2','wide',0x92400e,0xfef3c7,16.2,1.45,0],
+            ['koi_tandem_float','錦鯉串列翼水上機','串列翼浮筒水上機','tandem','v','nose','slim',0xf8fafc,0xef4444,13.7,0.85,1],
+            ['raven_stealth','渡鴉匿蹤飛翼機','匿蹤飛翼噴射機','flyingwing','none','jet1','wide',0x111827,0x475569,16.9,0.15,0],
+            ['crab_widebody','螃蟹寬體雙尾機','寬體雙尾運輸機','straight','twin','jet2','wide',0x9a3412,0xffedd5,17.8,0.55,0],
+            ['heron_high_twinboom','蒼鷺高翼雙尾撐機','高翼雙尾撐機','straight','twinboom','pusher','pod',0xe0f2fe,0x075985,15.4,1.3,0],
+            ['cheetah_low_delta','獵豹低三角翼機','低置三角翼噴射機','delta','single','jet1','slim',0xf59e0b,0x111827,12.9,-0.25,0],
+            ['whale_shark_boat','鯨鯊大型飛行船','大型船身飛行船','gull','t','wing2','boat',0x164e63,0xf0fdfa,19.6,1.55,1],
+            ['sparrow_triplane_jet','麻雀三翼噴射機','三翼噴射特技機','triplane','single','jet1','pod',0xbe123c,0xffe4e6,10.9,1.35,0],
+            ['aurora2_annular_jet','極光環翼噴射機','環形翼噴射機','annular','none','jet1','pod',0x1d4ed8,0x93c5fd,12.1,0.5,0]
+        ];
+        const WING_DESC = { straight:'平直主翼', swept:'後掠主翼', forward:'前掠主翼', delta:'三角翼', gull:'海鷗式彎折翼', crank:'曲折翼', biplane:'雙層機翼', triplane:'三層機翼', canard:'前置鴨翼加後主翼', tandem:'前後串列雙翼', annular:'環形機翼', flyingwing:'無尾飛翼', boxwing:'上下連接的盒式翼' };
+        const TAIL_DESC = { single:'單垂直尾翼', twin:'雙垂直尾翼', v:'V 型尾翼', t:'T 型尾翼', none:'無傳統尾翼', twinboom:'雙尾撐尾翼' };
+        STAGE3_AIRCRAFT.forEach((row, i) => {
+            const [id, name, label, wing, tail, engines, body, color, accent, span, wingY, floats] = row;
+            const isJet = engines.startsWith('jet');
+            const speed = Math.min(97, 56 + ((i * 13) % 38) + (isJet ? 10 : 0));
+            const agility = Math.min(96, 58 + ((i * 17) % 36));
+            const stability = Math.min(97, 62 + ((i * 11) % 34));
+            const climb = Math.min(96, 55 + ((i * 7) % 38) + (isJet ? 8 : 0));
+            AIRCRAFT_CATALOG.push({
+                id, name,
+                engineType: isJet ? 'jet' : 'prop',
+                engineLabel: label,
+                desc: `${label}：${WING_DESC[wing]}、${TAIL_DESC[tail]}${floats ? '，配備浮筒可水上起降' : ''}，大型結構與其他機型明顯不同。`,
+                stats: { speed, climb, agility, stability },
+                physics: {
+                    minSpeed: 17 + (i % 9),
+                    maxSpeed: Math.round(82 + speed * 0.72),
+                    boostMaxSpeed: Math.round(118 + speed * 0.95),
+                    pitchMult: 0.85 + agility / 220,
+                    rollMult: 0.85 + agility / 200,
+                    yawMult: 0.9 + (i % 5) * 0.07,
+                    assistMult: 0.8 + stability / 130,
+                    climbBonus: 18 + (climb % 16)
+                },
+                shape: { wing, tail, engines, body, color, accent, span, wingY, floats: !!floats }
+            });
+        });
+        const GENERATED_SEAPLANE_IDS = AIRCRAFT_CATALOG.filter(a => a.shape && a.shape.floats).map(a => a.id);
+
         // 僅存於目前執行期記憶體的機型選擇
-        let selectedAircraftId = 'coralwing_seaplane';
+        let selectedAircraftId = 'zero_white_fighter';
 
         // ---- 機場島 (固定在區塊 0,-1 的中心，跑道南北向，機頭朝 -Z) ----
         const AIRPORT = {
@@ -1005,7 +1145,7 @@
         const AIRPORT_KEY = `${AIRPORT.chunkX},${AIRPORT.chunkZ}`;
 
         // 可在水面起降的機型 (雙浮筒 / 船型機身)
-        const SEAPLANE_IDS = new Set(['coralwing_seaplane', 'tradewind_flying_boat']);
+        const SEAPLANE_IDS = new Set(['coralwing_seaplane', 'tradewind_flying_boat', ...GENERATED_SEAPLANE_IDS]);
         function isSeaplane(id) { return SEAPLANE_IDS.has(id); }
         function groundOffsetFor(id) {
             if (id === 'coralwing_seaplane') return 1.8;
@@ -1064,12 +1204,12 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.1.0';
+        const GAME_VERSION = 'v1.2.0';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
             const ac = AIRCRAFT_CATALOG.find(a => a.id === selectedAircraftId) || AIRCRAFT_CATALOG[0];
-            document.getElementById('menu-unlocked-count').textContent = `${AIRCRAFT_CATALOG.length}/${AIRCRAFT_CATALOG.length}`;
+            document.getElementById('menu-unlocked-count').textContent = `${AIRCRAFT_CATALOG.filter(a => isUnlocked(a.id)).length}/${AIRCRAFT_CATALOG.length}`;
             document.getElementById('menu-selected-aircraft').textContent = ac.name;
             document.getElementById('hud-aircraft-name').textContent = `✈️ ${ac.name}`;
         }
@@ -1209,6 +1349,40 @@
                 } catch (e) {}
             },
 
+            playShot() {
+                if (!this.ready || this.isMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.07);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(now); osc.stop(now + 0.09);
+                } catch (e) {}
+            },
+
+            playExplosion(big) {
+                if (!this.ready || this.isMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const dur = big ? 0.7 : 0.28;
+                    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+                    const src = this.ctx.createBufferSource(); src.buffer = buf;
+                    const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = big ? 420 : 900;
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(big ? 0.4 : 0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                    src.connect(flt); flt.connect(gain); gain.connect(this.ctx.destination);
+                    src.start(now);
+                } catch (e) {}
+            },
+
             playCrash(isWater) {
                 if (!this.ready || this.isMuted || !this.ctx) return;
                 try {
@@ -1339,6 +1513,7 @@
             throttleUp: false,
             throttleDown: false,
             boost: false,
+            fire: false,
             joyX: 0,
             joyY: 0
         };
@@ -1353,7 +1528,7 @@
         let airplaneGroup, currentRuntime = null;
         let wingtipTrails = [];
         let hangarScene, hangarCamera, hangarRenderer, hangarPreviewMesh, hangarPreviewRuntime;
-        let hangarSelectedId = 'coralwing_seaplane';
+        let hangarSelectedId = 'zero_white_fighter';
         const SharedAssets = {};
 
         // 海洋網格尺寸與格距；[修正] 跟隨時要以「格距」為單位對齊，否則波浪會隨移動跳動
@@ -1906,7 +2081,7 @@
         }
 
         // ============================================================================
-        // 12 款獨特飛機 3D 模型建構
+        // 飛機 3D 模型建構（原 12 款 + 階段三新增機型）
         // ============================================================================
         function buildAircraftMesh(id) {
             const group = new THREE.Group();
@@ -1991,6 +2166,187 @@
 
             let wingSpan = 13.6;
             let wingY = 0.92;
+
+
+            // ---- 階段三：白色二戰戰鬥機與 37 架結構差異化機型的建模 ----
+            const spec = AIRCRAFT_CATALOG.find(a => a.id === id);
+            const box = (w, h, d, color, x, y, z, ry = 0, rz = 0) => {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+                m.position.set(x, y, z); m.rotation.y = ry; m.rotation.z = rz;
+                group.add(m); return m;
+            };
+            const cylZ = (r1, r2, len, color, x, y, z) => {
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 14), mat(color));
+                m.rotation.x = Math.PI / 2; m.position.set(x, y, z);
+                group.add(m); return m;
+            };
+
+            function buildZeroFighter() {
+                wingSpan = 13.4; wingY = -0.12;
+                const white = 0xf8fafc, red = 0xdc2626;
+                cylZ(0.82, 0.42, 7.8, white, 0, 0, 0.2);
+                cylZ(0.88, 0.82, 1.25, 0x1f2937, 0, 0, -3.55);              // 黑色發動機罩
+                box(0.72, 0.1, 2.3, 0x111827, 0, 0.78, -2.35);              // 防眩板
+                const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.78, 14, 12), glassMat);
+                canopy.scale.set(0.82, 0.78, 2.5); canopy.position.set(0, 0.66, -0.35);
+                group.add(canopy);
+                const wing = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10), mat(white));
+                wing.scale.set(6.7, 0.13, 1.12); wing.position.set(0, wingY, -0.55); // 橢圓主翼
+                group.add(wing);
+                [-4.65, 4.65].forEach(x => {
+                    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.78, 24), new THREE.MeshBasicMaterial({ color: red, side: THREE.DoubleSide }));
+                    disc.rotation.x = -Math.PI / 2; disc.position.set(x, 0.03, -0.55);
+                    group.add(disc);
+                    const side = new THREE.Mesh(new THREE.CircleGeometry(0.52, 24), new THREE.MeshBasicMaterial({ color: red, side: THREE.DoubleSide }));
+                    side.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2;
+                    side.position.set(x > 0 ? 0.68 : -0.68, 0.12, 1.55);
+                    group.add(side);
+                });
+                const ht = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), mat(white));
+                ht.scale.set(2.25, 0.09, 0.62); ht.position.set(0, 0.28, 3.55);
+                group.add(ht);
+                box(0.16, 1.85, 1.25, white, 0, 1.02, 3.55);
+                box(0.18, 0.5, 1.3, red, 0, 1.72, 3.55);
+                addSurfaces(wingSpan, wingY, 3.55);
+                addProp(0, 0, -4.45, 3.05, 0x1f2937);
+            }
+
+            function buildVariant(sh) {
+                wingSpan = sh.span; wingY = sh.wingY;
+                const C = sh.color, A = sh.accent, span = sh.span;
+                // 機身（依 body 類型有大型差異）
+                if (sh.body === 'needle') {
+                    const n = new THREE.Mesh(new THREE.ConeGeometry(0.62, 11.5, 14), mat(C));
+                    n.rotation.x = -Math.PI / 2; n.position.z = -0.6; group.add(n);
+                } else if (sh.body === 'pod') {
+                    const pod = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), mat(C));
+                    pod.scale.set(0.95, 0.88, 2.7); pod.position.z = -0.5; group.add(pod);
+                } else if (sh.body === 'boat') {
+                    cylZ(1.3, 0.9, 9.6, C, 0, 0, 0);
+                    box(1.85, 0.8, 7.8, A, 0, -1.05, -0.3);
+                    const nose = new THREE.Mesh(new THREE.SphereGeometry(1.3, 16, 12), mat(A));
+                    nose.scale.set(1, 0.95, 1.2); nose.position.set(0, 0, -4.8); group.add(nose);
+                } else if (sh.body === 'twinbody') {
+                    [-2.35, 2.35].forEach(x => { cylZ(0.72, 0.45, 8.2, C, x, 0, 0); });
+                    box(4.7, 0.55, 2.2, A, 0, 0.25, -1.4);
+                } else if (sh.body === 'wide') {
+                    const b = cylZ(1.12, 0.68, 8.8, C, 0, 0, 0); b.scale.x = 1.28;
+                    cylZ(0.72, 0.95, 3.4, A, 0, -0.15, 2.2);
+                } else {
+                    cylZ(0.84, 0.44, 7.8, C, 0, 0, 0);
+                    cylZ(0.86, 0.8, 1.15, A, 0, 0, -3.55);
+                }
+                if (sh.wing !== 'flyingwing') {
+                    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.78, 14, 12), glassMat);
+                    canopy.scale.set(0.85, 0.75, 2.1);
+                    canopy.position.set(sh.body === 'twinbody' ? -2.35 : 0, 0.68, -1.15);
+                    group.add(canopy);
+                }
+                // 主翼（依 wing 類型）
+                const wingBox = (w, chord, y, z, ry = 0, rz = 0, color = C) => box(w, 0.17, chord, color, 0, y, z, ry, rz);
+                const tips = (y, z, ry = 0) => [-1, 1].forEach(sd => box(1.15, 0.2, 1.55, A, sd * (span / 2 - 0.55), y, z - sd * Math.sin(ry) * span / 2, ry));
+                switch (sh.wing) {
+                    case 'swept': [-1,1].forEach(sd => box(span/2, 0.16, 1.95, C, sd*span/4, wingY, 0.15, -sd*0.44)); tips(wingY, 1.35); break;
+                    case 'forward': [-1,1].forEach(sd => box(span/2, 0.16, 1.7, C, sd*span/4, wingY, -0.5, sd*0.4)); tips(wingY, -1.75); break;
+                    case 'delta': {
+                        const shape = new THREE.Shape();
+                        shape.moveTo(0, -3.8); shape.lineTo(span/2, 3.1); shape.lineTo(-span/2, 3.1); shape.closePath();
+                        const g = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: false });
+                        g.rotateX(Math.PI / 2);
+                        const w = new THREE.Mesh(g, mat(C)); w.position.set(0, wingY, 0.35); group.add(w);
+                        box(span * 0.72, 0.2, 0.42, A, 0, wingY + 0.02, 3.25);
+                        break;
+                    }
+                    case 'gull':
+                        [-1,1].forEach(sd => {
+                            box(span*0.3, 0.16, 1.75, C, sd*span*0.15, wingY + 0.38, -0.55, 0, sd*0.42);
+                            box(span*0.26, 0.16, 1.55, A, sd*span*0.4, wingY + 0.72, -0.55, 0, -sd*0.1);
+                        }); break;
+                    case 'crank':
+                        [-1,1].forEach(sd => {
+                            box(span*0.3, 0.16, 2.0, C, sd*span*0.15, wingY, -0.1, -sd*0.5);
+                            box(span*0.26, 0.16, 1.5, A, sd*span*0.4, wingY, -0.55, sd*0.28);
+                        }); break;
+                    case 'biplane': case 'triplane': {
+                        const levels = sh.wing === 'biplane' ? [wingY, wingY - 1.45] : [wingY, wingY - 0.95, wingY - 1.9];
+                        levels.forEach((y, li) => wingBox(span - li * 0.8, 1.5, y, -0.65 + li * 0.16, 0, 0, li % 2 ? A : C));
+                        [-0.34, -0.14, 0.14, 0.34].forEach(fx => {
+                            const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, levels[0] - levels[levels.length-1]), darkMetal);
+                            st.position.set(fx * span, (levels[0] + levels[levels.length-1]) / 2, -0.6); group.add(st);
+                        }); break;
+                    }
+                    case 'canard':
+                        wingBox(span, 1.8, wingY, 1.55); wingBox(span * 0.46, 1.05, wingY + 0.25, -3.35, 0, 0, A); tips(wingY, 1.55); break;
+                    case 'tandem':
+                        wingBox(span * 0.92, 1.6, wingY + 0.35, -1.95); wingBox(span * 0.92, 1.6, wingY - 0.25, 1.95, 0, 0, A); break;
+                    case 'annular': {
+                        const ring = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.3, 10, 36), mat(C));
+                        ring.scale.set(1.75, 0.78, 1); ring.position.set(0, 0.45, -0.35); group.add(ring);
+                        box(span * 0.8, 0.15, 0.5, A, 0, 2.55, -0.35);
+                        break;
+                    }
+                    case 'flyingwing':
+                        [-1,1].forEach(sd => box(span/2, 0.2, 3.1, C, sd*span/4, wingY, 0.45, -sd*0.4));
+                        box(2.6, 0.65, 4.6, A, 0, wingY + 0.18, -0.5);
+                        break;
+                    case 'boxwing':
+                        wingBox(span, 1.65, wingY + 0.85, -0.6); wingBox(span, 1.65, wingY - 0.85, -0.6, 0, 0, A);
+                        [-1,1].forEach(sd => box(0.18, 1.85, 1.5, A, sd*(span/2 - 0.1), wingY, -0.6));
+                        break;
+                    default:
+                        wingBox(span, 1.85, wingY, -0.6); tips(wingY, -0.6);
+                }
+                // 尾翼
+                const tz = (sh.wing === 'delta' || sh.wing === 'flyingwing') ? 3.1 : 3.55;
+                if (sh.tail === 'single') { box(4.3, 0.15, 1.05, C, 0, 0.28, tz); box(0.16, 1.9, 1.3, A, 0, 1.05, tz); }
+                else if (sh.tail === 'twin') { box(4.6, 0.15, 1.05, C, 0, 0.3, tz); [-1.75,1.75].forEach(x => box(0.15, 1.8, 1.25, A, x, 1.05, tz)); }
+                else if (sh.tail === 'v') { [-1,1].forEach(sd => { const v = box(2.5, 0.14, 1.1, A, sd*1.05, 0.85, tz); v.rotation.z = sd * 0.62; }); }
+                else if (sh.tail === 't') { box(0.16, 2.15, 1.25, C, 0, 1.15, tz); box(4.5, 0.15, 1.0, A, 0, 2.2, tz); }
+                else if (sh.tail === 'twinboom') {
+                    [-2.6, 2.6].forEach(x => { cylZ(0.17, 0.13, 6.2, C, x, wingY, 1.5); box(0.14, 1.7, 1.1, A, x, wingY + 0.75, 4.35); });
+                    box(5.4, 0.15, 0.95, C, 0, wingY + 1.45, 4.35);
+                }
+                // 引擎
+                const nacelleProp = (x, y, z, r) => { cylZ(0.36, 0.3, 1.7, A, x, y, z + 0.75); addProp(x, y, z, r, A); };
+                if (sh.engines === 'nose') addProp(0, 0, sh.body === 'needle' ? -6.1 : -4.45, 2.95, A);
+                else if (sh.engines === 'pusher') addProp(0, 0.25, 4.35, 2.45, A);
+                else if (sh.engines === 'wing2') [-span*0.28, span*0.28].forEach(x => nacelleProp(x, wingY, -1.85, 2.25));
+                else if (sh.engines === 'wing4') [-0.4,-0.19,0.19,0.4].forEach(f => nacelleProp(f*span, wingY, -1.8, 2.05));
+                else if (sh.engines === 'rotor4') {
+                    [-span*0.42,-span*0.16,span*0.16,span*0.42].forEach((x, ri) => {
+                        const z = ri % 2 ? 1.15 : -1.75;
+                        cylZ(0.3, 0.3, 1.1, A, x, wingY + 0.25, z);
+                        const holder = new THREE.Group(); holder.position.set(x, wingY + 0.72, z); holder.rotation.x = Math.PI / 2;
+                        const rotor = new THREE.Group();
+                        const b1 = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.24, 0.05), darkMetal);
+                        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.7, 0.05), darkMetal);
+                        rotor.add(b1, b2); holder.add(rotor); group.add(holder);
+                        runtime.propellers.push(rotor);
+                    });
+                }
+                else if (sh.engines === 'jet1') addFlame(0, 0, 4.15, 0.47, A);
+                else if (sh.engines === 'jet2') [-0.85, 0.85].forEach(x => addFlame(x, 0, 4.2, 0.4, A));
+                else if (sh.engines === 'jet3') { addFlame(0, 0.35, 4.2, 0.44, A); [-2.05,2.05].forEach(x => { cylZ(0.42,0.42,5.6,C,x,-0.05,1.15); addFlame(x, -0.05, 4.1, 0.36, A); }); }
+                // 浮筒
+                if (sh.floats) [-1.65, 1.65].forEach(x => {
+                    cylZ(0.32, 0.25, 6.3, 0xffffff, x, -1.5, -0.4);
+                    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.1, 10), mat(A));
+                    tip.rotation.x = -Math.PI / 2; tip.position.set(x, -1.5, -4.05); group.add(tip);
+                    [-1.6, 0.9].forEach(z => { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,1.7), darkMetal); st.position.set(x*0.75,-0.8,z); st.rotation.z = x>0?0.45:-0.45; group.add(st); });
+                });
+                addSurfaces(span, wingY, tz);
+            }
+
+            if (id === 'zero_white_fighter') {
+                buildZeroFighter();
+                addGear();
+                return { group, runtime, wingSpan, wingY };
+            }
+            if (spec && spec.shape) {
+                buildVariant(spec.shape);
+                if (!isSeaplane(id)) addGear();
+                return { group, runtime, wingSpan, wingY };
+            }
 
             switch (id) {
                 case 'albatross_biplane': {
@@ -2454,17 +2810,23 @@
             document.getElementById('touch-controls').classList.remove('hidden');
 
             const isChallenge = mode === 'challenge';
-            document.getElementById('hud-mode-label').textContent = isChallenge ? '無盡穿環挑戰' : '無邊際自由飛行';
+            const isBattle = mode === 'battle';
+            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : '無邊際自由飛行');
             document.getElementById('challenge-stats').classList.toggle('hidden', !isChallenge);
+            document.getElementById('battle-stats').classList.toggle('hidden', !isBattle);
+            const fireBtn = document.getElementById('touch-fire');
+            fireBtn.classList.toggle('hidden', !isBattle);
+            fireBtn.classList.toggle('flex', isBattle);
             // 穿環模式顯示下一個光環；自由飛行顯示「機場」方位，方便返航降落
             document.getElementById('waypoint-indicator').classList.remove('hidden');
-            setTxt('waypoint-label', isChallenge ? '下一檢查點' : '🧭 導航');
+            setTxt('waypoint-label', isBattle ? '🎯 最近敵機' : (isChallenge ? '下一檢查點' : '🧭 導航'));
 
             resetFlight();
         }
 
         function resetFlight() {
             let mode = spawnMode;
+            if (gameMode === 'battle') mode = 'air'; // 空中大戰直接空中接敵
             if (useFallback2D) mode = 'air'; // 2D 備援渲染器沒有機場
             if (mode === 'island' && (useFallback2D || !profile.lastLanded || profile.lastLanded.key === 'airport' || !getIslandByKey(profile.lastLanded.key))) {
                 mode = 'runway';
@@ -2532,6 +2894,7 @@
             } else {
                 clearChallengeRings();
             }
+            if (gameMode === 'battle') initBattle(); else clearBattle();
         }
 
         function restartCurrentMode() {
@@ -2560,9 +2923,13 @@
             document.getElementById('waypoint-indicator').classList.add('hidden');
             document.getElementById('start-screen').classList.remove('hidden');
             clearChallengeRings();
+            clearBattle();
+            document.getElementById('battle-stats').classList.add('hidden');
+            document.getElementById('touch-fire').classList.add('hidden');
+            document.getElementById('touch-fire').classList.remove('flex');
             resetThrustWaves();
             // 重置按住中的輸入，避免回到選單後狀態殘留
-            input.boost = false; input.yawLeft = false; input.yawRight = false;
+            input.boost = false; input.fire = false; input.yawLeft = false; input.yawRight = false;
             input.joyX = 0; input.joyY = 0;
             SoundEngine.update(0, false, false, plane.engineType);
             updateAircraftLabels();
@@ -2579,13 +2946,15 @@
             SoundEngine.update(0, false, false, plane.engineType);
 
             document.getElementById('gameover-screen').classList.remove('hidden');
-            document.getElementById('end-icon').textContent = reason === 'win' ? '🏆' : (reason === 'time' ? '⏱️' : (reason === 'water' ? '🌊' : '💥'));
-            document.getElementById('end-title').textContent = reason === 'win' ? '挑戰成功！' : (reason === 'time' ? '挑戰時間到！' : '迫降結束');
+            document.getElementById('end-icon').textContent = reason === 'win' ? '🏆' : ((reason === 'time' || reason === 'battletime') ? '⏱️' : (reason === 'water' ? '🌊' : '💥'));
+            document.getElementById('end-title').textContent = reason === 'win' ? (gameMode === 'battle' ? '空中大戰勝利！' : '挑戰成功！') : (reason === 'shotdown' ? '座機被擊落' : ((reason === 'time' || reason === 'battletime') ? '挑戰時間到！' : '迫降結束'));
             setTxt('end-reward', reason === 'win' ? `🎁 獲勝獎勵 +${WIN_REWARD_POINTS} 飛行點` : '');
             setHidden('end-reward', reason !== 'win');
 
             const descMap = {
-                win: `你在時間內穿過了 ${CHALLENGE_TARGET} 個光環！`,
+                win: gameMode === 'battle' ? `${profile.playerName} 擊落了 ${BATTLE_TARGET} 架敵機，守住黑貓領空！` : `你在時間內穿過了 ${CHALLENGE_TARGET} 個光環！`,
+                shotdown: `機體耐久歸零，本局擊落 ${battle.kills} 架敵機。拉開距離、蛇行閃避再反擊！`,
+                battletime: `時間到！本局擊落 ${battle.kills}/${BATTLE_TARGET} 架敵機，瞄準紅色標記連射命中率更高。`,
                 time: '倒數時間已結束！看看你在無盡珊瑚礁航道中穿過了幾個光環。',
                 water: '機腹觸水迫降！這個機型不是水上機，請降落在機場島跑道，或到機庫換成水上機。',
                 terrain: '機身擦撞岩石、山壁或建築物！穿越群島時請留意前方山峰與海蝕拱門。',
@@ -2594,11 +2963,19 @@
             document.getElementById('end-desc').textContent = descMap[reason] || descMap.water;
 
             const statsEl = document.getElementById('end-stats');
-            if (gameMode === 'challenge') {
+            if (gameMode === 'challenge' || gameMode === 'battle') {
                 statsEl.classList.remove('hidden');
-                document.getElementById('stat-rings').textContent = challenge.ringsPassed;
-                document.getElementById('stat-combo').textContent = `${challenge.maxCombo}x`;
-                document.getElementById('stat-score').textContent = challenge.score;
+                if (gameMode === 'battle') {
+                    setTxt('stat-label-1', '擊落敵機'); setTxt('stat-label-2', '剩餘耐久'); setTxt('stat-label-3', '總積分');
+                    document.getElementById('stat-rings').textContent = `${battle.kills}/${BATTLE_TARGET}`;
+                    document.getElementById('stat-combo').textContent = battle.hp;
+                    document.getElementById('stat-score').textContent = battle.score;
+                } else {
+                    setTxt('stat-label-1', '穿越光環'); setTxt('stat-label-2', '最高連擊'); setTxt('stat-label-3', '總積分');
+                    document.getElementById('stat-rings').textContent = challenge.ringsPassed;
+                    document.getElementById('stat-combo').textContent = `${challenge.maxCombo}x`;
+                    document.getElementById('stat-score').textContent = challenge.score;
+                }
             } else {
                 statsEl.classList.add('hidden');
             }
@@ -3081,6 +3458,9 @@
 
             if (gameMode === 'challenge') {
                 updateChallenge(dt);
+            } else if (gameMode === 'battle') {
+                updateBattle(dt);
+                if (currentState !== GameState.PLAYING) return;
             }
 
             const warn = computeWarnings(isStalling);
@@ -3164,6 +3544,192 @@
             const s = (sec % 60).toString().padStart(2, '0');
             document.getElementById('hud-timer').textContent = `${m}:${s}`;
             document.getElementById('hud-score').textContent = challenge.score;
+        }
+
+
+        // ============================================================================
+        // 階段三：新生空中大戰（射擊敵機、機體耐久、擊落 8 架獲勝 +2 飛行點）
+        // ============================================================================
+        const BATTLE_TARGET = 8;
+        const BATTLE_TIME = 180;
+        const battle = {
+            kills: 0, score: 0, hp: 100, timeLeft: BATTLE_TIME,
+            fireCd: 0, spawnCd: 0, hurtCd: 0, wingSide: 1, finished: false,
+            enemies: [], bullets: [], enemyBullets: []
+        };
+        const BATTLE_ENEMY_IDS = ['zero_white_fighter','falcon_twin_jet','marlin_forward_swept','flying_fish_delta','viper_cranked','cobra_trijet','fox_forward_jet','hawk_lowwing'];
+
+        function clearBattle() {
+            battle.enemies.forEach(e => { if (scene) scene.remove(e.group); disposeGroupGeos(e.group); });
+            battle.bullets.concat(battle.enemyBullets).forEach(b => { if (scene) scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); });
+            battle.enemies = []; battle.bullets = []; battle.enemyBullets = [];
+        }
+        function initBattle() {
+            clearBattle();
+            battle.kills = 0; battle.score = 0; battle.hp = 100; battle.timeLeft = BATTLE_TIME;
+            battle.fireCd = 0; battle.spawnCd = 0; battle.hurtCd = 0; battle.finished = false;
+            for (let i = 0; i < 4; i++) spawnEnemy(i);
+            updateBattleHUD();
+        }
+        function spawnEnemy(slot = 0) {
+            if (battle.kills + battle.enemies.length >= BATTLE_TARGET) return;
+            const id = BATTLE_ENEMY_IDS[Math.floor(Math.random() * BATTLE_ENEMY_IDS.length)];
+            const built = buildAircraftMesh(id);
+            const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
+            fwd.y = 0; if (fwd.lengthSq() < 0.01) fwd.set(0, 0, -1); fwd.normalize();
+            const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
+            const pos = plane.position.clone()
+                .addScaledVector(fwd, 430 + slot * 90 + Math.random() * 160)
+                .addScaledVector(side, (Math.random() - 0.5) * 420);
+            pos.y = THREE.MathUtils.clamp(plane.position.y + (Math.random() - 0.35) * 70, 55, 190);
+            built.group.position.copy(pos);
+            const marker = new THREE.Mesh(
+                new THREE.OctahedronGeometry(1.15),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            marker.position.y = 4.6;
+            built.group.add(marker);
+            if (scene && !useFallback2D) scene.add(built.group);
+            const vel = plane.position.clone().sub(pos).normalize().multiplyScalar(46 + Math.random() * 14);
+            battle.enemies.push({ group: built.group, runtime: built.runtime, marker, vel, hp: 3, speed: vel.length(), fireCd: 1.4 + Math.random() * 2, phase: Math.random() * 6.28 });
+        }
+        function makeBullet(pos, vel, color, radius) {
+            const mesh = new THREE.Mesh(
+                new THREE.SphereGeometry(radius, 8, 6),
+                new THREE.MeshBasicMaterial({ color })
+            );
+            mesh.scale.set(1, 1, 4.2);
+            mesh.position.copy(pos);
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), vel.clone().normalize());
+            if (scene && !useFallback2D) scene.add(mesh);
+            return { mesh, vel: vel.clone(), life: 2.4 };
+        }
+        function removeBullet(list, i) {
+            const b = list[i];
+            if (scene) scene.remove(b.mesh);
+            b.mesh.geometry.dispose(); b.mesh.material.dispose();
+            list.splice(i, 1);
+        }
+        function damagePlayer(amount) {
+            if (battle.hurtCd > 0 || battle.finished) return;
+            battle.hurtCd = 0.35;
+            battle.hp = Math.max(0, battle.hp - amount);
+            showToast(`💥 機體受損！耐久 ${battle.hp}`, 1100);
+            SoundEngine.playExplosion(false);
+            updateBattleHUD();
+            if (battle.hp <= 0) { battle.finished = true; triggerGameOver('shotdown'); }
+        }
+        function updateBattle(dt) {
+            if (battle.finished) return;
+            battle.timeLeft -= dt;
+            battle.fireCd -= dt; battle.hurtCd -= dt; battle.spawnCd -= dt;
+            if (battle.timeLeft <= 0) { battle.finished = true; triggerGameOver('battletime'); return; }
+            if (battle.enemies.length < Math.min(4, BATTLE_TARGET - battle.kills) && battle.spawnCd <= 0) {
+                spawnEnemy(battle.enemies.length); battle.spawnCd = 1.2;
+            }
+            // 玩家射擊：雙翼交替曳光彈
+            if (input.fire && battle.fireCd <= 0 && !plane.onGround) {
+                battle.fireCd = 0.13;
+                battle.wingSide *= -1;
+                const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
+                const origin = new THREE.Vector3(battle.wingSide * 2.3, -0.1, -2.2).applyQuaternion(plane.quaternion).add(plane.position);
+                battle.bullets.push(makeBullet(origin, dir.multiplyScalar(plane.speed + 285), 0xfde047, 0.24));
+                SoundEngine.playShot();
+            }
+            // 敵機 AI：朝玩家附近的偏移點飛行、蛇行、保持高度
+            let nearest = null, nearestDist = Infinity;
+            for (let i = battle.enemies.length - 1; i >= 0; i--) {
+                const e = battle.enemies[i];
+                const pos = e.group.position;
+                const toPlayer = plane.position.clone().sub(pos);
+                const dist = toPlayer.length();
+                if (dist < nearestDist) { nearestDist = dist; nearest = e; }
+                const weave = Math.sin(performance.now() / 620 + e.phase) * 85;
+                const side = new THREE.Vector3(-toPlayer.z, 0, toPlayer.x).normalize();
+                const target = plane.position.clone().addScaledVector(side, dist < 95 ? 150 : weave);
+                target.y = THREE.MathUtils.clamp(plane.position.y + Math.sin(e.phase) * 24, 48, 205);
+                const desired = target.sub(pos).normalize().multiplyScalar(e.speed);
+                e.vel.lerp(desired, Math.min(1, dt * 0.62)).setLength(e.speed);
+                if (pos.y < 42) e.vel.y += dt * 55;
+                pos.addScaledVector(e.vel, dt);
+                e.group.lookAt(pos.clone().sub(e.vel));
+                e.group.rotateZ(Math.sin(performance.now() / 700 + e.phase) * 0.45);
+                e.marker.rotation.y += dt * 4;
+                const ms = 1 + Math.sin(performance.now() / 180 + e.phase) * 0.22;
+                e.marker.scale.set(ms, ms, ms);
+                if (e.runtime) e.runtime.propellers.forEach(pr => { pr.rotation.z += dt * 32; });
+                // 敵機射擊
+                e.fireCd -= dt;
+                if (e.fireCd <= 0 && dist > 85 && dist < 390) {
+                    e.fireCd = 1.7 + Math.random() * 1.8;
+                    const lead = plane.position.clone().add(new THREE.Vector3(
+                        (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 26));
+                    const vel = lead.sub(pos).normalize().multiplyScalar(165);
+                    battle.enemyBullets.push(makeBullet(pos.clone(), vel, 0xef4444, 0.3));
+                }
+                if (dist < 11) {
+                    if (scene) scene.remove(e.group); disposeGroupGeos(e.group);
+                    battle.enemies.splice(i, 1);
+                    battle.hurtCd = 0; damagePlayer(25);
+                    continue;
+                }
+                if (dist > 1500) { // 太遠就回收到前方，避免追不到
+                    if (scene) scene.remove(e.group); disposeGroupGeos(e.group);
+                    battle.enemies.splice(i, 1); battle.spawnCd = 0.2;
+                }
+            }
+            // 玩家子彈
+            for (let i = battle.bullets.length - 1; i >= 0; i--) {
+                const b = battle.bullets[i];
+                b.life -= dt; b.mesh.position.addScaledVector(b.vel, dt);
+                let consumed = b.life <= 0;
+                if (!consumed) {
+                    for (let j = battle.enemies.length - 1; j >= 0; j--) {
+                        const e = battle.enemies[j];
+                        if (b.mesh.position.distanceTo(e.group.position) < 8.2) {
+                            consumed = true; e.hp--; battle.score += 25;
+                            e.marker.scale.set(2.1, 2.1, 2.1);
+                            SoundEngine.playExplosion(false);
+                            if (e.hp <= 0) {
+                                if (scene) scene.remove(e.group); disposeGroupGeos(e.group);
+                                battle.enemies.splice(j, 1);
+                                battle.kills++; battle.score += 150; battle.spawnCd = 0.7;
+                                showToast(`🎯 擊落敵機！${battle.kills}/${BATTLE_TARGET}`, 1600);
+                                SoundEngine.playExplosion(true);
+                                if (battle.kills >= BATTLE_TARGET) {
+                                    battle.finished = true;
+                                    addPoints(WIN_REWARD_POINTS);
+                                    updateBattleHUD();
+                                    triggerGameOver('win');
+                                    return;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (consumed) removeBullet(battle.bullets, i);
+            }
+            // 敵方子彈
+            for (let i = battle.enemyBullets.length - 1; i >= 0; i--) {
+                const b = battle.enemyBullets[i];
+                b.life -= dt; b.mesh.position.addScaledVector(b.vel, dt);
+                let consumed = b.life <= 0;
+                if (!consumed && b.mesh.position.distanceTo(plane.position) < 6.4) {
+                    consumed = true; damagePlayer(6);
+                    if (battle.finished) return;
+                }
+                if (consumed) removeBullet(battle.enemyBullets, i);
+            }
+            if (nearest) updateWaypointArrow(nearest.group.position);
+            updateBattleHUD();
+        }
+        function updateBattleHUD() {
+            setTxt('hud-kills', `${battle.kills}/${BATTLE_TARGET}`);
+            setTxt('hud-hp', battle.hp);
+            setTxt('hud-battle-score', battle.score);
+            const sec = Math.max(0, Math.ceil(battle.timeLeft));
+            setTxt('hud-mode-label', `新生空中大戰 · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
         }
 
         function updateHUD(isStalling, terrainWarn) {
@@ -3380,6 +3946,24 @@
                 });
             }
 
+            // 空中大戰敵機 2D 投影
+            if (gameMode === 'battle') {
+                battle.enemies.forEach(e => {
+                    const ep = e.group.position;
+                    const dx = ep.x - plane.position.x, dy = ep.y - plane.position.y, dz = ep.z - plane.position.z;
+                    const rx = dx * cosY - dz * sinY, rz = dx * sinY + dz * cosY;
+                    if (rz > -30) return;
+                    const sc = 520 / Math.max(60, -rz);
+                    const sx = w * 0.5 + rx * sc, sy = h * 0.5 - dy * sc + Math.sin(euler.x) * 260;
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.moveTo(sx - 16 * sc, sy); ctx.lineTo(sx, sy - 7 * sc); ctx.lineTo(sx + 16 * sc, sy); ctx.lineTo(sx, sy + 6 * sc);
+                    ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = 'rgba(239,68,68,0.8)'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(sx, sy, Math.max(13, 19 * sc), 0, Math.PI * 2); ctx.stroke();
+                });
+            }
+
             // 海浪線條
             ctx.strokeStyle = 'rgba(224, 242, 254, 0.26)';
             ctx.lineWidth = 1.4;
@@ -3515,7 +4099,7 @@
         }
 
         // ============================================================================
-        // 12 款飛機機庫 modal 與 3D 展示
+        // 50 款飛機機庫 modal 與 3D 展示
         // ============================================================================
         function initHangarPreview() {
             if (useFallback2D || typeof THREE === 'undefined') return;
@@ -3722,6 +4306,7 @@
                     case 'ShiftLeft': case 'ShiftRight': input.throttleUp = true; break;
                     case 'ControlLeft': case 'ControlRight': input.throttleDown = true; break;
                     case 'Space': input.boost = true; if (currentState === GameState.PLAYING) e.preventDefault(); break;
+                    case 'KeyF': case 'KeyJ': input.fire = true; break;
                     case 'KeyC': if (currentState === GameState.PLAYING) cycleCamera(); break;
                     case 'Escape': if (currentState === GameState.PLAYING || currentState === GameState.PAUSED) togglePause(); break;
                 }
@@ -3740,13 +4325,14 @@
                     case 'ShiftLeft': case 'ShiftRight': input.throttleUp = false; break;
                     case 'ControlLeft': case 'ControlRight': input.throttleDown = false; break;
                     case 'Space': input.boost = false; break;
+                    case 'KeyF': case 'KeyJ': input.fire = false; break;
                 }
             });
 
             // 視窗失焦時清除所有按鍵，避免切換分頁後飛機卡在持續轉向
             window.addEventListener('blur', () => {
                 input.pitchUp = input.pitchDown = input.rollLeft = input.rollRight = false;
-                input.yawLeft = input.yawRight = input.throttleUp = input.throttleDown = input.boost = false;
+                input.yawLeft = input.yawRight = input.throttleUp = input.throttleDown = input.boost = input.fire = false;
             });
 
             const canvas = document.getElementById('game-canvas');
@@ -3915,6 +4501,7 @@
                 el.addEventListener('mouseleave', () => { input[key] = false; });
             };
             bindHold('touch-boost', 'boost');
+            bindHold('touch-fire', 'fire');
             bindHold('touch-yaw-left', 'yawLeft');
             bindHold('touch-yaw-right', 'yawRight');
         }
@@ -3963,6 +4550,8 @@
 
         function openSettings() {
             if (currentState === GameState.PLAYING) togglePause();
+            const nameInput = document.getElementById('player-name');
+            if (nameInput) nameInput.value = profile.playerName;
             updateSettingsButtons();
             refreshDevUI();
             document.getElementById('settings-modal').classList.remove('hidden');
@@ -4068,7 +4657,7 @@
         }
 
         // ============================================================================
-        // v1.1.0：飛行點、解鎖、開發者模式
+        // v1.1.0 起：飛行點、解鎖、開發者模式（v1.2.0 擴充至 50 架）
         // ============================================================================
         const POINT_METERS = 20000;       // 每飛行 20 公里 +1 點
         const WIN_REWARD_POINTS = 2;      // 其他模式獲勝一局 +2 點
@@ -4076,10 +4665,11 @@
         const DEV_PASSWORD = '724825';
 
         const profile = {
+            playerName: '黑貓飛行員',
             points: 0,
             totalMeters: 0,
             awardedByDistance: 0,
-            unlocked: new Set(['coralwing_seaplane']), // 初始只有經典水上機
+            unlocked: new Set(['zero_white_fighter']), // 初始機：白色日軍二戰戰鬥機
             unlockCount: 0,
             lastLanded: null                            // { key } 最近一次降落的島嶼
         };
@@ -4112,8 +4702,119 @@
             setTxt('hud-dist-progress', `${((profile.totalMeters % POINT_METERS) / 1000).toFixed(1)}/20 km`);
             setHidden('hud-dev-badge', !devMode);
             const unlockedCount = AIRCRAFT_CATALOG.filter(a => isUnlocked(a.id)).length;
-            setTxt('menu-points', `⭐ 飛行點 ${profile.points}｜已解鎖 ${unlockedCount}/${AIRCRAFT_CATALOG.length}${devMode ? '｜🛠 開發者模式' : ''}`);
+            setTxt('menu-points', `🐈‍⬛ ${profile.playerName}｜⭐ 飛行點 ${profile.points}｜已解鎖 ${unlockedCount}/${AIRCRAFT_CATALOG.length}${devMode ? '｜🛠 開發者模式' : ''}`);
+            setTxt('menu-unlocked-count', `${unlockedCount}/${AIRCRAFT_CATALOG.length}`);
             setTxt('hangar-points', devMode ? '開發者模式：全部機型已解鎖' : `⭐ ${profile.points} 點｜下一架需 ${unlockCost()} 點`);
+        }
+
+
+        // ============================================================================
+        // 階段三：自訂名稱與存檔檔案（完整資料打包成一串數字，下載 / 上傳還原）
+        // 格式：魔術數(6) + 資料長度(6) + 校驗碼(5) + 每個 UTF-8 位元組以 3 位數字表示
+        // ============================================================================
+        const SAVE_MAGIC = '881203';
+        function setSaveMsg(t) { const e = document.getElementById('save-msg'); if (e) e.textContent = t; }
+        function savePlayerName(notify = true) {
+            const inp = document.getElementById('player-name');
+            const name = (inp ? inp.value : '').trim().slice(0, 16);
+            profile.playerName = name || '黑貓飛行員';
+            if (inp) inp.value = profile.playerName;
+            updatePointsUI();
+            if (notify) setSaveMsg(`✅ 名稱已儲存：${profile.playerName}`);
+        }
+        function collectSaveData() {
+            return {
+                v: 1,
+                name: profile.playerName,
+                points: profile.points,
+                totalMeters: Math.round(profile.totalMeters),
+                awardedByDistance: profile.awardedByDistance,
+                unlockCount: profile.unlockCount,
+                unlocked: AIRCRAFT_CATALOG.filter(a => profile.unlocked.has(a.id)).map(a => a.id),
+                selected: selectedAircraftId,
+                spawnMode,
+                quality: qualityLevel,
+                fps: fpsCap,
+                lastLanded: profile.lastLanded
+            };
+        }
+        function encodeSaveData(data) {
+            const bytes = new TextEncoder().encode(JSON.stringify(data));
+            let checksum = 0;
+            bytes.forEach(b => { checksum = (checksum + b) % 100000; });
+            let digits = SAVE_MAGIC + String(bytes.length).padStart(6, '0') + String(checksum).padStart(5, '0');
+            bytes.forEach(b => { digits += String(b).padStart(3, '0'); });
+            return digits.replace(/(.{80})/g, '$1\n').trim() + '\n';
+        }
+        function decodeSaveData(text) {
+            const digits = String(text).replace(/\D/g, '');
+            if (digits.length < 17 || !digits.startsWith(SAVE_MAGIC)) throw new Error('不是黑貓飛行存檔');
+            const len = parseInt(digits.slice(6, 12), 10);
+            const checksum = parseInt(digits.slice(12, 17), 10);
+            const payload = digits.slice(17);
+            if (!Number.isFinite(len) || payload.length !== len * 3) throw new Error('存檔長度不完整');
+            const bytes = new Uint8Array(len);
+            let sum = 0;
+            for (let i = 0; i < len; i++) {
+                bytes[i] = parseInt(payload.slice(i * 3, i * 3 + 3), 10);
+                if (bytes[i] > 255) throw new Error('存檔內容損壞');
+                sum = (sum + bytes[i]) % 100000;
+            }
+            if (sum !== checksum) throw new Error('存檔校驗失敗，檔案可能已損壞');
+            const data = JSON.parse(new TextDecoder().decode(bytes));
+            if (!data || data.v !== 1) throw new Error('存檔版本不支援');
+            return data;
+        }
+        function exportSaveFile() {
+            savePlayerName(false);
+            const text = encodeSaveData(collectSaveData());
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `black-cat-flight-save-${GAME_VERSION}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            setSaveMsg(`✅ 存檔已下載（${profile.playerName}｜${profile.points} 飛行點｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架）`);
+        }
+        function applySaveData(data) {
+            const validIds = new Set(AIRCRAFT_CATALOG.map(a => a.id));
+            profile.playerName = String(data.name || '黑貓飛行員').slice(0, 16) || '黑貓飛行員';
+            profile.points = Math.max(0, Math.floor(Number(data.points) || 0));
+            profile.totalMeters = Math.max(0, Number(data.totalMeters) || 0);
+            profile.awardedByDistance = Math.max(0, Math.floor(Number(data.awardedByDistance) || 0));
+            profile.unlocked = new Set((Array.isArray(data.unlocked) ? data.unlocked : []).filter(id => validIds.has(id)));
+            profile.unlocked.add('zero_white_fighter');
+            profile.unlockCount = Math.max(profile.unlocked.size - 1, Math.floor(Number(data.unlockCount) || 0));
+            profile.lastLanded = (data.lastLanded && typeof data.lastLanded.key === 'string') ? { key: data.lastLanded.key } : null;
+            if (['air', 'runway', 'water', 'island'].includes(data.spawnMode)) spawnMode = data.spawnMode;
+            if (QUALITY_PRESETS[data.quality]) setQuality(data.quality);
+            if ([0, 30, 60].includes(Number(data.fps))) setFpsCap(Number(data.fps));
+            const selected = validIds.has(data.selected) && profile.unlocked.has(data.selected) ? data.selected : 'zero_white_fighter';
+            hangarSelectedId = selected;
+            equipAircraft(selected);
+            const nameInput = document.getElementById('player-name');
+            if (nameInput) nameInput.value = profile.playerName;
+            updateSpawnButtons();
+            updatePointsUI();
+            updateAircraftLabels();
+            if (!document.getElementById('hangar-modal').classList.contains('hidden')) selectHangarAircraft(selected);
+        }
+        async function importSaveFile(inputEl) {
+            const file = inputEl.files && inputEl.files[0];
+            inputEl.value = '';
+            if (!file) return;
+            try {
+                if (file.size > 262144) throw new Error('檔案太大，不是存檔檔案');
+                const data = decodeSaveData(await file.text());
+                applySaveData(data);
+                setSaveMsg(`✅ 資料已恢復：${profile.playerName}｜${profile.points} 飛行點｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
+                showToast('✅ 存檔資料已恢復', 2400);
+            } catch (err) {
+                setSaveMsg(`❌ 恢復失敗：${err.message || '無法讀取存檔'}`);
+            }
         }
 
         function recordLanding(type) {
@@ -4144,7 +4845,7 @@
             devMode = false;
             // 若目前座機在退出後是未解鎖的，改回初始機型
             if (!profile.unlocked.has(selectedAircraftId)) {
-                equipAircraft('coralwing_seaplane');
+                equipAircraft('zero_white_fighter');
                 if (currentState === GameState.PAUSED) resetFlight();
             }
             setDevMsg('已退出開發者模式。');
