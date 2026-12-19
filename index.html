@@ -385,6 +385,10 @@
                 <span>⚖️</span>
                 <span id="assist-label">穩飛:開</span>
             </button>
+            <button type="button" id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="自動駕駛 (P)：朝導航目標飛行並保持高度；手動操作搖桿即接管">
+                <span>🧭</span>
+                <span id="autopilot-label">自駕:關</span>
+            </button>
             <button type="button" id="btn-invert-y" onclick="toggleInvertY()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition">
                 <span>⇅</span>
                 <span id="invert-label">Y軸:正常</span>
@@ -414,7 +418,10 @@
     <!-- 穿環模式下一檢查點方向與距離指示 -->
     <div id="waypoint-indicator" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
         <div class="glass-hud px-4 py-1.5 rounded-full flex items-center gap-2.5 text-white border-amber-400/50 shadow-lg">
-            <span id="waypoint-arrow" class="text-amber-400 font-bold text-base inline-block transition-transform duration-75">▲</span>
+            <svg id="waypoint-arrow" class="w-7 h-7 shrink-0 transition-transform duration-75" viewBox="0 0 24 24" aria-label="方向箭頭">
+                <path d="M12 1.5 L19.5 21 L12 16.2 L4.5 21 Z" fill="#fbbf24" stroke="#451a03" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="12" cy="13.2" r="1.7" fill="#451a03"/>
+            </svg>
             <span id="waypoint-label" class="text-xs text-amber-100">下一檢查點</span>
             <span id="waypoint-dist" class="font-mono-hud text-sm font-bold text-amber-300">260 m</span>
         </div>
@@ -645,6 +652,7 @@
                     <div><span class="text-amber-300 font-bold">地面起飛</span>：推油門滑行，空速達標後下拉搖桿 / 按 S 抬頭</div>
                     <div><span class="text-amber-300 font-bold">50 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
                     <div><span class="text-amber-300 font-bold">空中大戰射擊</span>：F／J 鍵或右下紅色射擊鈕；準星對準敵機連射</div>
+                    <div><span class="text-amber-300 font-bold">自動駕駛</span>：P 鍵或上方「自駕」鈕，朝導航目標定高飛行；動搖桿即手動接管</div>
                 </div>
             </div>
         </div>
@@ -917,7 +925,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.2.0
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.2.1
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -1204,7 +1212,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.2.0';
+        const GAME_VERSION = 'v1.2.1';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -2799,6 +2807,7 @@
         // ============================================================================
         function startGame(mode) {
             SoundEngine.init();
+            if (autopilot.on) setAutopilot(false);
             gameMode = mode;
             currentState = GameState.PLAYING;
 
@@ -2924,6 +2933,7 @@
             document.getElementById('start-screen').classList.remove('hidden');
             clearChallengeRings();
             clearBattle();
+            if (autopilot.on) setAutopilot(false);
             document.getElementById('battle-stats').classList.add('hidden');
             document.getElementById('touch-fire').classList.add('hidden');
             document.getElementById('touch-fire').classList.remove('flex');
@@ -2942,6 +2952,7 @@
         }
 
         function triggerGameOver(reason) {
+            if (autopilot.on) setAutopilot(false);
             currentState = GameState.GAMEOVER;
             SoundEngine.update(0, false, false, plane.engineType);
 
@@ -3405,6 +3416,129 @@
             return isStalling;
         }
 
+
+        // ============================================================================
+        // v1.2.1：自動駕駛（朝導航目標定高飛行、可自動起飛、手動操作即接管）
+        // ============================================================================
+        const autopilot = { on: false, targetAlt: 110, engagedAt: 0 };
+        function refreshAutopilotUI() {
+            const label = document.getElementById('autopilot-label');
+            const btn = document.getElementById('btn-autopilot');
+            if (label) label.textContent = autopilot.on ? '自駕:開' : '自駕:關';
+            if (btn) {
+                btn.classList.toggle('text-emerald-300', autopilot.on);
+                btn.classList.toggle('border-emerald-400/40', autopilot.on);
+                btn.classList.toggle('text-sky-200', !autopilot.on);
+            }
+        }
+        function autopilotTarget() {
+            if (gameMode === 'battle') {
+                let best = null, bd = Infinity;
+                battle.enemies.forEach(e => {
+                    const d = e.group.position.distanceTo(plane.position);
+                    if (d < bd) { bd = d; best = e; }
+                });
+                if (best) return { pos: best.group.position, vel: best.vel, name: '最近敵機', alt: best.group.position.y };
+            } else if (gameMode === 'challenge') {
+                const ring = useFallback2D ? challenge.fallbackRings[0] : (challenge.ringQueue[0] ? challenge.ringQueue[0].position : null);
+                if (ring) return { pos: ring, name: '下一檢查點', alt: ring.y };
+            } else {
+                const isl = navIsland();
+                if (isl) return { pos: { x: isl.x, y: autopilot.targetAlt, z: isl.z }, name: isl.name, alt: autopilot.targetAlt, island: true };
+            }
+            return null;
+        }
+        function setAutopilot(on, reason) {
+            autopilot.on = on;
+            if (on) {
+                autopilot.targetAlt = plane.onGround ? 115 : THREE.MathUtils.clamp(plane.position.y, 80, 155);
+                autopilot.engagedAt = performance.now();
+                const t = autopilotTarget();
+                showToast(`🧭 自動駕駛開啟${t ? '：前往 ' + t.name : '：保持航向與高度'}`, 2400);
+            } else if (reason) {
+                showToast(`🧭 自動駕駛關閉（${reason}）`, 2000);
+            }
+            refreshAutopilotUI();
+        }
+        function toggleAutopilot() {
+            if (currentState !== GameState.PLAYING && !autopilot.on) return;
+            setAutopilot(!autopilot.on, '手動關閉');
+        }
+        function wrapAngle(a) {
+            while (a > Math.PI) a -= Math.PI * 2;
+            while (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+        // 回傳 {pitch, roll, yaw} 或 null（已自動解除）
+        function autopilotControls(dt) {
+            const t = autopilotTarget();
+            const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
+            const heading = Math.atan2(fwd.x, -fwd.z);
+            let desiredHeading = heading;
+            let targetAlt = autopilot.targetAlt;
+            let dist = Infinity;
+            if (t) {
+                // 追移動目標（敵機）：以預測位置瞄準，含敵機的垂直速度，避免高度永遠慢半拍
+                let tx = t.pos.x, ty = t.pos.y, tz = t.pos.z;
+                if (t.vel) {
+                    const rawDist = Math.hypot(tx - plane.position.x, ty - plane.position.y, tz - plane.position.z);
+                    const lead = THREE.MathUtils.clamp(rawDist / Math.max(45, plane.speed), 0, 3.2);
+                    tx += t.vel.x * lead; ty += t.vel.y * lead; tz += t.vel.z * lead;
+                }
+                const dx = tx - plane.position.x, dz = tz - plane.position.z;
+                dist = Math.hypot(dx, dz);
+                desiredHeading = Math.atan2(dx, -dz);
+                targetAlt = ty;
+                // 自由飛行接近目標島嶼：解除自駕，請玩家手動降落
+                if (t.island && !plane.onGround && dist < 850 && performance.now() - autopilot.engagedAt > 15000) {
+                    setAutopilot(false, `已接近 ${t.name}，請手動降落`);
+                    return null;
+                }
+            }
+            const err = wrapAngle(desiredHeading - heading); // 正 = 目標在右方
+            const setThrottle = (v) => {
+                const nv = THREE.MathUtils.clamp(v, 0.12, 1);
+                if (Math.abs(plane.throttle - nv) > 0.01) { plane.throttle = nv; updateThrottleUI(); }
+            };
+            if (plane.onGround) {
+                // 自動起飛：全油門滑行、保持方向，速度足夠後抬頭
+                setThrottle(1);
+                const Vr = plane.minSpeed * 1.2;
+                return {
+                    pitch: plane.speed >= Vr ? 0.8 : 0,
+                    roll: 0,
+                    yaw: THREE.MathUtils.clamp(-err * 0.8, -0.35, 0.35)
+                };
+            }
+            const altErr = targetAlt - plane.position.y;
+            setThrottle(gameMode === 'battle'
+                ? (Math.abs(altErr) > 22 ? 1 : 0.88)
+                : (altErr > 35 ? 0.88 : (altErr < -45 ? 0.58 : 0.74)));
+            _e1.setFromQuaternion(plane.quaternion, 'YXZ');
+            const desiredRoll = THREE.MathUtils.clamp(-err * 1.35, -0.72, 0.72);
+            // 高度追蹤：大戰/穿環用更積極的俯仰（直接朝目標高度角飛行），自由飛行保持平穩
+            let desiredPitch;
+            if (gameMode === 'battle') {
+                // 大戰：機頭直接對準敵機高度角，不放大仰角，否則視角抬太高、子彈從敵機上方飛過
+                const aimPitch = Math.atan2(altErr, Math.max(90, dist));
+                desiredPitch = THREE.MathUtils.clamp(aimPitch, -0.4, 0.4);
+            } else if (gameMode === 'challenge') {
+                const aimPitch = Math.atan2(altErr, Math.max(60, dist));
+                desiredPitch = THREE.MathUtils.clamp(aimPitch * 1.25, -0.45, 0.48);
+            } else {
+                desiredPitch = THREE.MathUtils.clamp(altErr / 260, -0.27, 0.31);
+            }
+            if (plane.position.y < 58) desiredPitch = Math.max(desiredPitch, 0.18); // 低空保護
+            const currentPitch = Math.asin(THREE.MathUtils.clamp(fwd.y, -1, 1));
+            let pitch = THREE.MathUtils.clamp((desiredPitch - currentPitch) * (gameMode === 'battle' ? 3.0 : 2.6), -1, 1);
+            if (plane.speed < plane.minSpeed * 1.18) { pitch = Math.min(pitch, -0.25); setThrottle(1); } // 失速保護：低頭加速
+            return {
+                pitch,
+                roll: THREE.MathUtils.clamp((desiredRoll - _e1.z) * 2.4, -1, 1),
+                yaw: THREE.MathUtils.clamp(-err * 0.55, -0.5, 0.5)
+            };
+        }
+
         function updateFlightPhysics(dt) {
             if (input.throttleUp) {
                 plane.throttle = Math.min(1.0, plane.throttle + dt * 0.55);
@@ -3419,9 +3553,19 @@
 
             const yDir = plane.invertY ? -1 : 1;
             // 標準飛行桿：下拉(+joyY) = 抬頭、上推 = 俯衝；覺得反了可按 Y軸 切換
-            const rawPitch = THREE.MathUtils.clamp(((input.pitchUp ? 1 : 0) - (input.pitchDown ? 1 : 0) + input.joyY) * yDir, -1, 1);
-            const rawRoll = THREE.MathUtils.clamp((input.rollLeft ? 1 : 0) - (input.rollRight ? 1 : 0) - input.joyX, -1, 1);
-            const rawYaw = THREE.MathUtils.clamp((input.yawLeft ? 1 : 0) - (input.yawRight ? 1 : 0), -1, 1);
+            let rawPitch = THREE.MathUtils.clamp(((input.pitchUp ? 1 : 0) - (input.pitchDown ? 1 : 0) + input.joyY) * yDir, -1, 1);
+            let rawRoll = THREE.MathUtils.clamp((input.rollLeft ? 1 : 0) - (input.rollRight ? 1 : 0) - input.joyX, -1, 1);
+            let rawYaw = THREE.MathUtils.clamp((input.yawLeft ? 1 : 0) - (input.yawRight ? 1 : 0), -1, 1);
+
+            if (autopilot.on) {
+                const manual = Math.abs(rawPitch) > 0.35 || Math.abs(rawRoll) > 0.35 || Math.abs(rawYaw) > 0.35;
+                if (manual) {
+                    setAutopilot(false, '手動接管');
+                } else {
+                    const ap = autopilotControls(dt);
+                    if (ap) { rawPitch = ap.pitch; rawRoll = ap.roll; rawYaw = ap.yaw; }
+                }
+            }
 
             let isStalling = false;
             if (plane.onGround) updateGroundPhysics(dt, rawPitch, rawRoll, rawYaw);
@@ -3619,6 +3763,22 @@
             updateBattleHUD();
             if (battle.hp <= 0) { battle.finished = true; triggerGameOver('shotdown'); }
         }
+        // 自駕瞄準輔助：自駕開啟時，子彈方向向預測敵機位置收斂（僅在機頭大致對準時生效）
+        function battleAimDirection(dir) {
+            if (!autopilot.on) return dir;
+            let best = null, bd = Infinity;
+            battle.enemies.forEach(e => {
+                const d = e.group.position.distanceTo(plane.position);
+                if (d < bd) { bd = d; best = e; }
+            });
+            if (!best || bd > 900) return dir;
+            const lead = bd / (plane.speed + 285);
+            const target = best.group.position.clone().addScaledVector(best.vel, lead);
+            const toTarget = target.sub(plane.position).normalize();
+            const angle = Math.acos(THREE.MathUtils.clamp(dir.dot(toTarget), -1, 1));
+            if (angle < 0.24) return dir.lerp(toTarget, 0.72).normalize();
+            return dir;
+        }
         function updateBattle(dt) {
             if (battle.finished) return;
             battle.timeLeft -= dt;
@@ -3631,7 +3791,7 @@
             if (input.fire && battle.fireCd <= 0 && !plane.onGround) {
                 battle.fireCd = 0.13;
                 battle.wingSide *= -1;
-                const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
+                const dir = battleAimDirection(new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion));
                 const origin = new THREE.Vector3(battle.wingSide * 2.3, -0.1, -2.2).applyQuaternion(plane.quaternion).add(plane.position);
                 battle.bullets.push(makeBullet(origin, dir.multiplyScalar(plane.speed + 285), 0xfde047, 0.24));
                 SoundEngine.playShot();
@@ -3847,13 +4007,30 @@
             }
             ctx.restore();
 
+            // 玩家標記：長機頭飛機剪影 + 前方航向線，方向一目了然（小地圖為機頭朝上）
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 24); ctx.stroke();
             ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#082f49';
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(cx, cy - 5);
-            ctx.lineTo(cx - 4, cy + 4);
-            ctx.lineTo(cx + 4, cy + 4);
+            ctx.moveTo(cx, cy - 12);          // 機頭（長尖端）
+            ctx.lineTo(cx + 3, cy - 2);
+            ctx.lineTo(cx + 10, cy + 5);      // 右翼尖
+            ctx.lineTo(cx + 3.5, cy + 5);
+            ctx.lineTo(cx + 3.5, cy + 9);
+            ctx.lineTo(cx + 6, cy + 12);      // 右尾翼
+            ctx.lineTo(cx, cy + 10);
+            ctx.lineTo(cx - 6, cy + 12);      // 左尾翼
+            ctx.lineTo(cx - 3.5, cy + 9);
+            ctx.lineTo(cx - 3.5, cy + 5);
+            ctx.lineTo(cx - 10, cy + 5);      // 左翼尖
+            ctx.lineTo(cx - 3, cy - 2);
             ctx.closePath();
-            ctx.fill();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(cx, cy - 10.5, 2.1, 0, Math.PI * 2); ctx.fill();
         }
 
         // ============================================================================
@@ -4307,6 +4484,7 @@
                     case 'ControlLeft': case 'ControlRight': input.throttleDown = true; break;
                     case 'Space': input.boost = true; if (currentState === GameState.PLAYING) e.preventDefault(); break;
                     case 'KeyF': case 'KeyJ': input.fire = true; break;
+                    case 'KeyP': if (currentState === GameState.PLAYING && !e.repeat) toggleAutopilot(); break;
                     case 'KeyC': if (currentState === GameState.PLAYING) cycleCamera(); break;
                     case 'Escape': if (currentState === GameState.PLAYING || currentState === GameState.PAUSED) togglePause(); break;
                 }
@@ -5645,6 +5823,10 @@
                     g.moveTo(sx - a, sy + a); g.lineTo(sx + a, sy + a); g.lineTo(sx - a, sy - a);
                     g.closePath();
                     g.fill(); g.stroke();
+                    // 跑道白線（南北向）幫助辨識機場島與跑道方向
+                    g.strokeStyle = '#ffffff';
+                    g.lineWidth = 2.2 * u;
+                    g.beginPath(); g.moveTo(sx - a * 0.45, sy - a * 0.72); g.lineTo(sx - a * 0.45, sy + a * 0.72); g.stroke();
                 } else {
                     g.fillStyle = col;
                     g.globalAlpha = 0.85;
@@ -5684,13 +5866,26 @@
             g.save();
             g.translate(W / 2, H / 2);
             g.rotate(ang);
+            // 前方航向虛線
+            g.strokeStyle = 'rgba(251,191,36,0.9)';
+            g.lineWidth = 2 * u;
+            g.setLineDash([5 * u, 4 * u]);
+            g.beginPath(); g.moveTo(0, -15 * u); g.lineTo(0, -42 * u); g.stroke();
+            g.setLineDash([]);
+            // 放大的飛機剪影：長機頭 + 機翼 + 尾翼
             g.fillStyle = '#ffffff';
             g.strokeStyle = '#000000';
-            g.lineWidth = 1.5 * u;
+            g.lineWidth = 1.6 * u;
             g.beginPath();
-            g.moveTo(0, -10 * u); g.lineTo(7 * u, 8 * u); g.lineTo(0, 4 * u); g.lineTo(-7 * u, 8 * u);
+            g.moveTo(0, -16 * u);
+            g.lineTo(3.5 * u, -3 * u); g.lineTo(13 * u, 6 * u); g.lineTo(4.5 * u, 6 * u);
+            g.lineTo(4.5 * u, 11 * u); g.lineTo(8 * u, 15 * u); g.lineTo(0, 12.5 * u);
+            g.lineTo(-8 * u, 15 * u); g.lineTo(-4.5 * u, 11 * u); g.lineTo(-4.5 * u, 6 * u);
+            g.lineTo(-13 * u, 6 * u); g.lineTo(-3.5 * u, -3 * u);
             g.closePath();
             g.fill(); g.stroke();
+            g.fillStyle = '#ef4444';
+            g.beginPath(); g.arc(0, -14 * u, 2.6 * u, 0, Math.PI * 2); g.fill();
             g.restore();
 
             g.fillStyle = '#e0f2fe';
