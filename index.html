@@ -274,6 +274,14 @@
         /* 地圖 */
         #map-body { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
         #map-canvas { display: block; border-radius: 16px; background: #0b3a57; touch-action: manipulation; }
+        @media (orientation: landscape) and (max-height: 540px) {
+            /* 橫向手機：導航指針移到下方中央，避免遮擋上方按鍵列 */
+            #waypoint-indicator {
+                top: auto;
+                bottom: calc(env(safe-area-inset-bottom, 0px) + 5.4rem);
+                transform: translateX(-50%) scale(0.88);
+            }
+        }
         @media (orientation: landscape) {
             #map-body { flex-direction: row; }
             #map-side { width: 250px; max-height: 78vh; overflow-y: auto; }
@@ -925,7 +933,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.2.1
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.2.2
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -1212,7 +1220,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.2.1';
+        const GAME_VERSION = 'v1.2.2';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -3420,7 +3428,7 @@
         // ============================================================================
         // v1.2.1：自動駕駛（朝導航目標定高飛行、可自動起飛、手動操作即接管）
         // ============================================================================
-        const autopilot = { on: false, targetAlt: 110, engagedAt: 0 };
+        const autopilot = { on: false, targetAlt: 138, engagedAt: 0 };
         function refreshAutopilotUI() {
             const label = document.getElementById('autopilot-label');
             const btn = document.getElementById('btn-autopilot');
@@ -3451,7 +3459,7 @@
         function setAutopilot(on, reason) {
             autopilot.on = on;
             if (on) {
-                autopilot.targetAlt = plane.onGround ? 115 : THREE.MathUtils.clamp(plane.position.y, 80, 155);
+                autopilot.targetAlt = plane.onGround ? 138 : THREE.MathUtils.clamp(plane.position.y, 128, 175);
                 autopilot.engagedAt = performance.now();
                 const t = autopilotTarget();
                 showToast(`🧭 自動駕駛開啟${t ? '：前往 ' + t.name : '：保持航向與高度'}`, 2400);
@@ -3532,11 +3540,27 @@
             const currentPitch = Math.asin(THREE.MathUtils.clamp(fwd.y, -1, 1));
             let pitch = THREE.MathUtils.clamp((desiredPitch - currentPitch) * (gameMode === 'battle' ? 3.0 : 2.6), -1, 1);
             if (plane.speed < plane.minSpeed * 1.18) { pitch = Math.min(pitch, -0.25); setThrottle(1); } // 失速保護：低頭加速
-            return {
-                pitch,
-                roll: THREE.MathUtils.clamp((desiredRoll - _e1.z) * 2.4, -1, 1),
-                yaw: THREE.MathUtils.clamp(-err * 0.55, -0.5, 0.5)
-            };
+            let roll = THREE.MathUtils.clamp((desiredRoll - _e1.z) * 2.4, -1, 1);
+            let yaw = THREE.MathUtils.clamp(-err * 0.55, -0.5, 0.5);
+            // 防觸礁/撞山：偵測前方地形（礁岩、山丘、拱門、建築），有障礙就爬升並朝空曠側避讓
+            const hFwd = new THREE.Vector3(fwd.x, 0, fwd.z);
+            if (hFwd.lengthSq() > 0.01) {
+                hFwd.normalize();
+                const probe = (ahead, sideOff) => pointHitsObstacle(
+                    plane.position.x + hFwd.x * ahead - hFwd.z * sideOff,
+                    plane.position.y,
+                    plane.position.z + hFwd.z * ahead + hFwd.x * sideOff);
+                const danger = [1.6, 3.0, 4.6].some(sec => probe(plane.speed * sec, 0));
+                if (danger) {
+                    pitch = Math.max(pitch, 0.85);
+                    setThrottle(1);
+                    const leftFree = !probe(plane.speed * 3.0, -55);
+                    const rightFree = !probe(plane.speed * 3.0, 55);
+                    if (leftFree && !rightFree) { roll = Math.max(roll, 0.55); yaw = Math.max(yaw, 0.4); }
+                    else if (rightFree && !leftFree) { roll = Math.min(roll, -0.55); yaw = Math.min(yaw, -0.4); }
+                }
+            }
+            return { pitch, roll, yaw };
         }
 
         function updateFlightPhysics(dt) {
