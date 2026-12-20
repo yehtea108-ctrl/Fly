@@ -288,7 +288,7 @@
         }
 
         /* =========================================================
-           v1.3.1 Liquid Glass：桌布背景 + 全介面液態玻璃
+           v1.3.2 Liquid Glass：桌布背景 + 全介面液態玻璃
            透明折射層 + 鏡面高光邊 + 膠囊控制項 + 彈簧按壓回饋
            ========================================================= */
         :root {
@@ -567,7 +567,7 @@
                 <span>⚖️</span>
                 <span id="assist-label">穩飛:開</span>
             </button>
-            <button type="button" id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="自動駕駛 (P)：朝導航目標飛行並保持高度；手動操作搖桿即接管">
+            <button type="button" id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="自動駕駛 (P)：朝導航目標飛行，抵達島嶼自動降落、停留 10 秒後自動起飛前往下一座島；手動操作搖桿即接管">
                 <span>🧭</span>
                 <span id="autopilot-label">自駕:關</span>
             </button>
@@ -621,6 +621,9 @@
         <div id="combo-toast" class="hidden absolute top-36 text-amber-300 font-black text-xl sm:text-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] transition-all">
             +100 穿環成功！
         </div>
+
+        <!-- 自駕降落停留：恢復資訊彈出面板 -->
+        <div id="ap-popup" class="hidden absolute left-1/2 -translate-x-1/2 bottom-44 glass-hud px-5 py-3 rounded-2xl text-center text-sm sm:text-base text-white leading-relaxed pointer-events-none z-20"></div>
 
         <div class="relative w-64 h-44 sm:w-80 sm:h-52 flex items-center justify-between px-2">
             <!-- 左側空速 -->
@@ -834,7 +837,7 @@
                     <div><span class="text-amber-300 font-bold">地面起飛</span>：推油門滑行，空速達標後下拉搖桿 / 按 S 抬頭</div>
                     <div><span class="text-amber-300 font-bold">50 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
                     <div><span class="text-amber-300 font-bold">空中大戰射擊</span>：F／J 鍵或右下紅色射擊鈕；準星對準敵機連射</div>
-                    <div><span class="text-amber-300 font-bold">自動駕駛</span>：P 鍵或上方「自駕」鈕，朝導航目標定高飛行；動搖桿即手動接管</div>
+                    <div><span class="text-amber-300 font-bold">自動駕駛</span>：P 鍵或上方「自駕」鈕，朝導航目標定高飛行，抵達島嶼自動降落、煞車停留 10 秒（彈出恢復資訊）後自動起飛前往下一座島；動搖桿即手動接管</div>
                 </div>
             </div>
         </div>
@@ -1107,7 +1110,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.1
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.2
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -1394,7 +1397,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.1';
+        const GAME_VERSION = 'v1.3.2';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -3514,7 +3517,7 @@
             let accel = eff * 6.2 * (plane.maxSpeed / 98) * (plane.boost ? 1.35 : 1);
             if (water) accel *= 0.85;
             const drag = water ? 0.05 * plane.speed + 0.4 : 0.012 * plane.speed + 0.2;
-            const brake = (eff < 0.02 && plane.speed > 0) ? (water ? 0.5 : 2.4) : 0; // 油門收到底 = 煞車
+            const brake = (eff < 0.02 && plane.speed > 0) ? (water ? 0.5 : (autopilot.on && autopilot.phase === 'rollout' ? 5.2 : 2.4)) : 0; // 油門收到底 = 煞車；自駕降落滑行加強煞車
             plane.speed = THREE.MathUtils.clamp(plane.speed + (accel - drag - brake) * dt, 0, plane.maxSpeed);
 
             // 轉向：方向舵 + 搖桿左右
@@ -3602,7 +3605,8 @@
         // ============================================================================
         // v1.2.1：自動駕駛（朝導航目標定高飛行、可自動起飛、手動操作即接管）
         // ============================================================================
-        const autopilot = { on: false, targetAlt: 138, engagedAt: 0, islandLock: null, enemyLock: null };
+        const autopilot = { on: false, targetAlt: 138, engagedAt: 0, islandLock: null, enemyLock: null,
+            phase: 'cruise', landDir: null, landIsl: null, parkUntil: 0, parkSecShown: -1, nextName: '' }; // phase: cruise/approach/rollout/parked/takeoff/goaround
         function refreshAutopilotUI() {
             const label = document.getElementById('autopilot-label');
             const btn = document.getElementById('btn-autopilot');
@@ -3620,6 +3624,15 @@
                     e.marker.material.color.setHex(e === autopilot.enemyLock ? 0xfbbf24 : 0xef4444);
                 }
             });
+        }
+        // 自駕降落停留時的恢復資訊彈出面板
+        function showApPopup(html) {
+            const el = document.getElementById('ap-popup');
+            if (el) { el.innerHTML = html; el.classList.remove('hidden'); }
+        }
+        function hideApPopup() {
+            const el = document.getElementById('ap-popup');
+            if (el) el.classList.add('hidden');
         }
         function autopilotTarget() {
             if (gameMode === 'battle') {
@@ -3647,7 +3660,7 @@
                 if (navTarget && navTarget !== autopilot.islandLock) autopilot.islandLock = navTarget;
                 if (!autopilot.islandLock) autopilot.islandLock = nextIsland;
                 const isl = autopilot.islandLock;
-                if (isl) return { pos: { x: isl.x, y: autopilot.targetAlt, z: isl.z }, name: isl.name, alt: autopilot.targetAlt, island: true };
+                if (isl) return { pos: { x: isl.x, y: autopilot.targetAlt, z: isl.z }, name: isl.name, alt: autopilot.targetAlt, island: true, isl };
             }
             return null;
         }
@@ -3657,11 +3670,16 @@
                 autopilot.targetAlt = plane.onGround ? 138 : THREE.MathUtils.clamp(plane.position.y, 128, 175);
                 autopilot.engagedAt = performance.now();
                 autopilot.islandLock = null; autopilot.enemyLock = null;
+                autopilot.phase = plane.onGround ? 'takeoff' : 'cruise';
+                autopilot.landDir = null; autopilot.landIsl = null;
+                hideApPopup();
                 if (gameMode === 'free') computeNextIsland(); // 先刷新「下一座島」再鎖定，避免鎖到剛離開的島
                 const t = autopilotTarget();
-                showToast(`🧭 自動駕駛開啟${t ? '：前往 ' + t.name : '：保持航向與高度'}`, 2400);
+                showToast(`🧭 自動駕駛開啟${t ? '：前往 ' + t.name + (t.island ? '（抵達後自動降落）' : '') : '：保持航向與高度'}`, 2400);
             } else {
                 autopilot.islandLock = null; autopilot.enemyLock = null;
+                autopilot.phase = 'cruise'; autopilot.landDir = null; autopilot.landIsl = null;
+                hideApPopup();
                 refreshEnemyLockMarkers();
                 if (reason) showToast(`🧭 自動駕駛關閉（${reason}）`, 2000);
             }
@@ -3677,6 +3695,8 @@
             return a;
         }
         // 回傳 {pitch, roll, yaw} 或 null（已自動解除）
+        // 自由飛行完整流程：巡航 -> 接近目的地島自動進場降落 -> 自動煞車滑行停妥
+        // -> 停留 10 秒（彈出恢復資訊、渦輪能量回滿）-> 自動起飛 -> 鎖定下一座島巡航
         function autopilotControls(dt) {
             const t = autopilotTarget();
             const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
@@ -3684,6 +3704,11 @@
             let desiredHeading = heading;
             let targetAlt = autopilot.targetAlt;
             let dist = Infinity;
+            const isl = (gameMode === 'free' && t && t.island) ? t.isl : null;
+            // 目的地被改選：放棄原本的進場，回到巡航重新規劃
+            if (autopilot.phase === 'approach' && isl !== autopilot.landIsl) {
+                autopilot.phase = 'cruise'; autopilot.landDir = null; autopilot.landIsl = null;
+            }
             if (t) {
                 // 追移動目標（敵機）：以預測位置瞄準，含敵機的垂直速度，避免高度永遠慢半拍
                 let tx = t.pos.x, ty = t.pos.y, tz = t.pos.z;
@@ -3696,54 +3721,151 @@
                 dist = Math.hypot(dx, dz);
                 desiredHeading = Math.atan2(dx, -dz);
                 targetAlt = ty;
-                // 自由飛行接近目標島嶼：解除自駕，請玩家手動降落
-                if (t.island && !plane.onGround && dist < 850 && performance.now() - autopilot.engagedAt > 15000) {
-                    setAutopilot(false, `已接近 ${t.name}，請手動降落`);
-                    return null;
-                }
             }
-            const err = wrapAngle(desiredHeading - heading); // 正 = 目標在右方
             const setThrottle = (v) => {
                 const nv = THREE.MathUtils.clamp(v, 0.12, 1);
                 if (Math.abs(plane.throttle - nv) > 0.01) { plane.throttle = nv; updateThrottleUI(); }
             };
+            const landHeading = autopilot.landDir ? Math.atan2(autopilot.landDir.x, -autopilot.landDir.z) : null;
+
+            // ---- 地面：降落滑行煞車 / 停留 10 秒 / 自動起飛 ----
             if (plane.onGround) {
-                // 自動起飛：全油門滑行、保持方向，速度足夠後抬頭
+                if (autopilot.phase === 'approach') {
+                    autopilot.phase = 'rollout';
+                    showToast(`🛬 已降落 ${isl ? isl.name : ''}，自動煞車中`, 2200);
+                }
+                if (autopilot.phase === 'rollout') {
+                    setThrottle(0.12); // 油門收到底 = 煞車（地面物理另有自駕加強煞車）
+                    if (plane.speed < 1.2) {
+                        autopilot.phase = 'parked';
+                        autopilot.parkUntil = performance.now() + 10000;
+                        autopilot.parkSecShown = -1;
+                        plane.turbo = 1; plane.turboLocked = false; updateTurboUI(); // 停留期間恢復渦輪能量
+                        if (navTarget && isl && navTarget === isl) navTarget = null;
+                        computeNextIsland();
+                        autopilot.nextName = nextIsland ? nextIsland.name : '下一座島';
+                        showToast(`🏝️ 已停妥 ${isl ? isl.name : ''}，10 秒後自動起飛`, 2600);
+                    }
+                    const e = landHeading !== null ? wrapAngle(landHeading - heading) : 0;
+                    return { pitch: 0, roll: 0, yaw: THREE.MathUtils.clamp(-e * 0.8, -0.35, 0.35) };
+                }
+                if (autopilot.phase === 'parked') {
+                    setThrottle(0.12);
+                    const remain = Math.max(0, Math.ceil((autopilot.parkUntil - performance.now()) / 1000));
+                    if (remain !== autopilot.parkSecShown) {
+                        autopilot.parkSecShown = remain;
+                        showApPopup(`🏝️ <b>已降落 ${isl ? isl.name : ''}</b><br>` +
+                            `<span class="text-sky-200">⚡ 渦輪能量已恢復 100%｜飛行點 ${profile.points}｜總里程 ${(profile.totalMeters / 1000).toFixed(1)} km</span><br>` +
+                            `<span class="text-amber-300 font-bold">⏱️ ${remain} 秒後自動起飛 → ${autopilot.nextName}</span>`);
+                    }
+                    if (performance.now() >= autopilot.parkUntil) {
+                        autopilot.phase = 'takeoff';
+                        autopilot.targetAlt = 138;
+                        autopilot.islandLock = null; // 起飛後鎖定下一座島（剛離開的島不會被選回來）
+                        computeNextIsland();
+                        hideApPopup();
+                        showToast(`🛫 停留結束，自動起飛前往 ${autopilot.nextName}`, 2400);
+                    }
+                    return { pitch: 0, roll: 0, yaw: 0 };
+                }
+                // 自動起飛：全油門滑行、保持跑道方向，速度足夠後抬頭
+                autopilot.phase = 'takeoff';
                 setThrottle(1);
                 const Vr = plane.minSpeed * 1.2;
+                const e = landHeading !== null ? wrapAngle(landHeading - heading)
+                    : wrapAngle(desiredHeading - heading);
                 return {
                     pitch: plane.speed >= Vr ? 0.8 : 0,
                     roll: 0,
-                    yaw: THREE.MathUtils.clamp(-err * 0.8, -0.35, 0.35)
+                    yaw: THREE.MathUtils.clamp(-e * 0.8, -0.35, 0.35)
                 };
             }
-            const altErr = targetAlt - plane.position.y;
-            setThrottle(gameMode === 'battle'
-                ? (Math.abs(altErr) > 22 ? 1 : 0.88)
-                : (altErr > 35 ? 0.88 : (altErr < -45 ? 0.58 : 0.74)));
+
+            // ---- 空中 ----
+            if (autopilot.phase === 'takeoff' && plane.position.y > 55) {
+                autopilot.phase = 'cruise';
+                autopilot.landDir = null; autopilot.landIsl = null;
+                if (isl) showToast(`🧭 前往 ${isl.name}，抵達後自動降落`, 2200);
+            }
+            if (autopilot.phase === 'rollout' || autopilot.phase === 'parked') autopilot.phase = 'cruise'; // 保險：不應發生
+            // 接近目的地島：進入自動進場（沿跑道方向對準、滑降、拉平、接地）
+            if (isl && autopilot.phase === 'cruise' && dist < 2400) {
+                const axis = { x: isl.sinR, z: isl.cosR }; // 跑道長軸（島嶼本地 +Z）的世界方向
+                const dot = axis.x * fwd.x + axis.z * fwd.z;
+                autopilot.landDir = dot >= 0 ? axis : { x: -axis.x, z: -axis.z }; // 選順著目前航向的那一端進場
+                autopilot.landIsl = isl;
+                autopilot.phase = 'approach';
+                showToast(`🛬 自動進場降落 ${isl.name}`, 2200);
+            }
+            let approach = null;
+            if (isl && autopilot.phase === 'approach' && autopilot.landDir) {
+                const ld = autopilot.landDir;
+                const tdX = isl.x - ld.x * 150, tdZ = isl.z - ld.z * 150; // 接地瞄準點：跑道前段
+                const ddx = tdX - plane.position.x, ddz = tdZ - plane.position.z;
+                const distTd = Math.hypot(ddx, ddz);
+                const surfY = 3.3 + plane.groundOffset;
+                const agl = plane.position.y - surfY;
+                const along = (plane.position.x - isl.x) * ld.x + (plane.position.z - isl.z) * ld.z;
+                // 重飛：衝過跑道還沒接地、太高壓不下來、或太低還在島外
+                if ((along > 200 && agl > 6) || (distTd < 130 && agl > 30) ||
+                    (plane.position.y < 10 && islandEllipseValue(isl, plane.position.x, plane.position.z) > 1.05)) {
+                    autopilot.phase = 'goaround';
+                    autopilot.targetAlt = 138;
+                    showToast('🛬 進場不穩定，自動重飛一圈', 2200);
+                } else {
+                    approach = { distTd, agl };
+                    desiredHeading = distTd > 70 ? Math.atan2(ddx, -ddz) : Math.atan2(ld.x, -ld.z);
+                    targetAlt = surfY + Math.max(0, distTd - 40) * 0.058; // 約 3.3° 滑降道
+                    const wantSpeed = plane.minSpeed * (distTd > 600 ? 1.32 : 1.22);
+                    setThrottle((wantSpeed - plane.minSpeed * 0.8) / Math.max(20, plane.maxSpeed - plane.minSpeed * 0.8));
+                }
+            }
+            if (autopilot.phase === 'goaround') {
+                if (landHeading !== null) desiredHeading = landHeading; // 沿跑道方向直飛離場、爬升
+                targetAlt = 138;
+                if (!isl || dist > 2650) { autopilot.phase = 'cruise'; autopilot.landDir = null; autopilot.landIsl = null; }
+            }
+            const err = wrapAngle(desiredHeading - heading); // 正 = 目標在右方
+            if (!approach) {
+                const altErr0 = targetAlt - plane.position.y;
+                setThrottle(gameMode === 'battle'
+                    ? (Math.abs(altErr0) > 22 ? 1 : 0.88)
+                    : (altErr0 > 35 ? 0.88 : (altErr0 < -45 ? 0.58 : 0.74)));
+            }
             _e1.setFromQuaternion(plane.quaternion, 'YXZ');
-            const desiredRoll = THREE.MathUtils.clamp(-err * 1.35, -0.72, 0.72);
+            const rollLimit = approach ? (approach.agl < 25 ? 0.3 : 0.5) : 0.72;
+            const desiredRoll = THREE.MathUtils.clamp(-err * 1.35, -rollLimit, rollLimit);
             // 高度追蹤：大戰/穿環用更積極的俯仰（直接朝目標高度角飛行），自由飛行保持平穩
             let desiredPitch;
-            if (gameMode === 'battle') {
+            if (approach) {
+                // 沿滑降道下降；最後 13 公尺拉平，下降率壓到約 1.3 m/s 柔和接地
+                const altErr = targetAlt - plane.position.y;
+                desiredPitch = approach.agl < 13
+                    ? (approach.agl < 6 ? -0.03 : -0.045)
+                    : THREE.MathUtils.clamp(-0.058 + altErr / 900, -0.3, 0.22);
+            } else if (gameMode === 'battle') {
                 // 大戰：機頭直接對準敵機高度角，不放大仰角，否則視角抬太高、子彈從敵機上方飛過
+                const altErr = targetAlt - plane.position.y;
                 const aimPitch = Math.atan2(altErr, Math.max(90, dist));
                 desiredPitch = THREE.MathUtils.clamp(aimPitch, -0.4, 0.4);
             } else if (gameMode === 'challenge') {
+                const altErr = targetAlt - plane.position.y;
                 const aimPitch = Math.atan2(altErr, Math.max(60, dist));
                 desiredPitch = THREE.MathUtils.clamp(aimPitch * 1.25, -0.45, 0.48);
             } else {
+                const altErr = targetAlt - plane.position.y;
                 desiredPitch = THREE.MathUtils.clamp(altErr / 260, -0.27, 0.31);
             }
-            if (plane.position.y < 58) desiredPitch = Math.max(desiredPitch, 0.18); // 低空保護
+            if (!approach && plane.position.y < 58) desiredPitch = Math.max(desiredPitch, 0.18); // 低空保護（進場降落時不介入）
             const currentPitch = Math.asin(THREE.MathUtils.clamp(fwd.y, -1, 1));
             let pitch = THREE.MathUtils.clamp((desiredPitch - currentPitch) * (gameMode === 'battle' ? 3.0 : 2.6), -1, 1);
-            if (plane.speed < plane.minSpeed * 1.18) { pitch = Math.min(pitch, -0.25); setThrottle(1); } // 失速保護：低頭加速
+            if (plane.speed < plane.minSpeed * 1.18 && !(approach && approach.agl < 25)) { pitch = Math.min(pitch, -0.25); setThrottle(1); } // 失速保護：低頭加速
             let roll = THREE.MathUtils.clamp((desiredRoll - _e1.z) * 2.4, -1, 1);
             let yaw = THREE.MathUtils.clamp(-err * 0.55, -0.5, 0.5);
             // 防觸礁/撞山：偵測前方地形（礁岩、山丘、拱門、建築），有障礙就爬升並朝空曠側避讓
+            // （進場最後 1300 公尺沿跑道淨空走廊下降，不介入，否則會把飛機拉起來無法接地）
             const hFwd = new THREE.Vector3(fwd.x, 0, fwd.z);
-            if (hFwd.lengthSq() > 0.01) {
+            if (hFwd.lengthSq() > 0.01 && !(approach && approach.distTd < 1300)) {
                 hFwd.normalize();
                 const probe = (ahead, sideOff) => pointHitsObstacle(
                     plane.position.x + hFwd.x * ahead - hFwd.z * sideOff,
