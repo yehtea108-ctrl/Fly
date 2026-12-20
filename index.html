@@ -288,7 +288,7 @@
         }
 
         /* =========================================================
-           v1.3.0 Liquid Glass：桌布背景 + 全介面液態玻璃
+           v1.3.1 Liquid Glass：桌布背景 + 全介面液態玻璃
            透明折射層 + 鏡面高光邊 + 膠囊控制項 + 彈簧按壓回饋
            ========================================================= */
         :root {
@@ -1107,7 +1107,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.0
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.1
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -1394,7 +1394,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.0';
+        const GAME_VERSION = 'v1.3.1';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -3602,7 +3602,7 @@
         // ============================================================================
         // v1.2.1：自動駕駛（朝導航目標定高飛行、可自動起飛、手動操作即接管）
         // ============================================================================
-        const autopilot = { on: false, targetAlt: 138, engagedAt: 0 };
+        const autopilot = { on: false, targetAlt: 138, engagedAt: 0, islandLock: null, enemyLock: null };
         function refreshAutopilotUI() {
             const label = document.getElementById('autopilot-label');
             const btn = document.getElementById('btn-autopilot');
@@ -3613,19 +3613,40 @@
                 btn.classList.toggle('text-sky-200', !autopilot.on);
             }
         }
+        // 鎖定敵機標記改金色、其餘恢復紅色，讓玩家看得出自駕在追哪一架
+        function refreshEnemyLockMarkers() {
+            battle.enemies.forEach(e => {
+                if (e.marker && e.marker.material) {
+                    e.marker.material.color.setHex(e === autopilot.enemyLock ? 0xfbbf24 : 0xef4444);
+                }
+            });
+        }
         function autopilotTarget() {
             if (gameMode === 'battle') {
-                let best = null, bd = Infinity;
-                battle.enemies.forEach(e => {
-                    const d = e.group.position.distanceTo(plane.position);
-                    if (d < bd) { bd = d; best = e; }
-                });
-                if (best) return { pos: best.group.position, vel: best.vel, name: '最近敵機', alt: best.group.position.y };
+                // 鎖定一架敵機追到底：鎖定的還活著就絕不換目標，擊落（或撞毀消失）後才鎖下一架
+                if (!autopilot.enemyLock || autopilot.enemyLock.hp <= 0 || !battle.enemies.includes(autopilot.enemyLock)) {
+                    const hadLock = !!autopilot.enemyLock;
+                    let best = null, bd = Infinity;
+                    battle.enemies.forEach(e => {
+                        const d = e.group.position.distanceTo(plane.position);
+                        if (d < bd) { bd = d; best = e; }
+                    });
+                    autopilot.enemyLock = best;
+                    refreshEnemyLockMarkers();
+                    if (best && hadLock && autopilot.on) showToast('🎯 已擊落，鎖定下一架敵機', 1600);
+                }
+                const e = autopilot.enemyLock;
+                if (e) return { pos: e.group.position, vel: e.vel, name: '鎖定敵機', alt: e.group.position.y };
             } else if (gameMode === 'challenge') {
                 const ring = useFallback2D ? challenge.fallbackRings[0] : (challenge.ringQueue[0] ? challenge.ringQueue[0].position : null);
                 if (ring) return { pos: ring, name: '下一檢查點', alt: ring.y };
             } else {
-                const isl = navIsland();
+                // 目的地在開啟自駕時就鎖定，不再每幀重選「最近的島」：
+                // 否則剛離開黑貓機場島，機場立刻變成最近島嶼，自駕會掉頭回去、
+                // 一進島範圍又改去下一座島，來回切換。玩家在地圖改選目標時才換鎖定。
+                if (navTarget && navTarget !== autopilot.islandLock) autopilot.islandLock = navTarget;
+                if (!autopilot.islandLock) autopilot.islandLock = nextIsland;
+                const isl = autopilot.islandLock;
                 if (isl) return { pos: { x: isl.x, y: autopilot.targetAlt, z: isl.z }, name: isl.name, alt: autopilot.targetAlt, island: true };
             }
             return null;
@@ -3635,10 +3656,14 @@
             if (on) {
                 autopilot.targetAlt = plane.onGround ? 138 : THREE.MathUtils.clamp(plane.position.y, 128, 175);
                 autopilot.engagedAt = performance.now();
+                autopilot.islandLock = null; autopilot.enemyLock = null;
+                if (gameMode === 'free') computeNextIsland(); // 先刷新「下一座島」再鎖定，避免鎖到剛離開的島
                 const t = autopilotTarget();
                 showToast(`🧭 自動駕駛開啟${t ? '：前往 ' + t.name : '：保持航向與高度'}`, 2400);
-            } else if (reason) {
-                showToast(`🧭 自動駕駛關閉（${reason}）`, 2000);
+            } else {
+                autopilot.islandLock = null; autopilot.enemyLock = null;
+                refreshEnemyLockMarkers();
+                if (reason) showToast(`🧭 自動駕駛關閉（${reason}）`, 2000);
             }
             refreshAutopilotUI();
         }
@@ -3964,8 +3989,10 @@
         // 自駕瞄準輔助：自駕開啟時，子彈方向向預測敵機位置收斂（僅在機頭大致對準時生效）
         function battleAimDirection(dir) {
             if (!autopilot.on) return dir;
-            let best = null, bd = Infinity;
-            battle.enemies.forEach(e => {
+            // 只打自駕鎖定的那一架，直到擊落為止，不因別架更近就換目標
+            let best = (autopilot.enemyLock && battle.enemies.includes(autopilot.enemyLock)) ? autopilot.enemyLock : null;
+            let bd = best ? best.group.position.distanceTo(plane.position) : Infinity;
+            if (!best) battle.enemies.forEach(e => {
                 const d = e.group.position.distanceTo(plane.position);
                 if (d < bd) { bd = d; best = e; }
             });
@@ -5792,6 +5819,7 @@
         let bigTick = 0;
         let bigNear = [];
         let nextIsland = null, nextIslandDist = Infinity;
+        let lastVisitedIsland = null; // 最近停留過的島：離開後一段距離內不列入「下一座」，避免掉頭回機場
         let navTarget = null;
         let _surfOwner = null;
         const bigBuildQueue = [];
@@ -5869,19 +5897,32 @@
 
         function computeNextIsland() {
             const px = plane.position.x, pz = plane.position.z;
-            let best = null, bd = Infinity;
+            let best = null, bd = Infinity, prevDist = Infinity;
             const list = islandsInRange(px, pz, 60000);
             for (let i = 0; i < list.length; i++) {
                 const isl = list[i];
-                if (islandEllipseValue(isl, px, pz) < 1) continue; // 目前所在的島不算「下一座」
                 const d = Math.hypot(isl.x - px, isl.z - pz);
+                if (islandEllipseValue(isl, px, pz) < 1) { lastVisitedIsland = isl; continue; } // 目前所在的島不算「下一座」
+                // 剛起飛離開的島（例如黑貓機場島）3.5 公里內不回頭列入，
+                // 否則它一離島就變成「最近的島」，導航會在機場與下一座島之間來回切換
+                if (isl === lastVisitedIsland && d < 3500) continue;
+                if (isl === nextIsland) prevDist = d;
                 if (d < bd) { bd = d; best = isl; }
+            }
+            // 遲滯：目前導航的島還在候選內，就不因另一座稍微近一點而跳目標，
+            // 要近到 6 成以下才換，避免兩座距離接近時箭頭左右跳
+            if (nextIsland && prevDist !== Infinity && best !== nextIsland && bd > prevDist * 0.6) {
+                nextIslandDist = prevDist;
+                return;
             }
             nextIsland = best;
             nextIslandDist = bd;
         }
 
-        function navIsland() { return navTarget || nextIsland; }
+        function navIsland() {
+            if (autopilot.on && gameMode === 'free' && autopilot.islandLock) return autopilot.islandLock;
+            return navTarget || nextIsland;
+        }
 
         function navCheck() {
             if (navTarget && plane.onGround && islandEllipseValue(navTarget, plane.position.x, plane.position.z) < 1) {
