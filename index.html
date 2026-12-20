@@ -1133,7 +1133,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.3
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.4
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -1420,7 +1420,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.3';
+        const GAME_VERSION = 'v1.3.4';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -3629,7 +3629,7 @@
         // v1.2.1：自動駕駛（朝導航目標定高飛行、可自動起飛、手動操作即接管）
         // ============================================================================
         const autopilot = { on: false, targetAlt: 138, engagedAt: 0, islandLock: null, enemyLock: null,
-            phase: 'cruise', landDir: null, landIsl: null, parkUntil: 0, parkSecShown: -1, nextName: '', apStage: 'fix', climbHeading: null }; // phase: cruise/approach/rollout/parked/takeoff/goaround
+            phase: 'cruise', landDir: null, landIsl: null, parkUntil: 0, parkSecShown: -1, nextName: '', apStage: 'fix', climbHeading: null, avoidHeading: null, avoidUntil: 0, avoidToastAt: 0, breakOff: false }; // phase: cruise/approach/rollout/parked/takeoff/goaround
         function refreshAutopilotUI() {
             const label = document.getElementById('autopilot-label');
             const btn = document.getElementById('btn-autopilot');
@@ -3695,6 +3695,7 @@
                 autopilot.islandLock = null; autopilot.enemyLock = null;
                 autopilot.phase = plane.onGround ? 'takeoff' : 'cruise';
                 autopilot.landDir = null; autopilot.landIsl = null; autopilot.climbHeading = null;
+                autopilot.avoidHeading = null; autopilot.breakOff = false;
                 hideApPopup();
                 if (gameMode === 'free') computeNextIsland(); // 先刷新「下一座島」再鎖定，避免鎖到剛離開的島
                 const t = autopilotTarget();
@@ -3702,6 +3703,7 @@
             } else {
                 autopilot.islandLock = null; autopilot.enemyLock = null;
                 autopilot.phase = 'cruise'; autopilot.landDir = null; autopilot.landIsl = null; autopilot.climbHeading = null;
+                autopilot.avoidHeading = null; autopilot.breakOff = false;
                 hideApPopup();
                 refreshEnemyLockMarkers();
                 if (reason) showToast(`🧭 自動駕駛關閉（${reason}）`, 2000);
@@ -3875,12 +3877,94 @@
                 targetAlt = 138;
                 if (!isl || dist > 2650) { autopilot.phase = 'cruise'; autopilot.landDir = null; autopilot.landIsl = null; }
             }
+            // ---- 仲裁：追敵 / 避障 / 防撞機，三者先決定航向再算操縱，避免互相打架 ----
+            // 太接近鎖定敵機：先 break-off 轉開拉開距離，避免撞機；拉開後自動重新咬尾
+            if (gameMode === 'battle' && t && t.vel) {
+                if (dist < 95) autopilot.breakOff = true;
+                else if (dist > 175) autopilot.breakOff = false;
+                if (autopilot.breakOff) desiredHeading += 0.9;
+                // 追敵高度下限：敵機貼地飛時不跟著鑽進地形（瞄準輔助會補角度）
+                targetAlt = Math.max(targetAlt, dist > 260 ? 62 : 56);
+            }
+            // 避障狀態機：偵測到障礙時選一條「最接近原本想飛方向」的逃逸航向並承諾執行，
+            // 障礙消失後還要保持一小段時間才交還追敵/導航，不再每幀來回切換造成振盪
+            let pitchFloor = -1;
+            const hFwd = new THREE.Vector3(fwd.x, 0, fwd.z);
+            if (hFwd.lengthSq() > 0.01 && !(approach && approach.distTd < 1300)) {
+                hFwd.normalize();
+                const sinkRate = Math.max(0, -plane.vy);
+                const probeSecs = gameMode === 'battle' ? [1.1, 2.0, 3.2] : [1.6, 3.0, 4.6, 6.5];
+                const probeDir = (ang, sec) => pointHitsObstacle(
+                    plane.position.x + Math.sin(ang) * plane.speed * sec,
+                    plane.position.y - sinkRate * sec - 4,
+                    plane.position.z - Math.cos(ang) * plane.speed * sec);
+                const firstBlock = (ang) => {
+                    for (const sec of probeSecs) if (probeDir(ang, sec)) return sec;
+                    return Infinity;
+                };
+                // 候選航向評分用：探測更遠且要求左右 45 公尺淨空（轉彎過程路徑會內切，需要餘裕）
+                const firstBlockMargin = (ang) => {
+                    for (const sec of [1.1, 2.0, 3.2, 4.5]) {
+                        for (const side of [0, -45, 45]) {
+                            if (pointHitsObstacle(
+                                plane.position.x + Math.sin(ang) * plane.speed * sec + Math.cos(ang) * side,
+                                plane.position.y - sinkRate * sec - 4,
+                                plane.position.z - Math.cos(ang) * plane.speed * sec + Math.sin(ang) * side)) return sec;
+                        }
+                    }
+                    return Infinity;
+                };
+                const dangerSec = firstBlock(heading);
+                const danger = dangerSec !== Infinity;
+                const now = performance.now();
+                if (danger) {
+                    const committedBlocked = autopilot.avoidHeading !== null &&
+                        firstBlock(autopilot.avoidHeading) <= probeSecs[1];
+                    if (autopilot.avoidHeading === null || (now > autopilot.avoidUntil && committedBlocked)) {
+                        // 候選逃逸航向：淨空越遠越好，其次越接近原本想飛的方向越好（不輕易放棄追敵）
+                        let best = heading, bestScore = -Infinity;
+                        for (const off of [-1.05, -0.6, -0.3, 0, 0.3, 0.6, 1.05]) {
+                            const cand = heading + off;
+                            const clear = Math.min(firstBlockMargin(cand), 7);
+                            const score = clear * 2 - Math.abs(wrapAngle(cand - desiredHeading)) * 0.9 - Math.abs(off) * 0.3;
+                            if (score > bestScore) { bestScore = score; best = cand; }
+                        }
+                        autopilot.avoidHeading = best;
+                        if (now - autopilot.avoidToastAt > 4000) {
+                            autopilot.avoidToastAt = now;
+                            showToast('⚠️ 自駕避開障礙物', 1400);
+                        }
+                    }
+                    autopilot.avoidUntil = Math.max(autopilot.avoidUntil, now + (gameMode === 'battle' ? 1600 : 1300));
+                }
+                if (autopilot.avoidHeading !== null && (danger || now < autopilot.avoidUntil)) {
+                    desiredHeading = autopilot.avoidHeading;
+                    pitchFloor = dangerSec <= probeSecs[0] ? 0.85 : (gameMode === 'battle' ? 0.38 : 0.8);
+                    setThrottle(1);
+                } else if (!danger && now >= autopilot.avoidUntil) {
+                    autopilot.avoidHeading = null;
+                }
+            }
+            // 下方淨空守衛：追敵下降時若正下方 26 公尺內有物體，強制拉起，不鑽進障礙物頂部
+            if (!approach && plane.position.y > 30 &&
+                pointHitsObstacle(plane.position.x, plane.position.y - 26, plane.position.z)) {
+                pitchFloor = Math.max(pitchFloor, 0.32);
+                setThrottle(1);
+            }
             const err = wrapAngle(desiredHeading - heading); // 正 = 目標在右方
             if (!approach) {
                 const altErr0 = targetAlt - plane.position.y;
-                setThrottle(gameMode === 'battle'
-                    ? (Math.abs(altErr0) > 22 ? 1 : 0.88)
-                    : (altErr0 > 35 ? 0.88 : (altErr0 < -45 ? 0.58 : 0.74)));
+                if (gameMode === 'battle') {
+                    // 近距離收油門配合敵機速度，避免高速衝過頭撞機或反覆 overshoot
+                    let thr = Math.abs(altErr0) > 22 ? 1 : 0.88;
+                    if (t && t.vel && !autopilot.breakOff) {
+                        if (dist < 170) thr = Math.min(thr, 0.52);
+                        else if (dist < 280) thr = Math.min(thr, 0.68);
+                    }
+                    setThrottle(thr);
+                } else {
+                    setThrottle(altErr0 > 35 ? 0.88 : (altErr0 < -45 ? 0.58 : 0.74));
+                }
             }
             _e1.setFromQuaternion(plane.quaternion, 'YXZ');
             const rollLimit = approach ? (approach.agl < 25 ? 0.3 : 0.5) : 0.72;
@@ -3897,7 +3981,7 @@
                 // 大戰：機頭直接對準敵機高度角，不放大仰角，否則視角抬太高、子彈從敵機上方飛過
                 const altErr = targetAlt - plane.position.y;
                 const aimPitch = Math.atan2(altErr, Math.max(90, dist));
-                desiredPitch = THREE.MathUtils.clamp(aimPitch, -0.4, 0.4);
+                desiredPitch = THREE.MathUtils.clamp(aimPitch, plane.position.y < 80 ? -0.3 : -0.4, 0.4); // 低空俯衝放緩，避免拉不起來
             } else if (gameMode === 'challenge') {
                 const altErr = targetAlt - plane.position.y;
                 const aimPitch = Math.atan2(altErr, Math.max(60, dist));
@@ -3906,32 +3990,13 @@
                 const altErr = targetAlt - plane.position.y;
                 desiredPitch = THREE.MathUtils.clamp(altErr / 260, -0.27, 0.31);
             }
-            if (!approach && plane.position.y < 58) desiredPitch = Math.max(desiredPitch, 0.18); // 低空保護（進場降落時不介入）
+            if (!approach && plane.position.y < (gameMode === 'battle' ? 40 : 58)) desiredPitch = Math.max(desiredPitch, 0.18); // 低空保護（進場降落時不介入；大戰放寬到 40 公尺配合追敵）
             const currentPitch = Math.asin(THREE.MathUtils.clamp(fwd.y, -1, 1));
             let pitch = THREE.MathUtils.clamp((desiredPitch - currentPitch) * (gameMode === 'battle' ? 3.0 : 2.6), -1, 1);
-            if (plane.speed < plane.minSpeed * 1.18 && !(approach && approach.agl < 25)) { pitch = Math.min(pitch, -0.25); setThrottle(1); } // 失速保護：低頭加速
+            if (pitchFloor > -1) pitch = Math.max(pitch, pitchFloor); // 避障爬升優先於追敵俯仰
+            if (plane.speed < plane.minSpeed * 1.18 && !(approach && approach.agl < 25) && pitchFloor <= -1) { pitch = Math.min(pitch, -0.25); setThrottle(1); } // 失速保護：低頭加速（避障中不介入）
             let roll = THREE.MathUtils.clamp((desiredRoll - _e1.z) * 2.4, -1, 1);
             let yaw = THREE.MathUtils.clamp(-err * 0.55, -0.5, 0.5);
-            // 防觸礁/撞山：偵測前方地形（礁岩、山丘、拱門、建築），有障礙就爬升並朝空曠側避讓
-            // （進場最後 1300 公尺沿跑道淨空走廊下降，不介入，否則會把飛機拉起來無法接地）
-            const hFwd = new THREE.Vector3(fwd.x, 0, fwd.z);
-            if (hFwd.lengthSq() > 0.01 && !(approach && approach.distTd < 1300)) {
-                hFwd.normalize();
-                const sinkRate = Math.max(0, -plane.vy);
-                const probe = (sec, sideOff) => pointHitsObstacle(
-                    plane.position.x + hFwd.x * plane.speed * sec - hFwd.z * sideOff,
-                    plane.position.y - sinkRate * sec - 4,
-                    plane.position.z + hFwd.z * plane.speed * sec + hFwd.x * sideOff);
-                const danger = [1.6, 3.0, 4.6, 6.5].some(sec => probe(sec, 0));
-                if (danger) {
-                    pitch = Math.max(pitch, 0.85);
-                    setThrottle(1);
-                    const leftFree = !probe(3.0, -55);
-                    const rightFree = !probe(3.0, 55);
-                    if (leftFree && !rightFree) { roll = Math.max(roll, 0.55); yaw = Math.max(yaw, 0.4); }
-                    else if (rightFree && !leftFree) { roll = Math.min(roll, -0.55); yaw = Math.min(yaw, -0.4); }
-                }
-            }
             return { pitch, roll, yaw };
         }
 
