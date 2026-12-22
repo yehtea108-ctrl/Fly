@@ -7,6 +7,16 @@
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="description" content="黑貓飛行模擬器：駕駛白零戰鬥機探索大型島嶼，自動駕駛、自動降落、空中大戰，50 款機型等你解鎖。">
+    <meta name="theme-color" content="#071633">
+    <meta property="og:title" content="黑貓飛行模擬器 | Black Cat Flight Simulator">
+    <meta property="og:description" content="黑貓飛行員出發！探索大型島嶼、自動駕駛降落、空中大戰，50 款機型等你解鎖。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://yehtea108-ctrl.github.io/Fly/">
+    <meta property="og:image" content="https://yehtea108-ctrl.github.io/Fly/og.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Crect%20width%3D%22200%22%20height%3D%22200%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%20186%2C132%20C%20198%2C142%20194%2C164%20176%2C174%20C%20166%2C180%20156%2C182%20146%2C184%20L%2054%2C184%20C%2046%2C166%2050%2C140%2066%2C124%20C%2050%2C118%2043%2C100%2044%2C88%20L%2014%2C78%20L%2044%2C88%20L%2012%2C90%20L%2044%2C88%20L%2016%2C102%20L%2044%2C88%20C%2045%2C80%2046%2C72%2049%2C66%20L%2046%2C22%20L%2082%2C44%20L%20100%2C42%20L%20100%2C57%20L%2090%2C62%20Q%2080%2C52%2068%2C58%20Q%2080%2C73%2090%2C62%20L%20100%2C57%20L%20110%2C62%20Q%20120%2C52%20132%2C58%20Q%20120%2C73%20110%2C62%20L%20100%2C57%20L%20100%2C82%20L%20100%2C90%20C%2095%2C100%2084%2C100%2082%2C90%20C%2084%2C100%2095%2C100%20100%2C90%20C%20105%2C100%20116%2C100%20118%2C90%20C%20116%2C100%20105%2C100%20100%2C90%20L%20100%2C82%20L%20100%2C57%20L%20100%2C42%20L%20118%2C44%20L%20154%2C22%20L%20151%2C66%20C%20154%2C72%20156%2C80%20156%2C88%20L%20186%2C78%20L%20156%2C88%20L%20188%2C90%20L%20156%2C88%20L%20184%2C102%20L%20156%2C88%20C%20157%2C100%20150%2C118%20134%2C124%20C%20150%2C140%20154%2C166%20146%2C184%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1133,7 +1143,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.4
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.5
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -1420,7 +1430,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.4';
+        const GAME_VERSION = 'v1.3.5';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
