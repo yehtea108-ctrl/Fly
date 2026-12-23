@@ -1143,7 +1143,7 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.5
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.6
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
          * 純記憶體會話版本（無 localStorage）
          * ============================================================================
@@ -1430,7 +1430,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.5';
+        const GAME_VERSION = 'v1.3.6';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -1766,10 +1766,10 @@
         const QUALITY_PRESETS = {
             low:    { label: '低', pixelRatio: 1,   oceanSegs: 40, chunkRadius: 1, clouds: 2, waves: 6,  trails: false, fog: 0.0009, decor: 0.45,
                       desc: '像素比 1.0｜海面 40 格｜視野 3×3 區塊｜雲 2 朵｜無翼尖軌跡｜推進波 6 環' },
-            medium: { label: '中', pixelRatio: 1.5, oceanSegs: 64, chunkRadius: 2, clouds: 3, waves: 10, trails: true,  fog: 0.0005, decor: 0.75,
-                      desc: '像素比 1.5｜海面 64 格｜視野 5×5 區塊｜雲 3 朵｜翼尖軌跡｜推進波 10 環' },
-            high:   { label: '高', pixelRatio: 2,   oceanSegs: 88, chunkRadius: 2, clouds: 4, waves: 14, trails: true,  fog: 0.0005, decor: 1,
-                      desc: '像素比 2.0｜海面 88 格｜視野 5×5 區塊｜雲 4 朵｜翼尖軌跡｜推進波 14 環' }
+            medium: { label: '中', pixelRatio: 2, oceanSegs: 64, chunkRadius: 2, clouds: 3, waves: 10, trails: true,  fog: 0.0005, decor: 0.75,
+                      desc: '像素比 2.0｜海面 64 格｜視野 5×5 區塊｜雲 3 朵｜翼尖軌跡｜推進波 10 環' },
+            high:   { label: '高', pixelRatio: 3,   oceanSegs: 88, chunkRadius: 2, clouds: 4, waves: 14, trails: true,  fog: 0.0005, decor: 1,
+                      desc: '像素比 3.0（原生解析度）｜海面 88 格｜視野 5×5 區塊｜雲 4 朵｜翼尖軌跡｜推進波 14 環' }
         };
         let qualityLevel = 'high';
         let fpsCap = 60; // 0 = 不限
@@ -1882,6 +1882,9 @@
             renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q().pixelRatio));
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.18;
             // [修正] 原本陰影相機 far=500，但太陽光距離目標約 880，陰影根本不會出現卻仍每幀多跑一次陰影 pass。直接關閉。
             renderer.shadowMap.enabled = false;
 
@@ -2309,6 +2312,123 @@
         // ============================================================================
         // 飛機 3D 模型建構（原 12 款 + 階段三新增機型）
         // ============================================================================
+
+        // ---- v1.3.6 氣動外型：翼型剖面機翼 / 流線機身 / 螺旋槳葉 ----
+        // NACA 2412 風格翼型剖面（前緣圓鈍、後緣尖收、帶彎度產生升力）
+        function airfoilPoints(chord, thickRatio) {
+            const T = Math.max(0.06, Math.min(0.16, thickRatio));
+            const m = 0.02, pp = 0.4, N = 14, pts = [];
+            const yt = x => 5 * T * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1015 * x * x * x * x);
+            const yc = x => x < pp ? m / (pp * pp) * (2 * pp * x - x * x)
+                                   : m / ((1 - pp) * (1 - pp)) * ((1 - 2 * pp) + 2 * pp * x - x * x);
+            for (let i = 0; i <= N; i++) { const x = i / N; pts.push([(x - 0.35) * chord, (yc(x) + yt(x)) * chord]); }
+            for (let i = N - 1; i >= 1; i--) { const x = i / N; pts.push([(x - 0.35) * chord, (yc(x) - yt(x)) * chord]); }
+            return pts; // [z, y]，機頭方向為 -z
+        }
+        // 沿翼展放樣翼型：翼尖收窄（taper）、上反角（dihedral）、翼尖扭轉（washout 防失速）
+        function aeroWingGeometry(span, chord, thick, opts = {}) {
+            const taper = opts.taper !== undefined ? opts.taper : 0.55;
+            const dihedral = opts.dihedral !== undefined ? opts.dihedral : 0.045;
+            const secs = 10, prof = airfoilPoints(1, thick / chord), P = prof.length;
+            const pos = [], idx = [];
+            for (let i = 0; i <= secs; i++) {
+                const t = i / secs * 2 - 1, at = Math.abs(t);
+                const c = chord * (1 - (1 - taper) * Math.pow(at, 1.4));
+                const x = t * span / 2, yOff = at * span / 2 * dihedral, zOff = at * chord * 0.10;
+                const twist = -0.035 * at, cs = Math.cos(twist), sn = Math.sin(twist);
+                for (let j = 0; j < P; j++) {
+                    const pz = prof[j][0] * c, py = prof[j][1] * c;
+                    pos.push(x, yOff + py * cs - pz * sn, zOff + py * sn + pz * cs);
+                }
+            }
+            for (let i = 0; i < secs; i++) for (let j = 0; j < P; j++) {
+                const a = i * P + j, b = i * P + (j + 1) % P, c2 = a + P, d = b + P;
+                idx.push(a, c2, b, b, c2, d);
+            }
+            // 翼尖封口
+            [0, secs].forEach(si => {
+                const base = si * P, ci = pos.length / 3;
+                let cy = 0, cz = 0;
+                for (let j = 0; j < P; j++) { cy += pos[(base + j) * 3 + 1]; cz += pos[(base + j) * 3 + 2]; }
+                pos.push(pos[base * 3], cy / P, cz / P);
+                for (let j = 0; j < P; j++) {
+                    if (si === 0) idx.push(ci, base + (j + 1) % P, base + j);
+                    else idx.push(ci, base + j, base + (j + 1) % P);
+                }
+            });
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            g.setIndex(idx);
+            g.computeVertexNormals();
+            return g;
+        }
+        // 流線機身：圓鈍機頭、最大截面在前方約 1/3、向尾部平順收細（低阻力淚滴形）
+        function streamlinedBodyGeometry(R, len) {
+            const ctrl = [[0, 0.10], [0.05, 0.58], [0.14, 0.90], [0.30, 1.0], [0.52, 0.95], [0.74, 0.76], [0.90, 0.50], [1, 0.20]];
+            const curve = new THREE.SplineCurve(ctrl.map(c => new THREE.Vector2(c[0], c[1])));
+            const pts = curve.getPoints(28).map(v =>
+                new THREE.Vector2(Math.max(0.012, v.y * R), (Math.max(0, Math.min(1, v.x)) - 0.5) * len));
+            const g = new THREE.LatheGeometry(pts, 28);
+            g.rotateX(Math.PI / 2); // lathe +y（尾）-> +z，機頭朝 -z
+            return g;
+        }
+        // 螺旋槳葉：根部窄、葉面寬、尖端收圓，帶槳距扭轉
+        function propBladeGeometry(len, chordW) {
+            const sh = new THREE.Shape();
+            const w = t => chordW * (0.35 + 0.85 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)));
+            sh.moveTo(-len / 2, 0);
+            for (let i = 1; i <= 10; i++) { const t = i / 10; sh.lineTo(-len / 2 + t * len, w(Math.abs(t * 2 - 1)) / 2); }
+            for (let i = 9; i >= 0; i--) { const t = i / 10; sh.lineTo(-len / 2 + t * len, -w(Math.abs(t * 2 - 1)) / 2); }
+            const g = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 });
+            g.translate(0, 0, -0.0225);
+            const pa = g.attributes.position;
+            for (let i = 0; i < pa.count; i++) {
+                const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+                const ang = 0.42 * (1 - Math.abs(x) / (len / 2)) * Math.sign(x || 1);
+                const cs = Math.cos(ang), sn = Math.sin(ang);
+                pa.setY(i, y * cs - z * sn); pa.setZ(i, y * sn + z * cs);
+            }
+            g.computeVertexNormals();
+            return g;
+        }
+        // 把組裝好的飛機逐件換成氣動外型：方盒機翼->翼型翼、圓柱機身->流線體、方盒槳葉->扭轉槳葉
+        function polishAircraft(group) {
+            const meshes = [];
+            group.traverse(o => { if (o.isMesh) meshes.push(o); });
+            meshes.forEach(m => {
+                const g = m.geometry, prm = g.parameters || {};
+                if (g.type === 'BoxGeometry') {
+                    const { width: w, height: h, depth: d } = prm;
+                    if (w >= 1.1 && h <= 0.34 && d >= 0.35 && w > d * 1.15) {
+                        m.geometry = aeroWingGeometry(w, d, Math.max(0.10, Math.min(0.34, d * 0.10)));
+                    } else if (h >= 1.2 && w <= 0.34 && d >= 0.5) {
+                        const fin = aeroWingGeometry(h, d, Math.max(0.08, Math.min(0.22, d * 0.09)),
+                            { taper: 0.62, dihedral: 0 });
+                        fin.rotateZ(Math.PI / 2);
+                        m.geometry = fin;
+                    } else if (d <= 0.1 && (w > 1.5 || h > 1.5)) {
+                        const horiz = w > h;
+                        const blade = propBladeGeometry(horiz ? w : h, Math.max(horiz ? h : w, 0.16) * 1.5);
+                        if (!horiz) blade.rotateZ(Math.PI / 2);
+                        m.geometry = blade;
+                    } else return;
+                    g.dispose();
+                } else if (g.type === 'CylinderGeometry' && Math.abs(m.rotation.x - Math.PI / 2) < 0.01
+                           && prm.height >= 1.2 && Math.max(prm.radiusTop, prm.radiusBottom) >= 0.25) {
+                    m.geometry = streamlinedBodyGeometry(Math.max(prm.radiusTop, prm.radiusBottom), prm.height);
+                    m.rotation.x = 0;
+                    g.dispose();
+                } else if (g.type === 'SphereGeometry' && (prm.widthSegments || 0) < 28) {
+                    m.geometry = new THREE.SphereGeometry(prm.radius, 28, 20);
+                    g.dispose();
+                } else if (g.type === 'ConeGeometry' && (prm.radialSegments || 0) < 24) {
+                    m.geometry = new THREE.ConeGeometry(prm.radius, prm.height, 24);
+                    g.dispose();
+                }
+            });
+            return group;
+        }
+
         function buildAircraftMesh(id) {
             const group = new THREE.Group();
             const runtime = {
@@ -2321,7 +2441,7 @@
             };
 
             const mat = (hex, shininess = 85, emissive = 0x000000) =>
-                new THREE.MeshPhongMaterial({ color: hex, shininess, emissive });
+                new THREE.MeshPhongMaterial({ color: hex, shininess: Math.min(shininess, 62), specular: 0x8fa3b8, emissive });
             const glassMat = new THREE.MeshPhongMaterial({
                 color: 0x0f172a,
                 specular: 0x38bdf8,
@@ -2566,12 +2686,12 @@
             if (id === 'zero_white_fighter') {
                 buildZeroFighter();
                 addGear();
-                return { group, runtime, wingSpan, wingY };
+                return { group: polishAircraft(group), runtime, wingSpan, wingY };
             }
             if (spec && spec.shape) {
                 buildVariant(spec.shape);
                 if (!isSeaplane(id)) addGear();
-                return { group, runtime, wingSpan, wingY };
+                return { group: polishAircraft(group), runtime, wingSpan, wingY };
             }
 
             switch (id) {
@@ -2861,7 +2981,7 @@
 
             if (!isSeaplane(id)) addGear();
 
-            return { group, runtime, wingSpan, wingY };
+            return { group: polishAircraft(group), runtime, wingSpan, wingY };
         }
 
         // 碰撞取樣點 (機身本地座標)：機身中心、機頭、機尾、兩側翼尖、輪子底部
@@ -4757,7 +4877,10 @@
             if (!canvas) return;
             try {
                 hangarRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-                hangarRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                hangarRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+                hangarRenderer.outputEncoding = THREE.sRGBEncoding;
+                hangarRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+                hangarRenderer.toneMappingExposure = 1.18;
                 hangarScene = new THREE.Scene();
                 hangarCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 200);
                 hangarCamera.position.set(14, 7, 16);
