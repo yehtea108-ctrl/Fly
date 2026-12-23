@@ -1046,7 +1046,8 @@
                     <button type="button" onclick="document.getElementById('save-file-input').click()" class="py-2.5 rounded-xl bg-amber-500/30 border border-amber-400/60 text-amber-100 text-sm font-bold">⬆ 恢復資料</button>
                 </div>
                 <input id="save-file-input" type="file" accept=".txt,text/plain" class="hidden" onchange="importSaveFile(this)">
-                <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">存檔會打包成一串數字下載成檔案，包含自訂名稱、飛行點、已解鎖飛機與目前座機。換裝置時在這裡上傳該檔案即可還原。</p>
+                <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">✅ 本機自動存檔：飛行點、已解鎖飛機、目前座機與設定會自動存在這台裝置的瀏覽器，關掉重開還在。下載存檔可作備份或換裝置還原；清除瀏覽器網站資料會刪掉本機存檔。</p>
+                <p id="autosave-msg" class="text-[11px] text-emerald-300/90 mt-1.5 min-h-[1rem]"></p>
                 <p id="save-msg" class="text-[11px] text-sky-300/80 mt-1.5 min-h-[1rem]"></p>
             </div>
 
@@ -1143,9 +1144,9 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.6
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.7
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
-         * 純記憶體會話版本（無 localStorage）
+         * 本機自動存檔版本（localStorage；另保留數字存檔下載 / 恢復）
          * ============================================================================
          */
 
@@ -1430,7 +1431,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.6';
+        const GAME_VERSION = 'v1.3.7';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -5032,11 +5033,13 @@
                 profile.unlockCount++;
                 profile.unlocked.add(ac.id);
                 updatePointsUI();
+                saveLocalProfile('unlock');
                 hangarNotice(`🔓 已解鎖 ${ac.name}！下一架需要 ${unlockCost()} 點`);
             }
             if (selectedAircraftId === ac.id) { selectHangarAircraft(ac.id); return; }
 
             equipAircraft(ac.id);
+            scheduleLocalSave();
             SoundEngine.playRing(5);
             // 暫停中換機：停在地面 / 水面時要重新對齊高度；非水上機不能留在水面
             if (currentState === GameState.PAUSED && plane.onGround) {
@@ -5456,6 +5459,7 @@
         function addPoints(n, msg) {
             profile.points += n;
             updatePointsUI();
+            scheduleLocalSave();
             if (msg) showToast(msg, 2400);
         }
 
@@ -5494,6 +5498,7 @@
             profile.playerName = name || '黑貓飛行員';
             if (inp) inp.value = profile.playerName;
             updatePointsUI();
+            scheduleLocalSave();
             if (notify) setSaveMsg(`✅ 名稱已儲存：${profile.playerName}`);
         }
         function collectSaveData() {
@@ -5584,6 +5589,7 @@
                 if (file.size > 262144) throw new Error('檔案太大，不是存檔檔案');
                 const data = decodeSaveData(await file.text());
                 applySaveData(data);
+                saveLocalProfile('import');
                 setSaveMsg(`✅ 資料已恢復：${profile.playerName}｜${profile.points} 飛行點｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
                 showToast('✅ 存檔資料已恢復', 2400);
             } catch (err) {
@@ -5591,11 +5597,84 @@
             }
         }
 
+        // ============================================================================
+        // v1.3.7：本機自動存檔（同一台裝置 / 同一個瀏覽器關掉重開仍保留）
+        // 雲端同步需另接 Firebase / Supabase 等第三方登入與資料庫；本機存檔先解決
+        // 「解鎖的飛機關掉頁面就消失」。開發者模式不寫入，避免污染正式存檔。
+        // ============================================================================
+        const LOCAL_SAVE_KEY = 'black-cat-flight-autosave-v1';
+        let localSaveReady = false;
+        let localSaveTimer = null;
+        let localSaveWarned = false;
+
+        function setAutosaveMsg(t) {
+            const e = document.getElementById('autosave-msg');
+            if (e) e.textContent = t;
+        }
+        function saveLocalProfile(reason = 'auto') {
+            if (!localSaveReady || devMode) return false;
+            try {
+                const data = collectSaveData();
+                data.savedAt = Date.now();
+                data.saveReason = reason;
+                localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(data));
+                const time = new Date(data.savedAt).toLocaleTimeString('zh-TW', { hour12: false });
+                setAutosaveMsg(`💾 本機自動存檔 ${time}｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
+                localSaveWarned = false;
+                return true;
+            } catch (err) {
+                if (!localSaveWarned) {
+                    setAutosaveMsg('⚠️ 本機自動存檔失敗（瀏覽器可能封鎖網站資料），請用「下載存檔」備份。');
+                    localSaveWarned = true;
+                }
+                return false;
+            }
+        }
+        function scheduleLocalSave() {
+            if (!localSaveReady || devMode) return;
+            clearTimeout(localSaveTimer);
+            localSaveTimer = setTimeout(() => saveLocalProfile('change'), 350);
+        }
+        function loadLocalProfile() {
+            let raw = null;
+            try {
+                raw = localStorage.getItem(LOCAL_SAVE_KEY);
+                if (!raw) {
+                    setAutosaveMsg('💾 本機自動存檔已啟用：解鎖飛機後關掉重開仍會保留。');
+                    return false;
+                }
+                const data = JSON.parse(raw);
+                if (!data || data.v !== 1) throw new Error('本機存檔版本不支援');
+                applySaveData(data);
+                setSaveMsg(`✅ 已載入本機自動存檔：${profile.playerName}｜${profile.points} 飛行點｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
+                setAutosaveMsg(`💾 本機自動存檔已載入｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
+                return true;
+            } catch (err) {
+                try {
+                    if (raw) localStorage.setItem(`${LOCAL_SAVE_KEY}.corrupt-${Date.now()}`, raw);
+                    localStorage.removeItem(LOCAL_SAVE_KEY);
+                } catch (e) { /* 備份失敗不影響遊戲啟動 */ }
+                setAutosaveMsg('⚠️ 本機存檔損壞，已保留備份並重新開始；可用「恢復資料」上傳下載存檔。');
+                return false;
+            } finally {
+                localSaveReady = true;
+            }
+        }
+        function initLocalSave() {
+            loadLocalProfile();
+            setInterval(() => saveLocalProfile('interval'), 5000);
+            window.addEventListener('pagehide', () => saveLocalProfile('pagehide'));
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') saveLocalProfile('hidden');
+            });
+        }
+
         function recordLanding(type) {
             if (type !== 'runway') return;
             if (_surfOwner === 'airport') profile.lastLanded = { key: 'airport' };
             else if (_surfOwner && _surfOwner.key) profile.lastLanded = { key: _surfOwner.key };
             updateSpawnButtons();
+            scheduleLocalSave();
         }
 
         function setDevMsg(t) { const e = document.getElementById('dev-msg'); if (e) e.textContent = t; }
@@ -6560,6 +6639,7 @@
         let lastFrameTime = performance.now();
 
         function bootstrap() {
+            initLocalSave();
             updateAircraftLabels();
             updateSpawnButtons();
             initBranding();
