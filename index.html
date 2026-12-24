@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.0</title>
-    <meta name="game-version" content="v1.4.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.1</title>
+    <meta name="game-version" content="v1.4.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1437,7 +1437,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.4.0';
+        const GAME_VERSION = 'v1.4.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4462,23 +4462,36 @@
             updateBattleHUD();
             if (battle.hp <= 0) { battle.finished = true; triggerGameOver('shotdown'); }
         }
-        // 自駕瞄準輔助：自駕開啟時，子彈方向向預測敵機位置收斂（僅在機頭大致對準時生效）
-        function battleAimDirection(dir) {
-            if (!autopilot.on) return dir;
-            // 只打自駕鎖定的那一架，直到擊落為止，不因別架更近就換目標
+        // 子彈速度（v1.4.1）：雙翼子彈向攔截點集中，不再平行飛出；
+        // 自駕時解攔截方程（敵機速度 + 本機速度 + 轉彎中的相對運動都算進去），
+        // 轉彎追敵時子彈不再殘留在後方打不中。手動飛行維持機頭方向。
+        function battleBulletVelocity(origin) {
+            const nose = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
+            const planeVel = nose.clone().multiplyScalar(plane.speed);
+            const muzzle = 285; // 子彈相對本機的初速
+            if (!autopilot.on) return nose.multiplyScalar(muzzle).add(planeVel);
             let best = (autopilot.enemyLock && battle.enemies.includes(autopilot.enemyLock)) ? autopilot.enemyLock : null;
             let bd = best ? best.group.position.distanceTo(plane.position) : Infinity;
             if (!best) battle.enemies.forEach(e => {
                 const d = e.group.position.distanceTo(plane.position);
                 if (d < bd) { bd = d; best = e; }
             });
-            if (!best || bd > 900) return dir;
-            const lead = bd / (plane.speed + 285);
-            const target = best.group.position.clone().addScaledVector(best.vel, lead);
-            const toTarget = target.sub(plane.position).normalize();
-            const angle = Math.acos(THREE.MathUtils.clamp(dir.dot(toTarget), -1, 1));
-            if (angle < 0.24) return dir.lerp(toTarget, 0.72).normalize();
-            return dir;
+            if (!best || bd > 900) return nose.multiplyScalar(muzzle).add(planeVel);
+            // 迭代解攔截時間：子彈位置 = origin + (aim*muzzle + planeVel) * t = 敵機位置 + 敵機速度 * t
+            let t = bd / (muzzle + plane.speed);
+            let aim = nose.clone();
+            for (let k = 0; k < 3; k++) {
+                const target = best.group.position.clone().addScaledVector(best.vel, t);
+                const need = target.sub(origin).divideScalar(Math.max(0.05, t)).sub(planeVel);
+                aim = need.clone().normalize();
+                t = bd / Math.max(60, muzzle + planeVel.dot(aim));
+            }
+            const angle = Math.acos(THREE.MathUtils.clamp(nose.dot(aim), -1, 1));
+            const gate = 0.42; // 轉彎中機頭與攔截方向夾角較大，放寬收斂範圍
+            if (angle >= gate) return nose.multiplyScalar(muzzle).add(planeVel);
+            const blend = 0.92 - (angle / gate) * 0.25;
+            const dir = nose.lerp(aim, blend).normalize();
+            return dir.multiplyScalar(muzzle).add(planeVel);
         }
         function updateBattle(dt) {
             if (battle.finished) return;
@@ -4492,9 +4505,8 @@
             if (input.fire && battle.fireCd <= 0 && !plane.onGround) {
                 battle.fireCd = 0.13;
                 battle.wingSide *= -1;
-                const dir = battleAimDirection(new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion));
                 const origin = new THREE.Vector3(battle.wingSide * 2.3, -0.1, -2.2).applyQuaternion(plane.quaternion).add(plane.position);
-                battle.bullets.push(makeBullet(origin, dir.multiplyScalar(plane.speed + 285), 0xfde047, 0.24));
+                battle.bullets.push(makeBullet(origin, battleBulletVelocity(origin), 0xfde047, 0.24));
                 SoundEngine.playShot();
             }
             // 敵機 AI：朝玩家附近的偏移點飛行、蛇行、保持高度
@@ -5605,7 +5617,7 @@
             profile.playerName = name || '黑貓飛行員';
             if (inp) inp.value = profile.playerName;
             updatePointsUI();
-            scheduleLocalSave();
+            saveLocalProfile('name'); // 立即寫入本機並強制雲端同步，不等排程
             if (notify) setSaveMsg(`✅ 名稱已儲存：${profile.playerName}`);
         }
         function collectSaveData() {
@@ -5714,6 +5726,7 @@
         let localSaveTimer = null;
         let localSaveWarned = false;
         let localSaveSavedAt = 0;
+        let localSaveHash = '';
 
         function setAutosaveMsg(t) {
             const e = document.getElementById('autosave-msg');
@@ -5723,6 +5736,9 @@
             if (!localSaveReady || devMode) return false;
             try {
                 const data = collectSaveData();
+                const hash = JSON.stringify(data);
+                if (hash === localSaveHash && ['interval', 'pagehide', 'hidden'].includes(reason)) return true;
+                localSaveHash = hash;
                 data.savedAt = Date.now();
                 data.saveReason = reason;
                 localSaveSavedAt = data.savedAt;
@@ -5812,8 +5828,10 @@
                 ...(Array.isArray(b.unlocked) ? b.unlocked : []),
                 'zero_white_fighter'
             ]));
+            const customName = [newest, a, b].map(d => d && d.name).find(n => n && n !== '黑貓飛行員');
             return {
                 ...newest,
+                name: customName || newest.name || '黑貓飛行員',
                 v: 1,
                 unlocked,
                 unlockCount: Math.max(Number(a.unlockCount) || 0, Number(b.unlockCount) || 0, unlocked.length - 1),
@@ -5849,7 +5867,7 @@
         }
         function queueCloudSave(reason = 'auto') {
             if (!cloudUser || devMode || cloudSyncing) return;
-            const force = ['unlock', 'import', 'cloud-merge', 'pagehide', 'hidden'].includes(reason);
+            const force = ['unlock', 'import', 'cloud-merge', 'pagehide', 'hidden', 'name'].includes(reason);
             clearTimeout(cloudSaveTimer);
             const wait = force ? 300 : Math.max(1500, 20000 - (Date.now() - cloudLastUploadAt));
             cloudSaveTimer = setTimeout(() => uploadCloudSave(reason, force), wait);
@@ -6882,6 +6900,15 @@
 
         function bootstrap() {
             initLocalSave();
+            const nameInp = document.getElementById('player-name');
+            if (nameInp) {
+                nameInp.addEventListener('input', () => {
+                    const n = nameInp.value.trim().slice(0, 16);
+                    if (n) { profile.playerName = n; updatePointsUI(); scheduleLocalSave(); }
+                });
+                nameInp.addEventListener('change', () => savePlayerName(false));
+                nameInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { savePlayerName(); nameInp.blur(); } });
+            }
             setTimeout(checkForUpdate, 2500); // 開啟後自動檢查新版（桌面版快取舊版時自動更新）
             updateAircraftLabels();
             updateSpawnButtons();
