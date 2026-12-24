@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.1</title>
-    <meta name="game-version" content="v1.4.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.2</title>
+    <meta name="game-version" content="v1.4.2">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1437,7 +1437,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.4.1';
+        const GAME_VERSION = 'v1.4.2';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4503,7 +4503,7 @@
             }
             // 玩家射擊：雙翼交替曳光彈
             if (input.fire && battle.fireCd <= 0 && !plane.onGround) {
-                battle.fireCd = 0.13;
+                battle.fireCd = 0.065; // v1.4.2：射速加倍（約 15 發/秒，雙翼交替）
                 battle.wingSide *= -1;
                 const origin = new THREE.Vector3(battle.wingSide * 2.3, -0.1, -2.2).applyQuaternion(plane.quaternion).add(plane.position);
                 battle.bullets.push(makeBullet(origin, battleBulletVelocity(origin), 0xfde047, 0.24));
