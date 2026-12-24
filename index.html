@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator</title>
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.0</title>
+    <meta name="game-version" content="v1.4.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1436,7 +1437,66 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.9';
+        const GAME_VERSION = 'v1.4.0';
+
+        // ============================================================================
+        // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
+        // 有新版就自動重新載入到新版網址；飛行中不打斷，回到主選單才更新。
+        // ============================================================================
+        let _updateCheckAt = 0;
+        let _pendingUpdateVersion = null;
+        function _versionNum(v) {
+            const m = String(v || '').match(/v?(\d+)\.(\d+)\.(\d+)/);
+            return m ? (+m[1]) * 1000000 + (+m[2]) * 1000 + (+m[3]) : 0;
+        }
+        async function checkForUpdate() {
+            if (!/^https?:$/.test(location.protocol)) return;
+            const now = Date.now();
+            if (now - _updateCheckAt < 5 * 60 * 1000) return;
+            _updateCheckAt = now;
+            try {
+                const url = location.pathname + '?update-check=' + now;
+                const res = await fetch(url, { cache: 'no-store', headers: { Range: 'bytes=0-8191' } });
+                if (!res.ok && res.status !== 206) return;
+                const text = await res.text();
+                const m = text.match(/name="game-version" content="(v[\d.]+)"/) ||
+                          text.match(/GAME_VERSION = '(v[\d.]+)'/);
+                if (!m) return;
+                const latest = m[1];
+                if (_versionNum(latest) <= _versionNum(GAME_VERSION)) return;
+                // 同一版本只自動重載一次，避免快取異常時無限重載
+                let attempted = null;
+                try { attempted = sessionStorage.getItem('bcf-update-attempted'); } catch (e) {}
+                if (attempted === latest) {
+                    showToast(`🆕 新版 ${latest} 已發布，請完全關閉後重新開啟遊戲`, 5000);
+                    return;
+                }
+                if (currentState === GameState.PLAYING) {
+                    _pendingUpdateVersion = latest;
+                    showToast(`🆕 新版 ${latest} 已發布，回到主選單後自動更新`, 5000);
+                    return;
+                }
+                try { sessionStorage.setItem('bcf-update-attempted', latest); } catch (e) {}
+                showToast(`🆕 發現新版 ${latest}，自動更新中…`, 3000);
+                setTimeout(() => {
+                    location.replace(location.pathname + '?v=' + latest.replace(/\./g, ''));
+                }, 900);
+            } catch (e) { /* 離線或抓取失敗就照常玩，不打擾 */ }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible') return;
+            if (_pendingUpdateVersion && currentState !== GameState.PLAYING) {
+                const latest = _pendingUpdateVersion;
+                _pendingUpdateVersion = null;
+                try { sessionStorage.setItem('bcf-update-attempted', latest); } catch (e) {}
+                showToast(`🆕 更新到 ${latest}…`, 3000);
+                setTimeout(() => {
+                    location.replace(location.pathname + '?v=' + latest.replace(/\./g, ''));
+                }, 900);
+                return;
+            }
+            checkForUpdate();
+        });
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -6822,6 +6882,7 @@
 
         function bootstrap() {
             initLocalSave();
+            setTimeout(checkForUpdate, 2500); // 開啟後自動檢查新版（桌面版快取舊版時自動更新）
             updateAircraftLabels();
             updateSpawnButtons();
             initBranding();
