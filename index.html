@@ -1048,6 +1048,11 @@
                 <input id="save-file-input" type="file" accept=".txt,text/plain" class="hidden" onchange="importSaveFile(this)">
                 <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">✅ 本機自動存檔：飛行點、已解鎖飛機、目前座機與設定會自動存在這台裝置的瀏覽器，關掉重開還在。下載存檔可作備份或換裝置還原；清除瀏覽器網站資料會刪掉本機存檔。</p>
                 <p id="autosave-msg" class="text-[11px] text-emerald-300/90 mt-1.5 min-h-[1rem]"></p>
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                    <button type="button" id="btn-cloud-login" onclick="cloudLogin()" class="py-2.5 rounded-xl bg-sky-500/30 border border-sky-400/70 text-sky-100 text-sm font-bold">☁️ Google 登入同步</button>
+                    <button type="button" id="btn-cloud-logout" onclick="cloudLogout()" class="hidden py-2.5 rounded-xl bg-slate-700/60 border border-slate-400/50 text-slate-100 text-sm font-bold">登出 Google</button>
+                </div>
+                <p id="cloud-msg" class="text-[11px] text-sky-200/90 mt-1.5 min-h-[1rem]">☁️ 雲端存檔：尚未登入。登入 Google 後，飛機與飛行點會同步到雲端，換裝置也能還原。</p>
                 <p id="save-msg" class="text-[11px] text-sky-300/80 mt-1.5 min-h-[1rem]"></p>
             </div>
 
@@ -1144,9 +1149,9 @@
     <script>
         /**
          * ============================================================================
-         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.7
+         * 黑貓飛行模擬器 (Black Cat Flight Simulator) v1.3.8
          * 由珊瑚翼飛行模擬器升級而來；保留既有飛行物理、操控、區塊串流與起降系統。
-         * 本機自動存檔版本（localStorage；另保留數字存檔下載 / 恢復）
+         * 本機自動存檔 + Firebase Google 雲端存檔版本（另保留數字存檔下載 / 恢復）
          * ============================================================================
          */
 
@@ -1431,7 +1436,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.3.7';
+        const GAME_VERSION = 'v1.3.8';
         const CAT_PATH = 'M 186,132 C 198,142 194,164 176,174 C 166,180 156,182 146,184 L 54,184 C 46,166 50,140 66,124 C 50,118 43,100 44,88 L 14,78 L 44,88 L 12,90 L 44,88 L 16,102 L 44,88 C 45,80 46,72 49,66 L 46,22 L 82,44 L 100,42 L 100,57 L 90,62 Q 80,52 68,58 Q 80,73 90,62 L 100,57 L 110,62 Q 120,52 132,58 Q 120,73 110,62 L 100,57 L 100,82 L 100,90 C 95,100 84,100 82,90 C 84,100 95,100 100,90 C 105,100 116,100 118,90 C 116,100 105,100 100,90 L 100,82 L 100,57 L 100,42 L 118,44 L 154,22 L 151,66 C 154,72 156,80 156,88 L 186,78 L 156,88 L 188,90 L 156,88 L 184,102 L 156,88 C 157,100 150,118 134,124 C 150,140 154,166 146,184';
 
         function updateAircraftLabels() {
@@ -5606,6 +5611,7 @@
         let localSaveReady = false;
         let localSaveTimer = null;
         let localSaveWarned = false;
+        let localSaveSavedAt = 0;
 
         function setAutosaveMsg(t) {
             const e = document.getElementById('autosave-msg');
@@ -5617,7 +5623,9 @@
                 const data = collectSaveData();
                 data.savedAt = Date.now();
                 data.saveReason = reason;
+                localSaveSavedAt = data.savedAt;
                 localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(data));
+                queueCloudSave(reason);
                 const time = new Date(data.savedAt).toLocaleTimeString('zh-TW', { hour12: false });
                 setAutosaveMsg(`💾 本機自動存檔 ${time}｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
                 localSaveWarned = false;
@@ -5645,6 +5653,7 @@
                 }
                 const data = JSON.parse(raw);
                 if (!data || data.v !== 1) throw new Error('本機存檔版本不支援');
+                localSaveSavedAt = Number(data.savedAt) || 0;
                 applySaveData(data);
                 setSaveMsg(`✅ 已載入本機自動存檔：${profile.playerName}｜${profile.points} 飛行點｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
                 setAutosaveMsg(`💾 本機自動存檔已載入｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
@@ -5668,6 +5677,137 @@
                 if (document.visibilityState === 'hidden') saveLocalProfile('hidden');
             });
         }
+
+        // ============================================================================
+        // v1.3.8：Firebase Google 登入 + Firestore 雲端存檔
+        // 模組腳本（檔案尾端）負責 Firebase SDK，透過 window.BlackCatCloud 與事件溝通。
+        // 合併原則：已解鎖飛機取聯集（永遠不遺失）、里程取最大值、
+        // 飛行點/名稱/座機/設定以較新的存檔為準。開發者模式不寫雲端。
+        // ============================================================================
+        let cloudUser = null;
+        let cloudBridgeReady = false;
+        let cloudSyncing = false;
+        let cloudSaveTimer = null;
+        let cloudLastUploadAt = 0;
+        let cloudLastHash = '';
+
+        function setCloudMsg(t) {
+            const e = document.getElementById('cloud-msg');
+            if (e) e.textContent = t;
+        }
+        function refreshCloudUI() {
+            const loginBtn = document.getElementById('btn-cloud-login');
+            const logoutBtn = document.getElementById('btn-cloud-logout');
+            if (loginBtn) loginBtn.classList.toggle('hidden', !!cloudUser);
+            if (logoutBtn) logoutBtn.classList.toggle('hidden', !cloudUser);
+        }
+        function mergeSaveData(local, cloud) {
+            const a = local || {};
+            const b = cloud || {};
+            const newest = (Number(b.savedAt) || 0) > (Number(a.savedAt) || 0) ? b : a;
+            const unlocked = Array.from(new Set([
+                ...(Array.isArray(a.unlocked) ? a.unlocked : []),
+                ...(Array.isArray(b.unlocked) ? b.unlocked : []),
+                'zero_white_fighter'
+            ]));
+            return {
+                ...newest,
+                v: 1,
+                unlocked,
+                unlockCount: Math.max(Number(a.unlockCount) || 0, Number(b.unlockCount) || 0, unlocked.length - 1),
+                totalMeters: Math.max(Number(a.totalMeters) || 0, Number(b.totalMeters) || 0),
+                awardedByDistance: Math.max(Number(a.awardedByDistance) || 0, Number(b.awardedByDistance) || 0),
+                savedAt: Math.max(Number(a.savedAt) || 0, Number(b.savedAt) || 0)
+            };
+        }
+        function cloudHash(data) {
+            const copy = { ...data };
+            delete copy.savedAt;
+            delete copy.saveReason;
+            return JSON.stringify(copy);
+        }
+        async function uploadCloudSave(reason = 'auto', force = false) {
+            if (!cloudUser || !window.BlackCatCloud || devMode || cloudSyncing) return false;
+            const data = collectSaveData();
+            data.savedAt = Date.now();
+            data.saveReason = reason;
+            const hash = cloudHash(data);
+            if (!force && hash === cloudLastHash) return true;
+            try {
+                await window.BlackCatCloud.saveSave(data);
+                cloudLastHash = hash;
+                cloudLastUploadAt = Date.now();
+                const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                setCloudMsg(`☁️ 雲端已同步 ${time}｜${cloudUser.email || cloudUser.displayName || 'Google 帳號'}｜已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架`);
+                return true;
+            } catch (err) {
+                setCloudMsg('⚠️ 雲端同步失敗，本機存檔仍保留；恢復網路後會再同步。');
+                return false;
+            }
+        }
+        function queueCloudSave(reason = 'auto') {
+            if (!cloudUser || devMode || cloudSyncing) return;
+            const force = ['unlock', 'import', 'cloud-merge', 'pagehide', 'hidden'].includes(reason);
+            clearTimeout(cloudSaveTimer);
+            const wait = force ? 300 : Math.max(1500, 20000 - (Date.now() - cloudLastUploadAt));
+            cloudSaveTimer = setTimeout(() => uploadCloudSave(reason, force), wait);
+        }
+        async function handleCloudUser(user) {
+            cloudUser = user;
+            refreshCloudUI();
+            if (!user) {
+                cloudLastHash = '';
+                setCloudMsg('☁️ 雲端存檔：尚未登入。登入 Google 後，飛機與飛行點會同步到雲端，換裝置也能還原。');
+                return;
+            }
+            if (!window.BlackCatCloud || cloudSyncing) return;
+            cloudSyncing = true;
+            setCloudMsg(`☁️ 已登入 ${user.email || user.displayName || 'Google 帳號'}，正在讀取雲端存檔…`);
+            try {
+                const cloudData = await window.BlackCatCloud.loadSave();
+                const localData = collectSaveData();
+                localData.savedAt = localSaveSavedAt;
+                const merged = mergeSaveData(localData, cloudData && cloudData.v === 1 ? cloudData : null);
+                applySaveData(merged);
+                cloudSyncing = false;
+                saveLocalProfile('cloud-merge');
+                await uploadCloudSave('cloud-merge', true);
+                showToast(`☁️ 雲端存檔已同步（已解鎖 ${profile.unlocked.size}/${AIRCRAFT_CATALOG.length} 架）`, 2600);
+            } catch (err) {
+                cloudSyncing = false;
+                setCloudMsg('⚠️ 讀取雲端存檔失敗，本機存檔仍可使用；請確認網路後重新登入。');
+            }
+        }
+        async function cloudLogin() {
+            if (!window.BlackCatCloud) {
+                setCloudMsg('⚠️ 雲端模組尚未載入，請確認網路後稍等幾秒再試。');
+                return;
+            }
+            setCloudMsg('☁️ 正在開啟 Google 登入…');
+            try {
+                await window.BlackCatCloud.signIn();
+            } catch (err) {
+                const code = err && err.code ? err.code : '';
+                if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+                    setCloudMsg('☁️ 已取消 Google 登入，本機存檔仍可使用。');
+                } else if (code === 'auth/unauthorized-domain') {
+                    setCloudMsg('⚠️ 此網域尚未加入 Firebase 授權網域，無法登入。');
+                } else {
+                    setCloudMsg('⚠️ Google 登入失敗，請再試一次；本機存檔仍可使用。');
+                }
+            }
+        }
+        async function cloudLogout() {
+            if (!window.BlackCatCloud) return;
+            try { await window.BlackCatCloud.signOut(); } catch (err) { /* 登出失敗不影響本機存檔 */ }
+        }
+        window.addEventListener('bcf-cloud-ready', () => { cloudBridgeReady = true; });
+        window.addEventListener('bcf-cloud-auth', (e) => { handleCloudUser(e.detail && e.detail.user ? e.detail.user : null); });
+        setTimeout(() => {
+            if (!cloudBridgeReady && !cloudUser) {
+                setCloudMsg('☁️ 雲端模組載入較慢或網路不穩；本機自動存檔仍可使用，稍後可再按 Google 登入。');
+            }
+        }, 9000);
 
         function recordLanding(type) {
             if (type !== 'runway') return;
@@ -6741,6 +6881,64 @@
         } else {
             bootstrap();
         }
+    </script>
+    <script type="module">
+        // Firebase Google 登入 + Firestore 雲端存檔（v1.3.8）
+        // firebaseConfig 為公開專案識別資料；存檔安全靠 Firestore 規則（僅本人 uid 可讀寫）。
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut }
+            from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc }
+            from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBMVn0JJ1P0_G4TqWaMlLzUcTYoQ60g4Cg",
+            authDomain: "black-cat-flight.firebaseapp.com",
+            projectId: "black-cat-flight",
+            storageBucket: "black-cat-flight.firebasestorage.app",
+            messagingSenderId: "851935498835",
+            appId: "1:851935498835:web:5093de5a042ba928dd6ca6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+
+        window.BlackCatCloud = {
+            async signIn() {
+                try {
+                    await signInWithPopup(auth, provider);
+                } catch (err) {
+                    const code = err && err.code ? err.code : '';
+                    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+                        await signInWithRedirect(auth, provider);
+                        return;
+                    }
+                    throw err;
+                }
+            },
+            async signOut() { await signOut(auth); },
+            async loadSave() {
+                const user = auth.currentUser;
+                if (!user) return null;
+                const snap = await getDoc(doc(db, 'saves', user.uid));
+                return snap.exists() ? snap.data() : null;
+            },
+            async saveSave(data) {
+                const user = auth.currentUser;
+                if (!user) throw new Error('尚未登入');
+                await setDoc(doc(db, 'saves', user.uid), data);
+            }
+        };
+
+        getRedirectResult(auth).catch(() => { /* 重新導向登入失敗時由 auth 狀態與 UI 訊息處理 */ });
+        onAuthStateChanged(auth, (user) => {
+            window.dispatchEvent(new CustomEvent('bcf-cloud-auth', {
+                detail: { user: user ? { uid: user.uid, email: user.email, displayName: user.displayName } : null }
+            }));
+        });
+        window.dispatchEvent(new CustomEvent('bcf-cloud-ready'));
     </script>
 </body>
 </html>
