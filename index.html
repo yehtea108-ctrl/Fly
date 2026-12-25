@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.5.1</title>
-    <meta name="game-version" content="v1.5.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.6.0</title>
+    <meta name="game-version" content="v1.6.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1031,7 +1031,7 @@
                 <div>
                     <div class="text-sm font-bold text-cyan-300 mb-2">📊 效能與記憶體</div>
                     <div id="settings-stats" class="font-mono-hud text-[11px] bg-slate-900/70 border border-sky-400/20 rounded-xl p-3 leading-relaxed text-sky-100">--</div>
-                    <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">渦輪推進波、翼尖軌跡等特效皆使用固定數量的物件池循環使用；區塊離開範圍時會釋放幾何體，長時間飛行不會持續累積記憶體。</p>
+                    <p class="text-[11px] text-sky-300/80 mt-1.5 leading-relaxed">渦輪尾焰、火星、翼尖軌跡等特效皆使用固定數量的物件池循環使用；區塊離開範圍時會釋放幾何體，長時間飛行不會持續累積記憶體。</p>
                 </div>
             </div>
 
@@ -1437,7 +1437,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.5.1';
+        const GAME_VERSION = 'v1.6.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -1831,11 +1831,11 @@
         // ---- 畫質 / 幀率設定 (僅存在於目前執行期) ----
         const QUALITY_PRESETS = {
             low:    { label: '低', pixelRatio: 1,   oceanSegs: 40, chunkRadius: 1, clouds: 2, waves: 6,  trails: false, fog: 0.0009, decor: 0.45,
-                      desc: '像素比 1.0｜海面 40 格｜視野 3×3 區塊｜雲 2 朵｜無翼尖軌跡｜推進波 6 環' },
-            medium: { label: '中', pixelRatio: 2, oceanSegs: 64, chunkRadius: 2, clouds: 3, waves: 10, trails: true,  fog: 0.0005, decor: 0.75,
-                      desc: '像素比 2.0｜海面 64 格｜視野 5×5 區塊｜雲 3 朵｜翼尖軌跡｜推進波 10 環' },
-            high:   { label: '高', pixelRatio: 3,   oceanSegs: 88, chunkRadius: 2, clouds: 4, waves: 14, trails: true,  fog: 0.0005, decor: 1,
-                      desc: '像素比 3.0（原生解析度）｜海面 88 格｜視野 5×5 區塊｜雲 4 朵｜翼尖軌跡｜推進波 14 環' }
+                      desc: '像素比 1.0｜海面 40 格｜視野 3×3 區塊｜雲 2 朵｜無翼尖軌跡｜尾焰火星少' },
+            medium: { label: '中', pixelRatio: 2, oceanSegs: 64, chunkRadius: 2, clouds: 3, waves: 10, trails: true,  fog: 0.00042, decor: 0.75,
+                      desc: '像素比 2.0｜海面 64 格｜視野 5×5 區塊｜雲 3 朵｜翼尖軌跡｜尾焰火星中' },
+            high:   { label: '高', pixelRatio: 3,   oceanSegs: 88, chunkRadius: 2, clouds: 4, waves: 14, trails: true,  fog: 0.00042, decor: 1,
+                      desc: '像素比 3.0（原生解析度）｜海面 88 格｜視野 5×5 區塊｜雲 4 朵｜翼尖軌跡｜尾焰火星多' }
         };
         let qualityLevel = 'high';
         let fpsCap = 60; // 0 = 不限
@@ -1854,13 +1854,13 @@
         }
 
         function initSharedAssets() {
-            SharedAssets.sandMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
-            SharedAssets.grassMat = new THREE.MeshLambertMaterial({ color: 0x16a34a });
+            SharedAssets.sandMat = new THREE.MeshLambertMaterial({ color: 0xffe3a3 });
+            SharedAssets.grassMat = new THREE.MeshLambertMaterial({ color: 0x22b04b });
             SharedAssets.rockMat = new THREE.MeshLambertMaterial({ color: 0x57534e });
             SharedAssets.trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
-            SharedAssets.leafMat = new THREE.MeshLambertMaterial({ color: 0x22c55e, side: THREE.DoubleSide });
+            SharedAssets.leafMat = new THREE.MeshLambertMaterial({ color: 0x2fdc5f, side: THREE.DoubleSide });
             SharedAssets.lagoonMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.45 });
-            SharedAssets.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+            SharedAssets.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.96 });
             SharedAssets.coralMats = [
                 new THREE.MeshLambertMaterial({ color: 0xf43f5e }),
                 new THREE.MeshLambertMaterial({ color: 0xfb923c }),
@@ -1950,12 +1950,12 @@
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q().pixelRatio));
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.18;
+            renderer.toneMappingExposure = 1.24;
             // [修正] 原本陰影相機 far=500，但太陽光距離目標約 880，陰影根本不會出現卻仍每幀多跑一次陰影 pass。直接關閉。
             renderer.shadowMap.enabled = false;
 
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x38bdf8);
+            scene.background = new THREE.Color(0x2fb9f0);
             scene.fog = new THREE.FogExp2(0x7dd3fc, Q().fog);
 
             camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4800);
@@ -1964,11 +1964,11 @@
             initSharedAssets();
 
             // [修正] 光照過曝：原本 hemi 0.9 + dir 1.35，海面與沙灘直接飽和成純青色/純白
-            const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0284c7, 0.55);
+            const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0284c7, 0.62);
             window.__hemiLight = hemi;
             scene.add(hemi);
 
-            sunLight = new THREE.DirectionalLight(0xfffbeb, 0.8);
+            sunLight = new THREE.DirectionalLight(0xfff3d6, 0.92);
             sunLight.position.set(450, 680, 320);
             scene.add(sunLight);
             scene.add(sunLight.target);
@@ -1978,8 +1978,8 @@
                 side: THREE.BackSide,
                 depthWrite: false,
                 uniforms: {
-                    topColor: { value: new THREE.Color(0x0284c7) },
-                    horizonColor: { value: new THREE.Color(0xbae6fd) }
+                    topColor: { value: new THREE.Color(0x0b7fd4) },
+                    horizonColor: { value: new THREE.Color(0xd8f3ff) }
                 },
                 vertexShader: `
                     varying vec3 vWorldPos;
@@ -2010,8 +2010,8 @@
 
             oceanGeo = createOceanGeometry(Q().oceanSegs);
             const oceanMat = new THREE.MeshPhongMaterial({
-                color: 0x0891b2,
-                emissive: 0x083344,
+                color: 0x0aa6c2,
+                emissive: 0x0a3d4a,
                 emissiveIntensity: 0.18,
                 specular: 0x9dd8ee,
                 shininess: 70,
@@ -2073,6 +2073,12 @@
             lagoon.position.y = 0.25;
             g.add(lagoon);
 
+            const foamGeo = new THREE.RingGeometry(0.99, 1.1, 48);
+            foamGeo.rotateX(-Math.PI / 2);
+            const foam = new THREE.Mesh(foamGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+            foam.scale.set(A.rx, 1, A.rz);
+            foam.position.y = 0.55;
+            g.add(foam);
             const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.97, 1.0, 6, 40), SharedAssets.sandMat);
             sand.scale.set(A.rx, 1, A.rz);
             sand.position.y = A.topY - 3;
@@ -3474,66 +3480,96 @@
         }
 
         // ============================================================================
-        // 渦輪推進波：機尾持續向後擴散的環形波。固定數量物件池，重複使用，不會累積記憶體。
-        // ============================================================================
-        const WAVE_POOL = 14;
-        const WAVE_LIFE = 0.75;
-        let thrustWaves = [];
-        let waveTimer = 0;
+        // 渦輪尾焰噴射（v1.6.0，取代環形推進波）：三層火焰錐 + 火星粒子，固定物件池
+        let thrustFlame = null;
+        let flameLevel = 0;
+        const EMBER_COUNT = 90;
+        let embers = null;
 
         function initThrustWaves() {
-            if (!scene || thrustWaves.length) return;
-            const geo = new THREE.RingGeometry(0.86, 1.0, 40);
-            for (let i = 0; i < WAVE_POOL; i++) {
+            if (!scene || thrustFlame) return;
+            thrustFlame = new THREE.Group();
+            const layers = [
+                { r: 1.55, len: 15, color: 0xff6a00, opacity: 0.5 },
+                { r: 1.05, len: 11.5, color: 0xffb020, opacity: 0.65 },
+                { r: 0.6, len: 8, color: 0xeaf6ff, opacity: 0.9 }
+            ];
+            for (const L of layers) {
+                const geo = new THREE.ConeGeometry(L.r, L.len, 20, 1, true);
+                geo.translate(0, -L.len / 2, 0);      // 錐底在原點，尖端朝 -Y
+                geo.rotateX(-Math.PI / 2);            // 尖端轉向 +Z（機尾後方）
                 const mat = new THREE.MeshBasicMaterial({
-                    color: 0xffe9a8, transparent: true, opacity: 0, side: THREE.DoubleSide,
+                    color: L.color, transparent: true, opacity: 0, side: THREE.DoubleSide,
                     depthWrite: false, blending: THREE.AdditiveBlending, fog: false
                 });
                 const mesh = new THREE.Mesh(geo, mat);
-                mesh.visible = false;
                 mesh.frustumCulled = false;
-                scene.add(mesh);
-                thrustWaves.push({ mesh, mat, age: 0, active: false });
+                mesh.userData.baseOpacity = L.opacity;
+                thrustFlame.add(mesh);
             }
+            thrustFlame.visible = false;
+            scene.add(thrustFlame);
+            // 火星粒子
+            const pos = new Float32Array(EMBER_COUNT * 3);
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({
+                color: 0xffc266, size: 0.55, transparent: true, opacity: 0,
+                depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+            });
+            embers = { points: new THREE.Points(geo, mat), mat, life: new Float32Array(EMBER_COUNT), vel: new Float32Array(EMBER_COUNT * 3) };
+            embers.points.frustumCulled = false;
+            embers.points.visible = false;
+            scene.add(embers.points);
         }
 
         function resetThrustWaves() {
-            for (let i = 0; i < thrustWaves.length; i++) {
-                thrustWaves[i].active = false;
-                thrustWaves[i].mesh.visible = false;
-            }
-            waveTimer = 0;
+            flameLevel = 0;
+            if (thrustFlame) thrustFlame.visible = false;
+            if (embers) { embers.points.visible = false; embers.life.fill(0); }
         }
 
         function updateThrustWaves(dt) {
-            if (!thrustWaves.length) return;
-            const maxActive = Math.min(WAVE_POOL, Q().waves);
-            if (plane.boost) {
-                waveTimer -= dt;
-                const interval = WAVE_LIFE / maxActive;
-                while (waveTimer <= 0) {
-                    waveTimer += interval;
-                    for (let i = 0; i < maxActive; i++) {
-                        if (!thrustWaves[i].active) { thrustWaves[i].active = true; thrustWaves[i].age = 0; break; }
-                    }
-                }
-            } else {
-                waveTimer = 0;
+            if (!thrustFlame) return;
+            const target = plane.boost ? 1 : 0;
+            flameLevel += (target - flameLevel) * Math.min(1, dt * (target ? 7 : 5));
+            if (flameLevel < 0.02) {
+                thrustFlame.visible = false;
+                if (embers) embers.points.visible = false;
+                return;
             }
             const sizeK = THREE.MathUtils.clamp(plane.wingSpan / 13.6, 0.8, 1.5);
-            for (let i = 0; i < thrustWaves.length; i++) {
-                const w = thrustWaves[i];
-                if (!w.active) continue;
-                w.age += dt;
-                const t = w.age / WAVE_LIFE;
-                if (t >= 1 || i >= maxActive) { w.active = false; w.mesh.visible = false; continue; }
-                // 跟著機身，從機尾向後擴散並淡出
-                _v1.set(0, 0.1, 5.2 + t * 9).applyQuaternion(plane.quaternion).add(plane.position);
-                w.mesh.position.copy(_v1);
-                w.mesh.quaternion.copy(plane.quaternion);
-                w.mesh.scale.setScalar((1.1 + t * 5.5) * sizeK);
-                w.mat.opacity = 0.75 * (1 - t) * (1 - t);
-                w.mesh.visible = true;
+            const flicker = 1 + Math.sin(performance.now() * 0.045) * 0.08 + (Math.random() - 0.5) * 0.07;
+            _v1.set(0, 0.1, 4.6).applyQuaternion(plane.quaternion).add(plane.position);
+            thrustFlame.position.copy(_v1);
+            thrustFlame.quaternion.copy(plane.quaternion);
+            thrustFlame.scale.set(sizeK, sizeK, sizeK * flicker * (0.35 + flameLevel * 0.75));
+            thrustFlame.visible = true;
+            for (const mesh of thrustFlame.children) mesh.material.opacity = mesh.userData.baseOpacity * flameLevel;
+            // 火星：從機尾噴出向後飛散並熄滅
+            if (embers) {
+                const arr = embers.points.geometry.attributes.position.array;
+                _v2.set(0, 0, 1).applyQuaternion(plane.quaternion);
+                for (let i = 0; i < EMBER_COUNT; i++) {
+                    embers.life[i] -= dt;
+                    if (embers.life[i] <= 0) {
+                        if (!plane.boost) { arr[i * 3 + 1] = -999; continue; }
+                        embers.life[i] = 0.35 + Math.random() * 0.55;
+                        arr[i * 3] = _v1.x + (Math.random() - 0.5) * 1.2;
+                        arr[i * 3 + 1] = _v1.y + (Math.random() - 0.5) * 1.2;
+                        arr[i * 3 + 2] = _v1.z + (Math.random() - 0.5) * 1.2;
+                        const sp = 26 + Math.random() * 30;
+                        embers.vel[i * 3] = _v2.x * sp + (Math.random() - 0.5) * 7;
+                        embers.vel[i * 3 + 1] = _v2.y * sp + (Math.random() - 0.5) * 7;
+                        embers.vel[i * 3 + 2] = _v2.z * sp + (Math.random() - 0.5) * 7;
+                    }
+                    arr[i * 3] += embers.vel[i * 3] * dt;
+                    arr[i * 3 + 1] += embers.vel[i * 3 + 1] * dt;
+                    arr[i * 3 + 2] += embers.vel[i * 3 + 2] * dt;
+                }
+                embers.points.geometry.attributes.position.needsUpdate = true;
+                embers.mat.opacity = 0.9 * flameLevel;
+                embers.points.visible = true;
             }
         }
 
@@ -3694,7 +3730,12 @@
 
             plane.position.addScaledVector(_v1, plane.speed * dt);
             plane.position.y -= stallSink * dt;
-            if (plane.position.y > 750) plane.position.y = 750;
+            // 軟性天花板：650m 起向上速度漸減，750m 為上限，撞頂不再生硬卡住
+            if (plane.position.y > 650) {
+                const over = plane.position.y - 650;
+                plane.position.y = 650 + over * Math.exp(-dt * over / 18);
+                if (plane.position.y > 750) plane.position.y = 750;
+            }
             plane.vy = _v1.y * plane.speed - stallSink;
             return isStalling;
         }
@@ -5365,9 +5406,7 @@
             }
 
             wingtipTrails.forEach(t => { t.line.visible = q.trails; });
-            for (let i = 0; i < thrustWaves.length; i++) {
-                if (i >= q.waves) { thrustWaves[i].active = false; thrustWaves[i].mesh.visible = false; }
-            }
+            if (embers) embers.points.geometry.setDrawRange(0, Math.floor(EMBER_COUNT * q.waves / 14));
             for (const chunk of activeChunks.values()) {
                 chunk.clouds.forEach((c, i) => { c.visible = i < q.clouds; });
             }
@@ -5858,7 +5897,7 @@
         const STYLE_INFO = {
             airport:  { label: '機場島',     mapColor: '#fbbf24', proxyG: 0x8a9099, proxyF: 0xe5e7eb },
             tropical: { label: '熱帶椰林島', mapColor: '#22c55e', names: ['椰影', '翡翠', '碧潮', '晨曦', '棕櫚', '藍灣'],
-                        plat: 0x3f9b52, rim: 0xfde68a, lagoon: 0x2dd4bf, feat: 0x15803d, rock: 0x6b7280, proxyG: 0x4aa862, proxyF: 0x1f7a3a,
+                        plat: 0x35b558, rim: 0xffe3a3, lagoon: 0x2dd4bf, feat: 0x1d9e4b, rock: 0x6b7280, proxyG: 0x4aa862, proxyF: 0x1f7a3a,
                         strip: ['#3b424c', '#f1f5f9'] },
             volcano:  { label: '火山島',     mapColor: '#ef4444', names: ['赤焰', '熔岩', '炎岳', '黑曜', '烈燼', '赤霄'],
                         plat: 0x3a3535, rim: 0x1f1b1b, lagoon: 0x0e7490, feat: 0x4a3b36, rock: 0x2b2524, proxyG: 0x4a4140, proxyF: 0x6b3a2a,
@@ -6304,6 +6343,13 @@
             plat.scale.set(rx, 1, rz);
             plat.position.y = Y - 0.05;
             g.add(lagoon, rim, plat);
+            // 白色浪花邊（模擬圖風格）
+            const foamGeo = new THREE.RingGeometry(0.99, 1.09, 64);
+            foamGeo.rotateX(-Math.PI / 2);
+            const foam = new THREE.Mesh(foamGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+            foam.scale.set(rx, 1, rz);
+            foam.position.y = 0.55;
+            g.add(foam);
             if (atoll) {
                 const rg = new THREE.RingGeometry(0.97, 1.08, 64);
                 rg.rotateX(-Math.PI / 2);
