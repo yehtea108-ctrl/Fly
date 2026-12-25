@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.1</title>
-    <meta name="game-version" content="v1.9.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.2</title>
+    <meta name="game-version" content="v1.9.2">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -924,6 +924,19 @@
             .flight-instruments > div:first-child,
             .flight-instruments > div:last-child { min-width: 70px; white-space: nowrap; }
         }
+
+        /* v1.9.2：lg-button 內層原生按鈕的舊陰影/縮放也清掉，
+           只剩元件玻璃面一層（前面好了、後面多一層就是這個） */
+        lg-button .lg-button__el {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            transform: none !important;
+            transition: none !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        lg-button .lg-button__el:active { transform: none !important; }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1934,7 +1947,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.1';
+        const GAME_VERSION = 'v1.9.2';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
