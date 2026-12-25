@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.3</title>
-    <meta name="game-version" content="v2.0.3">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.4</title>
+    <meta name="game-version" content="v2.0.4">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1174,6 +1174,17 @@
             #route-panel { transform: scale(0.9); transform-origin: top left; }
             #combo-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 10.5rem); }
         }
+
+        /* v2.0.4：客機模式儀表右移不被航線面板遮住，提示再上移 */
+        body.route-mode .flight-instruments { transform: translateX(17vw); }
+        #combo-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 13rem); }
+        @media (orientation: landscape) and (max-height: 540px) {
+            body.route-mode .flight-instruments { transform: translateX(15vw); }
+            #combo-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 12rem); }
+        }
+        @media (max-width: 640px) {
+            body.route-mode .flight-instruments { transform: translateY(112px); }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2186,7 +2197,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.0.3';
+        const GAME_VERSION = 'v2.0.4';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4494,7 +4505,7 @@
             const smokeGeo = new THREE.BufferGeometry();
             smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
             const smokeMat = new THREE.PointsMaterial({
-                color: 0x1f2937, size: 2.6, transparent: true, opacity: 0.55,
+                color: 0x1f2937, size: 1.15, transparent: true, opacity: 0.48,
                 depthWrite: false, fog: false
             });
             engineSmoke = { points: new THREE.Points(smokeGeo, smokeMat), mat: smokeMat,
@@ -4509,15 +4520,16 @@
             if (plane.damagedEngines <= 0) { engineSmoke.points.visible = false; return; }
             const arr = engineSmoke.points.geometry.attributes.position.array;
             _v2.set(0, 0, 1).applyQuaternion(plane.quaternion);
-            const sideX = plane.damagedSide * Math.min(4.6, plane.wingSpan * 0.18);
-            _v1.set(sideX, -0.6, 1.8).applyQuaternion(plane.quaternion).add(plane.position);
+            const engineX = Math.min(4.6, plane.wingSpan * 0.17);
             for (let i = 0; i < SMOKE_COUNT; i++) {
                 engineSmoke.life[i] -= dt;
                 if (engineSmoke.life[i] <= 0) {
                     engineSmoke.life[i] = 0.7 + Math.random() * 1.1;
-                    arr[i * 3] = _v1.x + (Math.random() - 0.5) * 1.4;
-                    arr[i * 3 + 1] = _v1.y + (Math.random() - 0.5) * 1.4;
-                    arr[i * 3 + 2] = _v1.z + (Math.random() - 0.5) * 1.4;
+                    const side = plane.damagedEngines >= 2 ? (i % 2 === 0 ? -1 : 1) : plane.damagedSide;
+                    _v1.set(side * engineX, -0.95, 1.6).applyQuaternion(plane.quaternion).add(plane.position);
+                    arr[i * 3] = _v1.x + (Math.random() - 0.5) * 0.8;
+                    arr[i * 3 + 1] = _v1.y + (Math.random() - 0.5) * 0.8;
+                    arr[i * 3 + 2] = _v1.z + (Math.random() - 0.5) * 0.8;
                     const sp = 14 + Math.random() * 16;
                     engineSmoke.vel[i * 3] = _v2.x * sp + (Math.random() - 0.5) * 4;
                     engineSmoke.vel[i * 3 + 1] = _v2.y * sp + 2.5 + Math.random() * 3;
