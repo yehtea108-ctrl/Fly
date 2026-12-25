@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.2</title>
-    <meta name="game-version" content="v1.8.2">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.3</title>
+    <meta name="game-version" content="v1.8.3">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -591,13 +591,69 @@
         #route-action:disabled { opacity: .55; box-shadow: none; }
         body.route-mode #waypoint-indicator { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 8.6rem); }
         body.route-mode #waypoint-label, body.route-mode #waypoint-dist { display: none; }
+        /* 手機小螢幕：航線面板、頂欄、小地圖、儀表與觸控鈕一起縮小，避免畫面太擠 */
         @media (orientation: landscape) and (max-height: 540px) {
-            #route-panel { top: calc(env(safe-area-inset-top, 0px) + 3.55rem); transform: scale(.82); transform-origin: top left; }
-            body.route-mode #waypoint-indicator { bottom: calc(env(safe-area-inset-bottom, 0px) + 5.4rem); }
+            #top-bar { padding: 6px 8px; gap: 4px; }
+            #hud-coords, #hud-dist-progress { display: none; }
+            #hud-mode-label { font-size: 11px; }
+            #top-bar button { padding: 4px 7px; font-size: 11px; border-radius: 10px; }
+            #route-panel, #route-panel.compact {
+                left: calc(env(safe-area-inset-left, 0px) + 8px);
+                top: calc(env(safe-area-inset-top, 0px) + 3.05rem);
+                width: min(296px, 42vw); padding: 9px 10px; border-radius: 18px; transform: none;
+            }
+            #route-flight { font-size: 15px; }
+            #route-subtitle { font-size: 10px; }
+            #route-phase { padding: 3px 7px; font-size: 10px; }
+            .route-progress { margin: 6px 0 5px; font-size: 10px; }
+            .route-scene { height: 66px; margin: 5px 0 6px; border-radius: 13px; }
+            .route-terminal { left: 7px; top: 13px; transform: scale(.72); transform-origin: top left; }
+            .route-jetbridge { left: 76px; top: 31px; width: 66px; height: 11px; }
+            .route-scene-plane { right: 3px; top: 12px; width: 112px; height: 44px; }
+            .route-passenger { left: 82px; top: 35px; }
+            .route-scene-caption { left: 7px; bottom: 4px; font-size: 9px; }
+            .route-grid { gap: 4px; margin: 5px 0; }
+            .route-grid > div { padding: 4px 5px; border-radius: 9px; }
+            .route-grid b { font-size: 11px; }
+            #route-atc { padding: 6px 8px; border-radius: 11px; }
+            #route-atc-text { font-size: 11px; line-height: 1.35; }
+            #route-action { margin-top: 6px; padding: 8px 10px; border-radius: 11px; font-size: 13px; }
+            #minimap-wrap { top: 3.05rem; right: 8px; }
+            #minimap-canvas { width: 76px; height: 76px; }
+            .flight-instruments { width: 208px; height: 118px; }
+            #hud-speed, #hud-alt { font-size: 15px; }
+            #touch-boost, #touch-fire { width: 54px; height: 54px; }
+            #touch-yaw-left, #touch-yaw-right { width: 42px; height: 38px; }
+            #throttle-slider-track { width: 38px; height: 128px; }
+            body.route-mode #waypoint-indicator { bottom: calc(env(safe-area-inset-bottom, 0px) + 4.7rem); }
         }
-        @media (max-width: 520px) {
-            #route-panel { top: calc(env(safe-area-inset-top, 0px) + 6.4rem); }
-            .route-grid { grid-template-columns: repeat(2,1fr); }
+        @media (max-width: 640px) {
+            #top-bar { padding: 6px; gap: 4px; }
+            #hud-coords, #hud-dist-progress { display: none; }
+            #hud-mode-label { font-size: 11px; }
+            #top-bar button { padding: 4px 7px; font-size: 11px; border-radius: 10px; }
+            #route-panel, #route-panel.compact {
+                left: calc(env(safe-area-inset-left, 0px) + 8px);
+                top: calc(env(safe-area-inset-top, 0px) + 5.15rem);
+                width: min(336px, calc(100vw - 16px)); padding: 10px; border-radius: 18px;
+            }
+            #route-flight { font-size: 15px; }
+            .route-progress { margin: 7px 0 6px; }
+            .route-scene { height: 78px; margin: 6px 0 7px; }
+            .route-terminal { transform: scale(.82); transform-origin: top left; }
+            .route-jetbridge { left: 88px; top: 36px; width: 76px; }
+            .route-scene-plane { right: 4px; top: 15px; width: 126px; height: 49px; }
+            .route-passenger { left: 94px; top: 41px; }
+            .route-grid { grid-template-columns: repeat(4,1fr); gap: 4px; margin: 6px 0; }
+            .route-grid > div { padding: 5px; }
+            .route-grid b { font-size: 11px; }
+            #route-atc { padding: 7px 8px; }
+            #route-atc-text { font-size: 11px; line-height: 1.4; }
+            #route-action { margin-top: 7px; padding: 9px 10px; font-size: 13px; }
+            .flight-instruments { width: 216px; height: 126px; }
+            #hud-speed, #hud-alt { font-size: 15px; }
+            #touch-boost, #touch-fire { width: 56px; height: 56px; }
+            #throttle-slider-track { width: 40px; height: 136px; }
         }
     </style>
 </head>
@@ -785,7 +841,7 @@
         <!-- 自駕降落停留：恢復資訊彈出面板 -->
         <div id="ap-popup" class="hidden absolute left-1/2 -translate-x-1/2 bottom-44 glass-hud px-5 py-3 rounded-2xl text-center text-sm sm:text-base text-white leading-relaxed pointer-events-none z-20"></div>
 
-        <div class="relative w-64 h-44 sm:w-80 sm:h-52 flex items-center justify-between px-2">
+        <div class="flight-instruments relative w-64 h-44 sm:w-80 sm:h-52 flex items-center justify-between px-2">
             <!-- 左側空速 -->
             <div class="glass-hud px-2.5 py-2 rounded-xl text-left border-l-2 border-l-cyan-400">
                 <div class="text-[10px] text-cyan-300 font-bold tracking-wider">空速 SPD</div>
@@ -828,7 +884,7 @@
         <div id="ground-hint" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 glass-hud px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap shadow-lg"></div>
 
         <!-- 小地圖雷達 -->
-        <div class="fixed top-16 right-3 hidden sm:block">
+        <div id="minimap-wrap" class="fixed top-16 right-3 hidden sm:block">
             <div class="glass-hud p-1.5 rounded-full shadow-lg pointer-events-auto cursor-pointer" onclick="openMap()" title="點開地圖" style="touch-action:none">
                 <canvas id="minimap-canvas" width="114" height="114" class="rounded-full block"></canvas>
             </div>
@@ -1612,7 +1668,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.2';
+        const GAME_VERSION = 'v1.8.3';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
