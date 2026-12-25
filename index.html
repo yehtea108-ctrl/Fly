@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.5</title>
-    <meta name="game-version" content="v2.0.5">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.6</title>
+    <meta name="game-version" content="v2.0.6">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1197,6 +1197,25 @@
             body.route-mode .flight-instruments { transform: translateY(112px); }
             #route-panel { transform: scale(0.88); transform-origin: top left; }
         }
+
+        /* v2.0.6：航線面板收合按鈕，縮到上方一條 */
+        #route-collapse {
+            flex: 0 0 auto;
+            width: 30px; height: 30px;
+            border-radius: 999px;
+            color: #fff; font-size: 13px; font-weight: 900;
+            background: rgba(255,255,255,0.14);
+        }
+        #route-panel.route-collapsed {
+            max-height: 58px;
+            overflow: hidden;
+        }
+        #route-panel.route-collapsed .route-progress,
+        #route-panel.route-collapsed .route-grid,
+        #route-panel.route-collapsed #route-atc,
+        #route-panel.route-collapsed #route-action {
+            display: none !important;
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1318,6 +1337,7 @@
                 <div id="route-subtitle">台灣桃園 → 日本東京羽田</div>
             </div>
             <div id="route-phase">登機中</div>
+            <button type="button" id="route-collapse" onclick="toggleRoutePanel()" aria-label="收合航線資訊">▲</button>
         </div>
         <div class="route-progress">
             <span id="route-from-code">TPE</span>
@@ -2209,7 +2229,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.0.5';
+        const GAME_VERSION = 'v2.0.6';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -5237,6 +5257,13 @@
             return { pitch: autopilot.outPitch, roll: autopilot.outRoll, yaw: autopilot.outYaw };
         }
 
+        function toggleRoutePanel() {
+            const panel = document.getElementById('route-panel');
+            const btn = document.getElementById('route-collapse');
+            if (!panel) return;
+            panel.classList.toggle('route-collapsed');
+            if (btn) btn.textContent = panel.classList.contains('route-collapsed') ? '▼' : '▲';
+        }
         function engineThrustFactor() {
             return Math.max(0, (plane.engineCount - plane.damagedEngines) / Math.max(1, plane.engineCount));
         }
