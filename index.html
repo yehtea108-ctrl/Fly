@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.7</title>
-    <meta name="game-version" content="v2.0.7">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.1.0</title>
+    <meta name="game-version" content="v2.1.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1598,6 +1598,17 @@
                 </button>
             </div>
 
+            <!-- 自由飛行地圖 -->
+            <div class="mb-5 bg-slate-900/70 border border-sky-400/20 rounded-2xl p-3.5">
+                <div class="text-xs font-bold text-cyan-300 mb-2">🌏 自由飛行地圖
+                    <span class="text-[10px] font-normal text-sky-300/80">全球地圖含台灣、中國、日本各機場；其他模式不受影響</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-world="infinite" onclick="setWorldMode('infinite')"><div class="text-lg leading-none">♾️</div><div>無限地圖</div></button>
+                    <button type="button" data-world="global" onclick="setWorldMode('global')"><div class="text-lg leading-none">🌏</div><div>全球地圖<span class="block text-[9px] font-normal opacity-80">台・中・日機場</span></div></button>
+                </div>
+            </div>
+
             <!-- 起飛位置 -->
             <div class="mb-5 bg-slate-900/70 border border-sky-400/20 rounded-2xl p-3.5">
                 <div class="text-xs font-bold text-cyan-300 mb-2">🛫 起飛位置
@@ -2178,6 +2189,22 @@
             return 1.55; // 起落架輪子底部到機身中心
         }
 
+        // 自由飛行地圖：'infinite' 無限地圖 | 'global' 全球地圖（台/中/日機場）
+        let worldMode = 'infinite';
+        function isGlobalWorld() { return gameMode === 'free' && worldMode === 'global'; }
+        function setWorldMode(m) {
+            worldMode = m === 'global' ? 'global' : 'infinite';
+            updateWorldButtons();
+        }
+        function updateWorldButtons() {
+            document.querySelectorAll('[data-world]').forEach(b => {
+                const on = b.dataset.world === worldMode;
+                b.className = 'spawn-btn py-2 px-1 rounded-xl border text-xs font-bold leading-tight transition ' + (on
+                    ? 'bg-amber-500/30 border-amber-400 text-amber-100'
+                    : 'bg-slate-800/70 border-sky-400/25 text-sky-200 hover:bg-slate-700/70');
+            });
+        }
+
         // 起飛位置：'air' 空中巡航 | 'runway' 機場跑道 | 'water' 水面 (僅水上機)
         let spawnMode = 'air';
         function setSpawnMode(m) {
@@ -2229,7 +2256,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.0.7';
+        const GAME_VERSION = 'v2.1.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4275,8 +4302,8 @@
 
         // 地面高度：機場島或大型島嶼的平台 (含跑道)；回傳 null 代表是海面。同時記錄是哪座島 (_surfOwner)
         function airportSurfaceAt(x, z) {
-            if (gameMode === 'airliner') {
-                for (const isl of ROUTE_AIRPORTS) {
+            if (gameMode === 'airliner' || isGlobalWorld()) {
+                for (const isl of (gameMode === 'airliner' ? ROUTE_AIRPORTS : GLOBAL_AIRPORTS)) {
                     const dx = x - isl.x, dz = z - isl.z;
                     if (dx * dx + dz * dz > isl.reach2) continue;
                     const cosR = Math.cos(isl.runwayRot), sinR = Math.sin(isl.runwayRot);
@@ -7059,7 +7086,10 @@
                         strip: ['#3b424c', '#f8fafc'] },
             japan:    { label: '日本', mapColor: '#38bdf8', names: ['日本'],
                         plat: 0x3d9970, rim: 0xe7e5e4, lagoon: 0x38bdf8, feat: 0x365314, rock: 0x64748b, proxyG: 0x4ade80, proxyF: 0x365314,
-                        strip: ['#334155', '#f8fafc'] }
+                        strip: ['#334155', '#f8fafc'] },
+            china:    { label: '中國', mapColor: '#f97316', names: ['中國'],
+                        plat: 0x4d9e57, rim: 0xfde68a, lagoon: 0x2dd4bf, feat: 0x3f6212, rock: 0x78716c, proxyG: 0x65a30d, proxyF: 0x3f6212,
+                        strip: ['#3b424c', '#f8fafc'] }
         };
         const ISLAND_STYLE_KEYS = ['tropical', 'volcano', 'snow', 'desert', 'city', 'atoll'];
         // v1.5.0 區域場景：每個區域一種風格，區域內所有大島同風格；
@@ -7078,7 +7108,8 @@
             city:     { skyTop: 0x312e81, horizon: 0xc4b5fd, fog: 0x8b9dc3, ocean: 0x1e3a8a, oceanEm: 0x1e1b4b, sun: 0xe0e7ff, hemiSky: 0xc7d2fe, hemiGround: 0x334155, cloud: 0xe2e8f0, fogMul: 1.15 },
             atoll:    { skyTop: 0x06b6d4, horizon: 0xcffafe, fog: 0xa5f3fc, ocean: 0x06b6d4, oceanEm: 0x083344, sun: 0xffffff, hemiSky: 0xecfeff, hemiGround: 0x22d3ee, cloud: 0xffffff, fogMul: 0.85 },
             taiwan:   { skyTop: 0x0284c7, horizon: 0xbae6fd, fog: 0x7dd3fc, ocean: 0x0891b2, oceanEm: 0x083344, sun: 0xfffbeb, hemiSky: 0xe0f2fe, hemiGround: 0x16a34a, cloud: 0xffffff, fogMul: 0.95 },
-            japan:    { skyTop: 0x2563eb, horizon: 0xdbeafe, fog: 0xbfdbfe, ocean: 0x0369a1, oceanEm: 0x082f49, sun: 0xffffff, hemiSky: 0xeff6ff, hemiGround: 0x3f6212, cloud: 0xffffff, fogMul: 1.05 }
+            japan:    { skyTop: 0x2563eb, horizon: 0xdbeafe, fog: 0xbfdbfe, ocean: 0x0369a1, oceanEm: 0x082f49, sun: 0xffffff, hemiSky: 0xeff6ff, hemiGround: 0x3f6212, cloud: 0xffffff, fogMul: 1.05 },
+            china:    { skyTop: 0x0284c7, horizon: 0xfde68a, fog: 0xa7c4bc, ocean: 0x0e7490, oceanEm: 0x083344, sun: 0xfff7ed, hemiSky: 0xe0f2fe, hemiGround: 0x65a30d, cloud: 0xffffff, fogMul: 1.0 }
         };
         const _envTarget = {};
         const _envCurrent = {};
@@ -7216,6 +7247,19 @@
                 routeCityBoxes(F.boxes, -260, 3000, 3, 3, 23); // 台中
                 routeCityBoxes(F.boxes, 220, 5250, 3, 2, 37);  // 台南
                 routeCityBoxes(F.boxes, -80, 6250, 3, 3, 41);  // 高雄
+            } else if (country === 'china') {
+                // 相對於上海 PVG：華北/華中/華南山地與沿海城市群（避開各機場跑道走廊）
+                cone(-6500, -9000, 800, 95, 330); cone(-9000, -3500, 760, 90, 310);
+                cone(-7500, 2500, 720, 85, 300); cone(-4500, 8000, 680, 80, 280);
+                cone(-10500, -11000, 780, 90, 340); cone(-2500, -13500, 620, 75, 260);
+                routeCityBoxes(F.boxes, 850, -650, 3, 3, 83);    // 上海市區（PVG 東北側，避跑道）
+                routeCityBoxes(F.boxes, -3200, -12800, 3, 3, 89); // 北京（PEK 西南側）
+                routeCityBoxes(F.boxes, -1250, 11300, 3, 2, 97);  // 廣州（CAN 東側）
+                routeCityBoxes(F.boxes, 4750, 7300, 2, 2, 101);   // 廈門（XMN 東側）
+            } else if (country === 'airport') {
+                // 全球地圖追加機場：小山丘 + 機場旁城市群，避開跑道走廊
+                cone(-1500, -900, 420, 60, 180); cone(1600, 1000, 460, 65, 200);
+                routeCityBoxes(F.boxes, 900, -700, 2, 2, 103);
             } else {
                 cone(-2300, -700, 720, 110, 430, 'fuji');       // 富士山
                 cone(1800, -2200, 660, 80, 310); cone(3000, -4200, 760, 90, 370);
@@ -7270,6 +7314,65 @@
             }
         ];
         ROUTE_AIRPORTS.forEach(isl => { isl.reach2 = isl.reach * isl.reach; });
+
+        // 全球地圖機場：台灣 TPE、日本 HND 沿用航線世界，追加中國與日本各機場（壓縮座標）
+        const GLOBAL_EXTRA_AIRPORTS = [
+            { key: 'global-pvg', route: true, global: true, country: 'china', style: 'china',
+              name: '中國上海浦東機場', city: '中國上海', code: 'PVG', gate: 'A1',
+              x: -9000, z: -7500, rot: 0.18, cosR: Math.cos(0.18), sinR: Math.sin(0.18), runwayRot: 0.18,
+              rx: 7000, rz: 11000, reach: 15000, stripHalfL: 320,
+              labelPos: [1100, -900], labelText: '中國 CHINA\n上海浦東 PVG',
+              polygons: [[
+                [7000,-18500],[3000,-22500],[-7000,-20500],[-13000,-10500],[-11000,5500],
+                [-5000,13500],[0,16500],[4000,12500],[4500,8000],[4000,3500],
+                [5500,1000],[4500,-3500],[5500,-8000],[7500,-14000]
+              ]],
+              features: makeRouteFeatures('china'), mesh: null, proxy: null, queued: false },
+            { key: 'global-pek', route: true, global: true, country: 'china', style: 'china',
+              name: '中國北京首都機場', city: '中國北京', code: 'PEK', gate: 'B2',
+              x: -13000, z: -21000, rot: -0.12, cosR: Math.cos(-0.12), sinR: Math.sin(-0.12), runwayRot: -0.12,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '中國 CHINA\n北京首都 PEK',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-can', route: true, global: true, country: 'china', style: 'china',
+              name: '中國廣州白雲機場', city: '中國廣州', code: 'CAN', gate: 'C3',
+              x: -11000, z: 4500, rot: 0.1, cosR: Math.cos(0.1), sinR: Math.sin(0.1), runwayRot: 0.1,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '中國 CHINA\n廣州白雲 CAN',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-xmn', route: true, global: true, country: 'china', style: 'china',
+              name: '中國廈門高崎機場', city: '中國廈門', code: 'XMN', gate: 'D4',
+              x: -5000, z: 300, rot: -0.2, cosR: Math.cos(-0.2), sinR: Math.sin(-0.2), runwayRot: -0.2,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 300,
+              labelPos: [700, -800], labelText: '中國 CHINA\n廈門高崎 XMN',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-kix', route: true, global: true, country: 'japan', style: 'japan',
+              name: '日本大阪關西機場', city: '日本大阪', code: 'KIX', gate: 'E5',
+              x: 24750, z: -28350, rot: 0.42, cosR: Math.cos(0.42), sinR: Math.sin(0.42), runwayRot: 0.42,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '日本 JAPAN\n大阪關西 KIX',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-fuk', route: true, global: true, country: 'japan', style: 'japan',
+              name: '日本福岡機場', city: '日本福岡', code: 'FUK', gate: 'F6',
+              x: 23000, z: -26500, rot: -0.3, cosR: Math.cos(-0.3), sinR: Math.sin(-0.3), runwayRot: -0.3,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 300,
+              labelPos: [700, -800], labelText: '日本 JAPAN\n福岡 FUK',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-cts', route: true, global: true, country: 'japan', style: 'japan',
+              name: '日本札幌新千歲機場', city: '日本札幌', code: 'CTS', gate: 'G7',
+              x: 38000, z: -38800, rot: 0.25, cosR: Math.cos(0.25), sinR: Math.sin(0.25), runwayRot: 0.25,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '日本 JAPAN\n札幌新千歲 CTS',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false }
+        ];
+        const GLOBAL_AIRPORTS = [...ROUTE_AIRPORTS, ...GLOBAL_EXTRA_AIRPORTS];
+        GLOBAL_EXTRA_AIRPORTS.forEach(isl => { isl.reach2 = isl.reach * isl.reach; });
         function pointInPolygon(x, z, poly) {
             let inside = false;
             for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -7557,8 +7660,8 @@
             const concrete = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
             const terminalMat = new THREE.MeshLambertMaterial({ color: isl.country === 'taiwan' ? 0xe0f2fe : 0xf1f5f9 });
             const glassMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
-            const accentMat = new THREE.MeshLambertMaterial({ color: isl.country === 'taiwan' ? 0x16a34a : 0xdc2626 });
-            if (isl.country === 'japan') {
+            const accentMat = new THREE.MeshLambertMaterial({ color: isl.country === 'taiwan' ? 0x16a34a : (isl.country === 'china' ? 0xea580c : 0xdc2626) });
+            if (isl.country !== 'taiwan') {
                 const slab = new THREE.Mesh(new THREE.BoxGeometry(STRIP_HALF_W * 2 + 8, 0.45, isl.stripHalfL * 2 + 8), A.slabMat);
                 slab.position.y = BIG_STRIP_Y - 0.2;
                 const pg = new THREE.PlaneGeometry(STRIP_HALF_W * 2, isl.stripHalfL * 2);
@@ -7588,7 +7691,7 @@
             const cab = new THREE.Mesh(new THREE.BoxGeometry(30, 13, 30), glassMat);
             cab.position.set(side * 310, BIG_LAND_Y + 63, 205);
             local.add(tower, cab);
-            const parked = buildParkedPlane(isl.country === 'taiwan' ? 0x16a34a : 0xdc2626);
+            const parked = buildParkedPlane(isl.country === 'taiwan' ? 0x16a34a : (isl.country === 'china' ? 0xea580c : 0xdc2626));
             parked.position.set(side * 128, BIG_LAND_Y, 92);
             parked.rotation.y = side * 0.25;
             local.add(parked);
@@ -7743,7 +7846,7 @@
 
         function getIslandByKey(key) {
             if (key === 'airport') return AIRPORT_ISLAND;
-            const route = ROUTE_AIRPORTS.find(isl => isl.key === key);
+            const route = GLOBAL_AIRPORTS.find(isl => isl.key === key);
             if (route) return route;
             const p = String(key).split(',');
             if (p.length !== 2) return null;
@@ -8228,7 +8331,7 @@
                 const p = isl.proxy;
                 const dx = isl.x - px, dz = isl.z - pz;
                 const D = Math.hypot(dx, dz);
-                if (D < (isl.route ? 6500 : 2200) || D > 52000 || (isl.route && gameMode !== 'airliner')) { p.group.visible = false; continue; }
+                if (D < (isl.route ? 6500 : 2200) || D > 52000 || (isl.route && gameMode !== 'airliner' && !isGlobalWorld())) { p.group.visible = false; continue; }
                 const s = Math.min(1, 4300 / D);
                 p.group.visible = true;
                 p.group.position.set(px + dx * s, py - py * s, pz + dz * s);
@@ -8276,15 +8379,15 @@
                     }
                     if (D < isl.reach + 1500) { generateIslandFeatures(isl); bigNear.push(isl); }
                 };
-                if (gameMode === 'airliner') {
-                    // 客機模式使用專用台灣⇄日本世界：隱藏隨機島嶼，只載入兩國地形與航線
+                if (gameMode === 'airliner' || isGlobalWorld()) {
+                    // 客機/全球地圖：隱藏隨機島嶼，只載入真實輪廓陸地與機場
                     bigBuildQueue.length = 0;
                     for (const isl of bigIslandCache.values()) {
                         isl.queued = false;
                         if (isl.mesh) removeBigIslandMesh(isl);
                         if (isl.proxy) disposeProxy(isl);
                     }
-                    for (const isl of ROUTE_AIRPORTS) {
+                    for (const isl of (gameMode === 'airliner' ? ROUTE_AIRPORTS : GLOBAL_AIRPORTS)) {
                         const D = Math.hypot(isl.x - px, isl.z - pz);
                         if (render) {
                             if (!isl.mesh) buildRouteIslandMesh(isl);
@@ -8294,9 +8397,10 @@
                         }
                         if (D < isl.reach + 2000) bigNear.push(isl);
                     }
-                    ensureRouteGuide();
+                    if (gameMode === 'airliner') ensureRouteGuide();
+                    else if (routeGuide) routeGuide.visible = false;
                 } else {
-                    for (const isl of ROUTE_AIRPORTS) {
+                    for (const isl of GLOBAL_AIRPORTS) {
                         if (isl.mesh) isl.mesh.visible = false;
                         if (isl.proxy) disposeProxy(isl);
                     }
@@ -8334,8 +8438,9 @@
 
         // ---- 導航 / 地圖 ----
         function islandsInRange(x, z, range) {
-            if (gameMode === 'airliner') {
-                return ROUTE_AIRPORTS.filter(isl => Math.hypot(isl.x - x, isl.z - z) <= range + isl.reach);
+            if (gameMode === 'airliner' || isGlobalWorld()) {
+                const list = gameMode === 'airliner' ? ROUTE_AIRPORTS : GLOBAL_AIRPORTS;
+                return list.filter(isl => Math.hypot(isl.x - x, isl.z - z) <= range + isl.reach);
             }
             const out = [AIRPORT_ISLAND];
             const c0 = Math.floor((x - range) / BIG_CELL) - 1, c1 = Math.ceil((x + range) / BIG_CELL) + 1;
@@ -8725,6 +8830,7 @@
             setTimeout(checkForUpdate, 2500); // 開啟後自動檢查新版（桌面版快取舊版時自動更新）
             updateAircraftLabels();
             updateSpawnButtons();
+            updateWorldButtons();
             initBranding();
             initMap();
             updatePointsUI();
