@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.8</title>
-    <meta name="game-version" content="v1.9.8">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.9</title>
+    <meta name="game-version" content="v1.9.9">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1120,6 +1120,30 @@
                 inset 0 -10px 18px rgba(2,90,150,0.35),
                 0 8px 18px rgba(2,10,30,0.45);
         }
+
+        /* v1.9.9：油門把手膠囊 QQ 玻璃（lg-button 模組按壓彈性） */
+        #throttle-handle {
+            position: absolute;
+            width: 48px; height: 30px;
+            left: 50%; right: auto;
+            transform: translateX(-50%);
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            --lg-tint: rgb(255 255 255 / 0.30);
+            z-index: 3;
+            touch-action: none;
+        }
+        #throttle-handle .lg-button__el {
+            width: 100%; height: 100%;
+            border-radius: 999px;
+            padding: 0;
+        }
+        #joystick-touch-area, #throttle-slider-track,
+        #touch-boost, #touch-fire, #touch-yaw-left, #touch-yaw-right {
+            touch-action: none;
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1401,7 +1425,7 @@
                 <div id="throttle-slider-track">
                     <div class="absolute left-0 right-0 bottom-[65%] h-px bg-white/40 z-10 pointer-events-none"></div>
                     <div id="throttle-fill"></div>
-                    <div id="throttle-handle"></div>
+                    <lg-button id="throttle-handle" aria-label="油門推桿" refraction="14" bezel="0.45" chroma="0.08" specular="0.9"></lg-button>
                 </div>
                 </lg-panel>
                 <span class="text-[10px] font-bold text-sky-200 bg-slate-950/55 px-1.5 rounded">推桿</span>
@@ -2132,7 +2156,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.8';
+        const GAME_VERSION = 'v1.9.9';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -6049,7 +6073,7 @@
         function updateThrottleUI() {
             const pct = Math.round(plane.throttle * 100);
             document.getElementById('throttle-fill').style.height = `${pct}%`;
-            document.getElementById('throttle-handle').style.bottom = `calc(${pct}% - 22px)`;
+            document.getElementById('throttle-handle').style.bottom = `calc(${pct}% - 15px)`;
             document.getElementById('hud-throttle-pct').textContent = `${pct}%`;
         }
 
@@ -6171,47 +6195,24 @@
                 input.joyY = 0;
             }
 
-            joyArea.addEventListener('touchstart', e => {
+            // 多點觸控：每個控制項各自追蹤 pointerId，可同時操作
+            joyArea.addEventListener('pointerdown', e => {
                 e.preventDefault();
                 if (activeTouchId !== null) return;
-                const t = e.changedTouches[0];
-                activeTouchId = t.identifier;
-                startJoy(t.clientX, t.clientY);
-            }, { passive: false });
-
-            joyArea.addEventListener('touchmove', e => {
-                e.preventDefault();
-                if (activeTouchId === null) return;
-                for (let i = 0; i < e.changedTouches.length; i++) {
-                    if (e.changedTouches[i].identifier === activeTouchId) {
-                        moveJoy(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
-                        break;
-                    }
-                }
-            }, { passive: false });
-
-            const onJoyRelease = e => {
-                for (let i = 0; i < e.changedTouches.length; i++) {
-                    if (e.changedTouches[i].identifier === activeTouchId) {
-                        endJoy();
-                        break;
-                    }
-                }
-            };
-            joyArea.addEventListener('touchend', onJoyRelease);
-            joyArea.addEventListener('touchcancel', onJoyRelease);
-
-            joyArea.addEventListener('mousedown', e => {
-                e.stopPropagation();
-                mouseJoy = true;
+                activeTouchId = e.pointerId;
+                try { joyArea.setPointerCapture(e.pointerId); } catch (_) {}
                 startJoy(e.clientX, e.clientY);
             });
-            window.addEventListener('mousemove', e => {
-                if (mouseJoy) moveJoy(e.clientX, e.clientY);
+            joyArea.addEventListener('pointermove', e => {
+                if (e.pointerId !== activeTouchId) return;
+                e.preventDefault();
+                moveJoy(e.clientX, e.clientY);
             });
-            window.addEventListener('mouseup', () => {
-                if (mouseJoy) endJoy();
-            });
+            const onJoyRelease = e => {
+                if (e.pointerId === activeTouchId) endJoy();
+            };
+            joyArea.addEventListener('pointerup', onJoyRelease);
+            joyArea.addEventListener('pointercancel', onJoyRelease);
 
             // 垂直油門推桿
             const track = document.getElementById('throttle-slider-track');
@@ -6226,45 +6227,39 @@
                 updateThrottleUI();
             }
 
-            track.addEventListener('touchstart', e => {
+            track.addEventListener('pointerdown', e => {
                 e.preventDefault();
-                const t = e.changedTouches[0];
-                thrTouchId = t.identifier;
-                setThr(t.clientY);
-            }, { passive: false });
-
-            track.addEventListener('touchmove', e => {
-                e.preventDefault();
-                if (thrTouchId === null) return;
-                for (let i = 0; i < e.changedTouches.length; i++) {
-                    if (e.changedTouches[i].identifier === thrTouchId) {
-                        setThr(e.changedTouches[i].clientY);
-                        break;
-                    }
-                }
-            }, { passive: false });
-
-            const onThrRelease = () => { thrTouchId = null; };
-            track.addEventListener('touchend', onThrRelease);
-            track.addEventListener('touchcancel', onThrRelease);
-            track.addEventListener('mousedown', e => {
-                e.stopPropagation();
-                mouseThr = true;
+                if (thrTouchId !== null) return;
+                thrTouchId = e.pointerId;
+                try { track.setPointerCapture(e.pointerId); } catch (_) {}
                 setThr(e.clientY);
             });
-            window.addEventListener('mousemove', e => {
-                if (mouseThr) setThr(e.clientY);
+            track.addEventListener('pointermove', e => {
+                if (e.pointerId !== thrTouchId) return;
+                e.preventDefault();
+                setThr(e.clientY);
             });
-            window.addEventListener('mouseup', () => { mouseThr = false; });
+            const onThrRelease = e => {
+                if (e.pointerId === thrTouchId) thrTouchId = null;
+            };
+            track.addEventListener('pointerup', onThrRelease);
+            track.addEventListener('pointercancel', onThrRelease);
 
             const bindHold = (id, key) => {
                 const el = document.getElementById(id);
-                el.addEventListener('touchstart', e => { e.preventDefault(); input[key] = true; }, { passive: false });
-                el.addEventListener('touchend', () => { input[key] = false; });
-                el.addEventListener('touchcancel', () => { input[key] = false; });
-                el.addEventListener('mousedown', e => { e.stopPropagation(); input[key] = true; });
-                el.addEventListener('mouseup', () => { input[key] = false; });
-                el.addEventListener('mouseleave', () => { input[key] = false; });
+                const activePointers = new Set();
+                el.addEventListener('pointerdown', e => {
+                    e.preventDefault();
+                    activePointers.add(e.pointerId);
+                    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+                    input[key] = true;
+                });
+                const release = e => {
+                    activePointers.delete(e.pointerId);
+                    if (activePointers.size === 0) input[key] = false;
+                };
+                el.addEventListener('pointerup', release);
+                el.addEventListener('pointercancel', release);
             };
             bindHold('touch-boost', 'boost');
             bindHold('touch-fire', 'fire');
