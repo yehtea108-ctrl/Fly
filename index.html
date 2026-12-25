@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.0</title>
-    <meta name="game-version" content="v1.9.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.1</title>
+    <meta name="game-version" content="v1.9.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -908,6 +908,22 @@
         button.glass-hud {
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 6px 16px rgba(2,10,30,0.30);
         }
+
+        /* v1.9.1：lg-button 高度與內層按鈕完全一致，避免玻璃面與按鈕錯位成兩層 */
+        lg-button { height: 34px; line-height: 1; align-items: stretch; }
+        lg-button .lg-button__el { height: 100%; min-height: 0; }
+        #route-action { height: 42px; }
+        @media (orientation: landscape) and (max-height: 540px) {
+            lg-button { height: 30px; }
+            #route-action { height: 36px; }
+        }
+        @media (max-width: 640px) {
+            /* 直向：導航指針下移不壓頂欄按鈕；速度/高度盒加寬不換行 */
+            #waypoint-indicator { top: calc(env(safe-area-inset-top, 0px) + 7.6rem); }
+            .flight-instruments { width: min(92vw, 330px); }
+            .flight-instruments > div:first-child,
+            .flight-instruments > div:last-child { min-width: 70px; white-space: nowrap; }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1008,16 +1024,16 @@
 
         <!-- 右上只留飛行中真正需要的按鈕；其餘整合進「控制中心」 -->
         <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-            <lg-button id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud text-sky-200 text-xs font-bold" title="自動駕駛 (P)：朝導航目標飛行並自動降落；手動操作搖桿即接管" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">
+            <lg-button id="btn-autopilot" onclick="toggleAutopilot()" class="text-sky-200 text-xs font-bold" title="自動駕駛 (P)：朝導航目標飛行並自動降落；手動操作搖桿即接管" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">
                 <span>🧭</span>
                 <span id="autopilot-label">自駕:關</span>
             </lg-button>
-            <lg-button id="btn-gear" onclick="toggleGear()" class="glass-hud text-sky-200 text-xs font-bold" title="收放起落架 (G)：收起後阻力降低、速度提升；降落前記得放下" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">
+            <lg-button id="btn-gear" onclick="toggleGear()" class="text-sky-200 text-xs font-bold" title="收放起落架 (G)：收起後阻力降低、速度提升；降落前記得放下" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">
                 <span>🛞</span>
                 <span id="gear-label">起落架:放</span>
             </lg-button>
-            <lg-button onclick="openMap()" class="glass-hud text-white text-xs font-bold" title="地圖" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">🗺️ 地圖</lg-button>
-            <lg-button onclick="togglePause()" class="glass-hud text-white text-xs font-bold" title="控制中心：機庫、視角、穩飛、聲音、設定與重新起飛都整合在這裡" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">☰ 控制</lg-button>
+            <lg-button onclick="openMap()" class="text-white text-xs font-bold" title="地圖" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">🗺️ 地圖</lg-button>
+            <lg-button onclick="togglePause()" class="text-white text-xs font-bold" title="控制中心：機庫、視角、穩飛、聲音、設定與重新起飛都整合在這裡" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">☰ 控制</lg-button>
         </div>
     </div>
 
@@ -1918,7 +1934,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.0';
+        const GAME_VERSION = 'v1.9.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
