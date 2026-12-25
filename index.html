@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.4</title>
-    <meta name="game-version" content="v1.4.4">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.5.0</title>
+    <meta name="game-version" content="v1.5.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1437,7 +1437,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.4.4';
+        const GAME_VERSION = 'v1.5.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -1965,6 +1965,7 @@
 
             // [修正] 光照過曝：原本 hemi 0.9 + dir 1.35，海面與沙灘直接飽和成純青色/純白
             const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0284c7, 0.55);
+            window.__hemiLight = hemi;
             scene.add(hemi);
 
             sunLight = new THREE.DirectionalLight(0xfffbeb, 0.8);
@@ -2135,129 +2136,7 @@
             const isAirportChunk = (gx === AIRPORT.chunkX && gz === AIRPORT.chunkZ);
             // 機場島先放進清單，讓同區塊內的一般島嶼自動避開
             if (isAirportChunk) islands.push(makeAirportIsland(ox, oz));
-            const count = (gx === 0 && gz === 0) ? 3 : (2 + Math.floor(rng() * 3));
-
-            const trunkMats = [];
-            const leafMats = [];
-            const coralMats = [[], [], [], []];
-            const tmp = new THREE.Object3D();
-            const palmM = new THREE.Matrix4();
-
-            for (let i = 0; i < count; i++) {
-                let lx, lz, radius, height, hasArch;
-                if (gx === 0 && gz === 0 && i === 0) {
-                    lx = 0; lz = 0; radius = 105; height = 38; hasArch = true;
-                } else {
-                    lx = (rng() - 0.5) * (CHUNK_SIZE * 0.72);
-                    lz = (rng() - 0.5) * (CHUNK_SIZE * 0.72);
-                    radius = 75 + rng() * 85;
-                    height = 24 + rng() * 48;
-                    hasArch = rng() > 0.6;
-                }
-
-                let tooClose = false;
-                for (const ex of islands) {
-                    if (Math.hypot(ox + lx - ex.x, oz + lz - ex.z) < (radius + ex.radius) * 1.45) {
-                        tooClose = true;
-                        break;
-                    }
-                }
-                if (!tooClose && nearBigIsland(ox + lx, oz + lz, radius * 1.7)) tooClose = true;
-                if (tooClose) continue;
-
-                const islGroup = new THREE.Group();
-                islGroup.position.set(lx, 0, lz);
-
-                const lagoon = new THREE.Mesh(
-                    new THREE.CylinderGeometry(radius * 1.45, radius * 1.65, 0.8, 20),
-                    SharedAssets.lagoonMat
-                );
-                lagoon.position.y = 0.25;
-                islGroup.add(lagoon);
-
-                const beach = new THREE.Mesh(
-                    new THREE.CylinderGeometry(radius * 0.85, radius * 1.08, 4.5, 16),
-                    SharedAssets.sandMat
-                );
-                beach.position.y = 1.4;
-                islGroup.add(beach);
-
-                const hill = new THREE.Mesh(
-                    new THREE.ConeGeometry(radius * 0.74, height, 12),
-                    SharedAssets.grassMat
-                );
-                hill.position.y = height * 0.45;
-                islGroup.add(hill);
-
-                const peak = new THREE.Mesh(
-                    new THREE.DodecahedronGeometry(radius * 0.3, 1),
-                    SharedAssets.rockMat
-                );
-                peak.position.set(radius * 0.1, height * 0.72, -radius * 0.08);
-                islGroup.add(peak);
-
-                // 棕櫚樹：樹幹 + 6 片葉子，全部收集成矩陣後以 InstancedMesh 一次繪製
-                const trees = Math.floor(radius / 12);
-                for (let t = 0; t < trees; t++) {
-                    const ang = (t / trees) * Math.PI * 2 + rng() * 0.5;
-                    const dist = radius * (0.46 + rng() * 0.34);
-                    const sc = 0.85 + rng() * 0.5;
-                    tmp.position.set(lx + Math.cos(ang) * dist, 3.2, lz + Math.sin(ang) * dist);
-                    tmp.rotation.set(0, 0, 0);
-                    tmp.scale.set(sc, sc, sc);
-                    tmp.updateMatrix();
-                    palmM.copy(tmp.matrix);
-                    trunkMats.push(new THREE.Matrix4().multiplyMatrices(palmM, SharedAssets.trunkLocal));
-                    for (let l = 0; l < 6; l++) {
-                        leafMats.push(new THREE.Matrix4().multiplyMatrices(palmM, SharedAssets.leafLocals[l]));
-                    }
-                }
-
-                // 珊瑚
-                for (let c = 0; c < 7; c++) {
-                    const ang = rng() * Math.PI * 2;
-                    const dist = radius * (1.06 + rng() * 0.34);
-                    tmp.position.set(lx + Math.cos(ang) * dist, 0.3, lz + Math.sin(ang) * dist);
-                    tmp.rotation.set(0, 0, 0);
-                    tmp.scale.set(1, 1, 1);
-                    tmp.updateMatrix();
-                    coralMats[c % 4].push(tmp.matrix.clone());
-                }
-
-                let archSpheres = null;
-                if (hasArch) {
-                    const arch = new THREE.Mesh(SharedAssets.archGeo, SharedAssets.rockMat);
-                    arch.userData.sharedGeo = true;
-                    const aAng = rng() * Math.PI * 2;
-                    const aDist = radius * 1.18;
-                    arch.position.set(Math.cos(aAng) * aDist, 0, Math.sin(aAng) * aDist);
-                    arch.rotation.y = aAng + Math.PI / 2;
-                    islGroup.add(arch);
-                    // 拱門碰撞球 (世界座標)：本地曲線繞 Y 軸旋轉 θ
-                    const th = aAng + Math.PI / 2, cth = Math.cos(th), sth = Math.sin(th);
-                    archSpheres = SharedAssets.archPts.map(p => ({
-                        x: ox + lx + Math.cos(aAng) * aDist + p.x * cth,
-                        y: p.y,
-                        z: oz + lz + Math.sin(aAng) * aDist - p.x * sth,
-                        r: 5.5
-                    }));
-                }
-
-                group.add(islGroup);
-                islands.push({
-                    x: ox + lx,
-                    z: oz + lz,
-                    radius: radius * 0.78,
-                    height: height * 0.85,
-                    // [修正] 實體碰撞資料：山丘圓錐 / 沙灘 / 山頂岩石 / 海蝕拱門
-                    r0: radius,
-                    h0: height,
-                    reach: Math.max(radius * 1.15, hasArch ? radius * 1.18 + 40 : 0),
-                    peak: { x: ox + lx + radius * 0.1, y: height * 0.72, z: oz + lz - radius * 0.08, r: radius * 0.3 },
-                    arch: archSpheres
-                });
-            }
-
+            // v1.5.0：刪除超迷你島嶼，海面只保留大型島嶼（每區域一種風格）與機場島
             if (isAirportChunk) buildAirport(group, trunkMats, leafMats);
 
             const trunkInst = makeInstanced(SharedAssets.trunkGeo, SharedAssets.trunkMat, trunkMats);
@@ -2309,17 +2188,7 @@
                         for (let dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS; dz++) {
                             const gx = cx + dx;
                             const gz = cz + dz;
-                            const rng = createSeededRng(gx, gz);
-                            const ox = gx * CHUNK_SIZE;
-                            const oz = gz * CHUNK_SIZE;
-                            const cnt = (gx === 0 && gz === 0) ? 3 : (2 + Math.floor(rng() * 3));
-                            for (let i = 0; i < cnt; i++) {
-                                const lx = (gx === 0 && gz === 0 && i === 0) ? 0 : (rng() - 0.5) * (CHUNK_SIZE * 0.72);
-                                const lz = (gx === 0 && gz === 0 && i === 0) ? 0 : (rng() - 0.5) * (CHUNK_SIZE * 0.72);
-                                const radius = (gx === 0 && gz === 0 && i === 0) ? 105 : (75 + rng() * 85);
-                                const height = (gx === 0 && gz === 0 && i === 0) ? 38 : (24 + rng() * 48);
-                                if (!nearBigIsland(ox + lx, oz + lz, radius * 1.7)) fallbackIslands.push({ x: ox + lx, z: oz + lz, radius: radius * 0.78, height: height * 0.85 });
-                            }
+                            // v1.5.0：2D 備援同樣不產生迷你島
                         }
                     }
                 }
@@ -4966,6 +4835,7 @@
 
         function update3DEnvironment(elapsed, dt) {
             if (!oceanMesh || !skyDome) return;
+            updateRegionEnvironment(dt);
             // [修正] 原本以 75 為單位對齊，但海洋網格格距是 7200/88≈81.8，
             // 兩者不整除會讓每次跟隨跳格時整片波浪「彈」一下。改成以格距對齊。
             const sx = Math.round(plane.position.x / OCEAN_STEP) * OCEAN_STEP;
@@ -6003,6 +5873,94 @@
                         strip: ['#b9c2cc', '#ffffff'] }
         };
         const ISLAND_STYLE_KEYS = ['tropical', 'volcano', 'snow', 'desert', 'city', 'atoll'];
+        // v1.5.0 區域場景：每個區域一種風格，區域內所有大島同風格；
+        // 天空/霧/海面/光線顏色依位置在相鄰區域間平滑混合，絕不瞬間切換。
+        const REGION_CELLS = 3; // 3x3 大島格 = 60km 一個區域
+        function regionStyleAt(ci, cj) {
+            const ri = Math.floor(ci / REGION_CELLS), rj = Math.floor(cj / REGION_CELLS);
+            if (ri === 0 && rj === 0) return 'tropical'; // 機場所在區域固定熱帶
+            return ISLAND_STYLE_KEYS[Math.floor(hash2D(ri * 131 + 7, rj * 197 + 13, 4242) * ISLAND_STYLE_KEYS.length)];
+        }
+        const REGION_ENV = {
+            tropical: { skyTop: 0x0284c7, horizon: 0xbae6fd, fog: 0x7dd3fc, ocean: 0x0891b2, oceanEm: 0x083344, sun: 0xfffbeb, hemiSky: 0xe0f2fe, hemiGround: 0x0284c7, cloud: 0xffffff, fogMul: 1.0 },
+            volcano:  { skyTop: 0x44403c, horizon: 0xfca5a5, fog: 0xd6a08c, ocean: 0x155e75, oceanEm: 0x431407, sun: 0xffedd5, hemiSky: 0xfed7aa, hemiGround: 0x44403c, cloud: 0xd6d3d1, fogMul: 1.35 },
+            snow:     { skyTop: 0x60a5fa, horizon: 0xe0f2fe, fog: 0xdbeafe, ocean: 0x2563eb, oceanEm: 0x172554, sun: 0xffffff, hemiSky: 0xffffff, hemiGround: 0x93c5fd, cloud: 0xffffff, fogMul: 1.2 },
+            desert:   { skyTop: 0x0ea5e9, horizon: 0xfde68a, fog: 0xfcd9a0, ocean: 0x0d9488, oceanEm: 0x042f2e, sun: 0xfff7ed, hemiSky: 0xffedd5, hemiGround: 0xd97706, cloud: 0xfff7ed, fogMul: 0.9 },
+            city:     { skyTop: 0x312e81, horizon: 0xc4b5fd, fog: 0x8b9dc3, ocean: 0x1e3a8a, oceanEm: 0x1e1b4b, sun: 0xe0e7ff, hemiSky: 0xc7d2fe, hemiGround: 0x334155, cloud: 0xe2e8f0, fogMul: 1.15 },
+            atoll:    { skyTop: 0x06b6d4, horizon: 0xcffafe, fog: 0xa5f3fc, ocean: 0x06b6d4, oceanEm: 0x083344, sun: 0xffffff, hemiSky: 0xecfeff, hemiGround: 0x22d3ee, cloud: 0xffffff, fogMul: 0.85 }
+        };
+        const _envTarget = {};
+        const _envCurrent = {};
+        let _dominantRegion = null;
+        let _regionToastAt = 0;
+        function computeRegionEnv(x, z) {
+            // 以區域中心距離做平滑權重（smoothstep），相鄰 9 個區域混合
+            const size = BIG_CELL * REGION_CELLS;
+            const ri0 = Math.floor(x / size), rj0 = Math.floor(z / size);
+            const acc = {};
+            let wSum = 0, bestStyle = null, bestW = -1;
+            for (let di = -1; di <= 1; di++) {
+                for (let dj = -1; dj <= 1; dj++) {
+                    const ri = ri0 + di, rj = rj0 + dj;
+                    const cx = (ri + 0.5) * size, cz = (rj + 0.5) * size;
+                    const d = Math.hypot(x - cx, z - cz) / size; // 以區域尺寸為單位
+                    const t = THREE.MathUtils.clamp(1.15 - d, 0, 1);
+                    const w = t * t * (3 - 2 * t); // smoothstep
+                    if (w <= 0.0001) continue;
+                    const style = (ri === 0 && rj === 0) ? 'tropical'
+                        : ISLAND_STYLE_KEYS[Math.floor(hash2D(ri * 131 + 7, rj * 197 + 13, 4242) * ISLAND_STYLE_KEYS.length)];
+                    if (w > bestW) { bestW = w; bestStyle = style; }
+                    const env = REGION_ENV[style];
+                    for (const k in env) {
+                        if (k === 'fogMul') { acc.fogMul = (acc.fogMul || 0) + env.fogMul * w; continue; }
+                        if (!acc[k]) acc[k] = { r: 0, g: 0, b: 0 };
+                        const c = new THREE.Color(env[k]);
+                        acc[k].r += c.r * w; acc[k].g += c.g * w; acc[k].b += c.b * w;
+                    }
+                    wSum += w;
+                }
+            }
+            if (wSum <= 0) return null;
+            for (const k in acc) {
+                if (k === 'fogMul') { _envTarget.fogMul = acc.fogMul / wSum; continue; }
+                if (!_envTarget[k]) _envTarget[k] = new THREE.Color();
+                _envTarget[k].setRGB(acc[k].r / wSum, acc[k].g / wSum, acc[k].b / wSum);
+            }
+            return bestStyle;
+        }
+        function updateRegionEnvironment(dt) {
+            if (!scene || !skyDome || !oceanMesh) return;
+            const dominant = computeRegionEnv(plane.position.x, plane.position.z);
+            // 時間平滑：顏色以約數秒的時間常數漸變，雙重保證不瞬間切換
+            const k = 1 - Math.exp(-dt * 0.35);
+            const apply = (key, colorObj) => {
+                if (!_envTarget[key] || !colorObj) return;
+                if (!_envCurrent[key]) _envCurrent[key] = _envTarget[key].clone();
+                _envCurrent[key].lerp(_envTarget[key], k);
+                colorObj.copy(_envCurrent[key]);
+            };
+            apply('skyTop', skyDome.material.uniforms.topColor.value);
+            apply('horizon', skyDome.material.uniforms.horizonColor.value);
+            apply('fog', scene.fog.color);
+            apply('ocean', oceanMesh.material.color);
+            apply('oceanEm', oceanMesh.material.emissive);
+            apply('sun', sunLight.color);
+            if (window.__hemiLight) { apply('hemiSky', window.__hemiLight.color); apply('hemiGround', window.__hemiLight.groundColor); }
+            if (SharedAssets.cloudMat) apply('cloud', SharedAssets.cloudMat.color);
+            if (_envTarget.fogMul) {
+                if (!_envCurrent.fogMul) _envCurrent.fogMul = _envTarget.fogMul;
+                _envCurrent.fogMul += (_envTarget.fogMul - _envCurrent.fogMul) * k;
+                scene.fog.density = Q().fog * _envCurrent.fogMul;
+            }
+            if (dominant && dominant !== _dominantRegion) {
+                const first = _dominantRegion === null;
+                _dominantRegion = dominant;
+                if (!first && currentState === GameState.PLAYING && performance.now() - _regionToastAt > 20000) {
+                    _regionToastAt = performance.now();
+                    showToast(`🌏 進入${STYLE_INFO[dominant].label}區域`, 2600);
+                }
+            }
+        }
 
         // 初始飛機島 (機場島)：沿用原本由區塊系統建立的模型，這裡只提供地圖 / 導航 / 遠景資料
         const AIRPORT_ISLAND = {
@@ -6022,7 +5980,7 @@
             let isl = bigIslandCache.get(key);
             if (isl) return isl;
             const r = (n) => hash2D(ci * 3571 + 11, cj * 9137 + 5, 777 + n);
-            const style = ISLAND_STYLE_KEYS[Math.floor(r(3) * ISLAND_STYLE_KEYS.length)];
+            const style = regionStyleAt(ci, cj); // 區域風格：同區域島嶼同風格
             const info = STYLE_INFO[style];
             const sc = 1.7 + r(4) * 1.3;                         // 尺寸倍率 1.7～3.0：面積約為機場島的 2.9～9 倍
             const rx = 190 * sc, rz = 330 * sc * (0.9 + r(5) * 0.25);
