@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.4</title>
-    <meta name="game-version" content="v1.9.4">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.5</title>
+    <meta name="game-version" content="v1.9.5">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1027,6 +1027,23 @@
                 inset 0 -12px 20px rgba(255,255,255,0.08),
                 0 10px 24px rgba(2,10,30,0.35);
         }
+
+        /* v1.9.5：比對原始尺寸（渦輪 64px、油門 44x154）後再放大約 25% */
+        #touch-boost, #touch-fire {
+            width: 80px !important;
+            height: 80px !important;
+            font-size: 14px;
+        }
+        #throttle-slider-track {
+            width: 56px !important;
+            height: 190px !important;
+            border-radius: 28px;
+        }
+        #throttle-handle { height: 30px; left: 4px; right: 4px; }
+        #touch-yaw-left, #touch-yaw-right {
+            width: 56px !important;
+            height: 48px !important;
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2037,7 +2054,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.4';
+        const GAME_VERSION = 'v1.9.5';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
