@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.6.0</title>
-    <meta name="game-version" content="v1.6.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.7.0</title>
+    <meta name="game-version" content="v1.7.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="description" content="黑貓飛行模擬器：駕駛白零戰鬥機探索大型島嶼，自動駕駛、自動降落、空中大戰，50 款機型等你解鎖。">
+    <meta name="description" content="黑貓飛行模擬器：駕駛白零戰鬥機探索大型島嶼，自動駕駛、自動降落、空中大戰，56 款機型等你解鎖。">
     <meta name="theme-color" content="#071633">
     <meta property="og:title" content="黑貓飛行模擬器 | Black Cat Flight Simulator">
-    <meta property="og:description" content="黑貓飛行員出發！探索大型島嶼、自動駕駛降落、空中大戰，50 款機型等你解鎖。">
+    <meta property="og:description" content="黑貓飛行員出發！探索大型島嶼、自動駕駛降落、空中大戰，56 款機型等你解鎖。">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://yehtea108-ctrl.github.io/Fly/">
     <meta property="og:image" content="https://yehtea108-ctrl.github.io/Fly/og.jpg">
@@ -769,7 +769,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-sky-400/20">
                 <div class="flex items-center gap-2 text-xs">
                     <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">
-                        🛩️ 可選機型：<span id="menu-unlocked-count" class="font-mono-hud">1/50</span>
+                        🛩️ 可選機型：<span id="menu-unlocked-count" class="font-mono-hud">1/56</span>
                     </span>
                 </div>
                 <button type="button" onclick="openSettings()" class="px-3 py-1.5 rounded-xl bg-slate-700/50 hover:bg-slate-600/60 border border-sky-400/40 text-sky-100 text-xs font-bold flex items-center gap-1.5 transition">
@@ -778,7 +778,7 @@
                 </button>
                 <button type="button" onclick="openHangarModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition">
                     <span>🛩️</span>
-                    <span>飛機機庫 (50款)</span>
+                    <span>飛機機庫 (56款)</span>
                 </button>
             </div>
 
@@ -832,7 +832,18 @@
                     </div>
                 </button>
 
-                <button type="button" onclick="startGame('battle')" class="btn-battle p-4 rounded-2xl text-left flex flex-col justify-between sm:col-span-2">
+                <button type="button" onclick="startGame('airliner')" class="btn-gold p-4 rounded-2xl text-left flex flex-col justify-between">
+                    <div class="flex items-center justify-between w-full mb-2">
+                        <span class="text-2xl">🛫</span>
+                        <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">航線任務 · 抵達 +2 飛行點</span>
+                    </div>
+                    <div>
+                        <div class="text-lg font-black text-white">客機模式</div>
+                        <div class="text-xs text-amber-100 mt-0.5">駕駛台灣航司客機載客飛往指定島嶼，依降落平穩度評分；機庫有 6 款航司塗裝</div>
+                    </div>
+                </button>
+
+                <button type="button" onclick="startGame('battle')" class="btn-battle p-4 rounded-2xl text-left flex flex-col justify-between">
                     <div class="flex items-center justify-between w-full mb-2">
                         <span class="text-2xl">🎯</span>
                         <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">擊落 8 架獲勝 · +2 飛行點</span>
@@ -869,7 +880,7 @@
                     <div><span class="text-amber-300 font-bold">A/D 或 ←/→</span>：滾轉壓坡轉向 (Q/E 方向舵)</div>
                     <div><span class="text-amber-300 font-bold">Shift / Ctrl</span>：加減油門 ｜ <span class="text-amber-300 font-bold">Space</span>：渦輪加速</div>
                     <div><span class="text-amber-300 font-bold">地面起飛</span>：推油門滑行，空速達標後下拉搖桿 / 按 S 抬頭</div>
-                    <div><span class="text-amber-300 font-bold">50 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
+                    <div><span class="text-amber-300 font-bold">56 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
                     <div><span class="text-amber-300 font-bold">空中大戰射擊</span>：F／J 鍵或右下紅色射擊鈕；準星對準敵機連射</div>
                     <div><span class="text-amber-300 font-bold">自動駕駛</span>：P 鍵或上方「自駕」鈕，朝導航目標定高飛行，抵達島嶼自動降落、煞車停留 10 秒（彈出恢復資訊）後自動起飛前往下一座島；動搖桿即手動接管</div>
                 </div>
@@ -886,7 +897,7 @@
                     <span class="text-2xl">🛩️</span>
                     <div>
                         <h2 class="text-xl sm:text-2xl font-black text-white leading-tight">黑貓皇家機庫</h2>
-                        <p class="text-xs text-sky-300">內建 50 款飛行器，點擊預覽；<span id="hangar-points" class="text-amber-300 font-bold"></span></p>
+                        <p class="text-xs text-sky-300">內建 56 款飛行器，點擊預覽；<span id="hangar-points" class="text-amber-300 font-bold"></span></p>
                     </div>
                 </div>
                 <button type="button" onclick="closeHangarModal()" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-red-500/60 border border-sky-400/30 flex items-center justify-center text-white font-bold transition">
@@ -1095,7 +1106,7 @@
                     ▶ 繼續飛行
                 </button>
                 <button type="button" onclick="openHangarModal()" class="glass-hud hover:bg-amber-600/40 text-amber-200 border-amber-400/40 w-full py-2.5 rounded-xl font-bold text-sm">
-                    🛩️ 切換機庫機型 (50款)
+                    🛩️ 切換機庫機型 (56款)
                 </button>
                 <button type="button" onclick="openSettings()" class="glass-hud hover:bg-sky-800/60 w-full py-2.5 rounded-xl font-bold text-sm">
                     ⚙️ 設定 (畫質 / 幀率)
@@ -1164,7 +1175,8 @@
         };
 
         let currentState = GameState.MENU;
-        let gameMode = 'free'; // 'free' | 'challenge' | 'battle'
+        let gameMode = 'free'; // 'free' | 'challenge' | 'battle' | 'airliner'
+        let airlinerDest = null;
         let cameraMode = 0;    // 0: 追尾視角 | 1: 駕駛艙視角 | 2: 電影視角
         const cameraNames = ['追尾視角', '駕駛艙視角', '電影視角'];
 
@@ -1364,6 +1376,27 @@
         });
         const GENERATED_SEAPLANE_IDS = AIRCRAFT_CATALOG.filter(a => a.shape && a.shape.floats).map(a => a.id);
 
+        // ---- 台灣航司客機塗裝（風格致敬，非官方授權） ----
+        const TAIWAN_AIRLINERS = [
+            ['eva_air_777', '長榮航空風・777 客機', 'EVA AIR', 0x0a7a42, 0xf28c28, '長榮綠配橘色地球尾翼，寬體雙發長程客機'],
+            ['china_airlines_a350', '中華航空風・A350 客機', 'CHINA AIRLINES', 0x1b4f9c, 0xe88bb0, '華航藍配粉紅梅花尾翼，寬體雙發長程客機'],
+            ['starlux_a321', '星宇航空風・A321 客機', 'STARLUX', 0x8a6d3b, 0x2b2b2b, '星宇大地金配深色尾翼，窄體雙發客機'],
+            ['tigerair_a320', '台灣虎航風・A320 客機', 'tigerair', 0xf5b301, 0x111827, '虎航黃黑虎紋尾翼，窄體雙發客機'],
+            ['mandarin_e190', '華信航空風・E190 客機', 'MANDARIN', 0x2e7fc2, 0xe88bb0, '華信藍配梅花尾翼，支線雙發客機'],
+            ['uni_air_atr', '立榮航空風・ATR 客機', 'UNI AIR', 0x0a7a42, 0xf28c28, '立榮綠配橘色尾翼，雙發螺旋槳支線客機']
+        ];
+        TAIWAN_AIRLINERS.forEach(([id, name, label, color, accent, desc]) => {
+            AIRCRAFT_CATALOG.push({
+                id, name,
+                engineType: id === 'uni_air_atr' ? 'prop' : 'jet',
+                engineLabel: '台灣航司客機',
+                desc: desc + '，客機模式的標準座機。',
+                stats: { speed: 82, climb: 68, agility: 42, stability: 95 },
+                physics: { minSpeed: 34, maxSpeed: 148, boostMaxSpeed: 178, pitchMult: 0.72, rollMult: 0.7, yawMult: 0.8, assistMult: 1.15, climbBonus: 34 },
+                shape: { airliner: true, label, color, accent, span: 21, wingY: -0.5, floats: false }
+            });
+        });
+
         // 僅存於目前執行期記憶體的機型選擇
         let selectedAircraftId = 'zero_white_fighter';
 
@@ -1437,7 +1470,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.6.0';
+        const GAME_VERSION = 'v1.7.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -2628,8 +2661,73 @@
                 addSurfaces(span, wingY, tz);
             }
 
+            function buildAirliner(sh) {
+                wingSpan = sh.span; wingY = sh.wingY;
+                const C = sh.color, A = sh.accent;
+                // 機身：流線體
+                const body = new THREE.Mesh(streamlinedBodyGeometry(1.55, 17.5), mat(0xf8fafc));
+                body.position.set(0, 0.35, 0.4);
+                group.add(body);
+                // 側面貼圖：航司名稱 + 窗戶列 + 腰線
+                const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128;
+                const c2 = cv.getContext('2d');
+                c2.clearRect(0, 0, 1024, 128);
+                c2.fillStyle = '#' + new THREE.Color(C).getHexString();
+                c2.font = 'bold 54px sans-serif';
+                c2.fillText(sh.label, 30, 58);
+                c2.fillRect(0, 96, 1024, 14);
+                c2.fillStyle = '#1e293b';
+                for (let i = 0; i < 34; i++) c2.fillRect(300 + i * 20, 34, 11, 14);
+                const tex = new THREE.CanvasTexture(cv);
+                [-1, 1].forEach(side => {
+                    const decal = new THREE.Mesh(
+                        new THREE.PlaneGeometry(13.5, 1.7),
+                        new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+                    );
+                    decal.position.set(side * 1.52, 0.75, 0.2);
+                    decal.rotation.y = side * Math.PI / 2;
+                    if (side < 0) decal.scale.x = -1;
+                    group.add(decal);
+                });
+                // 駕駛艙窗
+                const cockpit = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 10), glassMat);
+                cockpit.scale.set(1.15, 0.62, 1.1); cockpit.position.set(0, 1.05, -6.9);
+                group.add(cockpit);
+                // 後掠主翼 + 翼尖小翼
+                [-1, 1].forEach(side => {
+                    const w = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.22, 2.6), mat(0xe8edf2));
+                    w.position.set(side * 5.6, -0.5, 0.9); w.rotation.y = -side * 0.38; w.rotation.z = side * 0.07;
+                    const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.9), mat(C));
+                    winglet.position.set(side * 10.2, 0.35, 2.6); winglet.rotation.y = -side * 0.38;
+                    group.add(w, winglet);
+                    // 發動機短艙
+                    const nac = new THREE.Mesh(streamlinedBodyGeometry(0.78, 3.6), mat(0xf1f5f9));
+                    nac.position.set(side * 3.6, -1.25, -0.6);
+                    const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.25, 18), darkMetal);
+                    intake.rotation.x = Math.PI / 2; intake.position.set(side * 3.6, -1.25, -2.35);
+                    group.add(nac, intake);
+                    addFlame(side * 3.6, -1.25, 1.35, 0.5, 0x7dd3fc);
+                });
+                // 水平尾翼
+                const hStab = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.18, 1.7), mat(0xe8edf2));
+                hStab.position.set(0, 0.85, 7.6); hStab.rotation.y = 0;
+                group.add(hStab);
+                // 彩色垂直尾翼 + 輔色條紋
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.6, 2.4), mat(C));
+                fin.position.set(0, 2.6, 7.4); fin.rotation.x = 0.32;
+                const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 2.2), mat(A));
+                finStripe.position.set(0, 3.5, 7.75); finStripe.rotation.x = 0.32;
+                group.add(fin, finStripe);
+                addSurfaces(sh.span, sh.wingY, 7.6);
+            }
+
             if (id === 'zero_white_fighter') {
                 buildZeroFighter();
+                addGear();
+                return { group: polishAircraft(group), runtime, wingSpan, wingY };
+            }
+            if (spec && spec.shape && spec.shape.airliner) {
+                buildAirliner(spec.shape);
                 addGear();
                 return { group: polishAircraft(group), runtime, wingSpan, wingY };
             }
@@ -3109,7 +3207,7 @@
 
             const isChallenge = mode === 'challenge';
             const isBattle = mode === 'battle';
-            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : '無邊際自由飛行');
+            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : (mode === 'airliner' ? '客機模式' : '無邊際自由飛行'));
             document.getElementById('challenge-stats').classList.toggle('hidden', !isChallenge);
             document.getElementById('battle-stats').classList.toggle('hidden', !isBattle);
             const fireBtn = document.getElementById('touch-fire');
@@ -3125,6 +3223,7 @@
         function resetFlight() {
             let mode = spawnMode;
             if (gameMode === 'battle') mode = 'air'; // 空中大戰直接空中接敵
+            if (gameMode === 'airliner') mode = 'runway'; // 客機模式從跑道載客起飛
             if (useFallback2D) mode = 'air'; // 2D 備援渲染器沒有機場
             if (mode === 'island' && (useFallback2D || !profile.lastLanded || profile.lastLanded.key === 'airport' || !getIslandByKey(profile.lastLanded.key))) {
                 mode = 'runway';
@@ -3193,6 +3292,16 @@
                 clearChallengeRings();
             }
             if (gameMode === 'battle') initBattle(); else clearBattle();
+            if (gameMode === 'airliner') {
+                computeNextIsland();
+                airlinerDest = nextIsland;
+                navTarget = airlinerDest;
+                const spec = AIRCRAFT_CATALOG.find(a => a.id === selectedAircraftId);
+                if (airlinerDest) showToast(`🛫 客機模式：載客飛往 ${airlinerDest.name}，降落跑道完成航線 +2 飛行點`, 3600);
+                if (!spec || !spec.shape || !spec.shape.airliner) showToast('提示：機庫有 6 款台灣航司客機塗裝可選', 3000);
+            } else {
+                airlinerDest = null;
+            }
         }
 
         function restartCurrentMode() {
@@ -3420,6 +3529,7 @@
             plane.pitchRate = 0; plane.rollRate = 0; plane.yawRate = 0;
             plane.quaternion.setFromEuler(new THREE.Euler(Math.max(0, e.x), e.y, 0, 'YXZ'));
             plane.position.y = surfY + plane.groundOffset;
+            plane.lastSink = sink;
             showToast(type === 'water' ? '🌊 水面降落成功' : '🛬 降落成功');
             recordLanding(type);
             return false;
@@ -3722,19 +3832,29 @@
             const targetMax = plane.boost ? plane.boostMaxSpeed : plane.maxSpeed;
             let targetSpeed = plane.minSpeed * 0.8 + plane.throttle * (targetMax - plane.minSpeed * 0.8);
             targetSpeed -= _v1.y * plane.climbBonus;
+            // 陡峭/垂直爬升：重力額外拖慢速度，拉太陡又沒速度就會失速
+            if (_v1.y > 0.45) targetSpeed -= (_v1.y - 0.45) * 85;
             targetSpeed = THREE.MathUtils.clamp(targetSpeed, 12, plane.boostMaxSpeed);
             plane.speed = THREE.MathUtils.lerp(plane.speed, targetSpeed, dt * 1.45);
 
-            const isStalling = plane.speed < plane.minSpeed;
+            const isStalling = plane.speed < plane.minSpeed && !plane.onGround;
             const stallSink = isStalling ? (plane.minSpeed - plane.speed) * 0.85 : 0;
+            if (isStalling) {
+                // 失速：升力不足，機頭自動下墜改平、機身抖振，推油門俯衝加速才能改出
+                const depth = Math.min(1, (plane.minSpeed - plane.speed) / Math.max(6, plane.minSpeed * 0.5));
+                _qc.setFromAxisAngle(_AX, -dt * (0.55 + depth * 0.9));
+                plane.quaternion.multiply(_qc).normalize();
+                plane.position.x += (Math.random() - 0.5) * depth * 0.35;
+                plane.position.y += (Math.random() - 0.5) * depth * 0.3;
+            }
 
             plane.position.addScaledVector(_v1, plane.speed * dt);
             plane.position.y -= stallSink * dt;
-            // 軟性天花板：650m 起向上速度漸減，750m 為上限，撞頂不再生硬卡住
-            if (plane.position.y > 650) {
-                const over = plane.position.y - 650;
-                plane.position.y = 650 + over * Math.exp(-dt * over / 18);
-                if (plane.position.y > 750) plane.position.y = 750;
+            // 軟性天花板：1350m 起向上速度漸減，1500m 為上限，撞頂不再生硬卡住
+            if (plane.position.y > 1350) {
+                const over = plane.position.y - 1350;
+                plane.position.y = 1350 + over * Math.exp(-dt * over / 18);
+                if (plane.position.y > 1500) plane.position.y = 1500;
             }
             plane.vy = _v1.y * plane.speed - stallSink;
             return isStalling;
@@ -3847,7 +3967,7 @@
             let desiredHeading = heading;
             let targetAlt = autopilot.targetAlt;
             let dist = Infinity;
-            const isl = (gameMode === 'free' && t && t.island) ? t.isl : null;
+            const isl = ((gameMode === 'free' || gameMode === 'airliner') && t && t.island) ? t.isl : null;
             // 目的地被改選：放棄原本的進場，回到巡航重新規劃
             if (autopilot.phase === 'approach' && isl !== autopilot.landIsl) {
                 autopilot.phase = 'cruise'; autopilot.landDir = null; autopilot.landIsl = null;
@@ -4540,7 +4660,7 @@
             setHidden('warning-banner', !(isStalling && !terrainWarn));
 
             updateGroundHint();
-            if (gameMode === 'free') updateNavArrow();
+            if (gameMode === 'free' || gameMode === 'airliner') updateNavArrow();
 
             drawMinimap(_e1.y);
         }
@@ -4910,7 +5030,7 @@
         }
 
         // ============================================================================
-        // 50 款飛機機庫 modal 與 3D 展示
+        // 56 款飛機機庫 modal 與 3D 展示
         // ============================================================================
         function initHangarPreview() {
             if (useFallback2D || typeof THREE === 'undefined') return;
@@ -5850,6 +5970,19 @@
 
         function recordLanding(type) {
             if (type !== 'runway') return;
+            if (gameMode === 'airliner' && airlinerDest && _surfOwner && _surfOwner.key === airlinerDest.key) {
+                const sink = plane.lastSink || 0;
+                const grade = sink <= 1.5 ? '完美降落 ★★★' : (sink <= 3.5 ? '平穩降落 ★★' : '安全抵達 ★');
+                profile.points += 2;
+                updatePointsUI();
+                showToast(`🎉 航線完成！${grade}（下降率 ${sink.toFixed(1)} m/s）+2 飛行點`, 4200);
+                lastVisitedIsland = airlinerDest;
+                computeNextIsland();
+                airlinerDest = nextIsland;
+                navTarget = airlinerDest;
+                if (autopilot.on) autopilot.islandLock = airlinerDest;
+                setTimeout(() => { if (airlinerDest) showToast(`🛫 下一航線：飛往 ${airlinerDest.name}`, 3200); }, 4500);
+            }
             if (_surfOwner === 'airport') profile.lastLanded = { key: 'airport' };
             else if (_surfOwner && _surfOwner.key) profile.lastLanded = { key: _surfOwner.key };
             updateSpawnButtons();
@@ -6644,7 +6777,7 @@
         }
 
         function navIsland() {
-            if (autopilot.on && gameMode === 'free' && autopilot.islandLock) return autopilot.islandLock;
+            if (autopilot.on && (gameMode === 'free' || gameMode === 'airliner') && autopilot.islandLock) return autopilot.islandLock;
             return navTarget || nextIsland;
         }
 
@@ -6681,7 +6814,7 @@
                 ctx.fill();
                 ctx.globalAlpha = 1;
             }
-            if (gameMode === 'free') {
+            if (gameMode === 'free' || gameMode === 'airliner') {
                 const t = navIsland();
                 if (t) {
                     let tx = (t.x - plane.position.x) * scale, tz = (t.z - plane.position.z) * scale;
