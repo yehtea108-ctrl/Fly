@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.7.1</title>
-    <meta name="game-version" content="v1.7.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.0</title>
+    <meta name="game-version" content="v1.8.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="description" content="黑貓飛行模擬器：駕駛白零戰鬥機探索大型島嶼，自動駕駛、自動降落、空中大戰，56 款機型等你解鎖。">
+    <meta name="description" content="黑貓飛行模擬器：駕駛白零戰鬥機探索大型島嶼，或在客機模式往返台灣與日本；自動駕駛、自動降落、空中大戰，56 款機型等你解鎖。">
     <meta name="theme-color" content="#071633">
     <meta property="og:title" content="黑貓飛行模擬器 | Black Cat Flight Simulator">
-    <meta property="og:description" content="黑貓飛行員出發！探索大型島嶼、自動駕駛降落、空中大戰，56 款機型等你解鎖。">
+    <meta property="og:description" content="黑貓飛行員出發！探索大型島嶼、台灣 ⇄ 日本客機航線、自動駕駛降落、空中大戰，56 款機型等你解鎖。">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://yehtea108-ctrl.github.io/Fly/">
     <meta property="og:image" content="https://yehtea108-ctrl.github.io/Fly/og.jpg">
@@ -494,6 +494,111 @@
         @media (prefers-reduced-motion: reduce) {
             button, button.btn-coral, button.btn-gold, button.btn-battle { transition: none; }
         }
+
+        /* v1.8.0：客機航線整合面板（登機／塔台／飛行進度只用一個情境按鈕） */
+        #route-panel {
+            position: fixed;
+            left: calc(env(safe-area-inset-left, 0px) + 12px);
+            top: calc(env(safe-area-inset-top, 0px) + 5.2rem);
+            z-index: 26;
+            width: min(372px, calc(100vw - 24px));
+            padding: 12px 14px;
+            border-radius: 22px;
+            color: #f8fafc;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+        #route-panel.compact { width: min(340px, calc(100vw - 24px)); }
+        .route-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        #route-flight { font-size: 17px; font-weight: 900; letter-spacing: .02em; }
+        #route-subtitle { font-size: 11px; color: #bae6fd; margin-top: 1px; }
+        #route-phase {
+            flex: 0 0 auto; padding: 4px 9px; border-radius: 999px;
+            background: rgba(245,158,11,.28); border: 1px solid rgba(251,191,36,.65);
+            color: #fde68a; font-size: 11px; font-weight: 900;
+        }
+        .route-progress { display: flex; align-items: center; gap: 8px; margin: 10px 0 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; }
+        .route-track { position: relative; flex: 1; height: 7px; border-radius: 999px; background: rgba(125,211,252,.24); overflow: visible; }
+        #route-progress-fill { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg,#22d3ee,#fbbf24); transition: width .35s ease; }
+        #route-plane-marker {
+            position: absolute; left: 0%; top: 50%; transform: translate(-50%,-50%) rotate(45deg);
+            color: #fff7ed; font-size: 17px; line-height: 1; text-shadow: 0 2px 8px rgba(0,0,0,.65); transition: left .35s ease;
+        }
+        .route-scene {
+            position: relative; height: 104px; margin: 8px 0 10px; overflow: hidden;
+            border-radius: 16px; border: 1px solid rgba(186,230,253,.35);
+            background: linear-gradient(180deg,#7dd3fc 0%,#bae6fd 58%,#64748b 59%,#334155 100%);
+        }
+        #route-panel.compact .route-scene { display: none; }
+        .route-terminal {
+            position: absolute; left: 10px; top: 16px; width: 112px; height: 58px; border-radius: 8px 8px 3px 3px;
+            background:
+                repeating-linear-gradient(90deg, rgba(224,242,254,.95) 0 9px, rgba(14,116,144,.9) 9px 15px),
+                linear-gradient(180deg,#e0f2fe,#94a3b8);
+            border: 2px solid rgba(255,255,255,.85); box-shadow: 0 8px 18px rgba(15,23,42,.28);
+        }
+        .route-terminal::before {
+            content: attr(data-label); position: absolute; left: 6px; top: -15px; padding: 1px 6px; border-radius: 999px;
+            background: rgba(8,47,73,.88); color: #e0f2fe; font-size: 9px; font-weight: 900; white-space: nowrap;
+        }
+        .route-jetbridge {
+            position: absolute; left: 104px; top: 43px; width: 92px; height: 15px; border-radius: 7px;
+            background: repeating-linear-gradient(90deg,#f8fafc 0 12px,#cbd5e1 12px 15px);
+            border: 1px solid rgba(71,85,105,.55); transform: rotate(7deg); transform-origin: left center;
+            box-shadow: 0 5px 12px rgba(15,23,42,.25);
+        }
+        .route-scene-plane {
+            position: absolute; right: 10px; top: 22px; width: 150px; height: 58px; color: #ffffff;
+            filter: drop-shadow(0 8px 10px rgba(15,23,42,.35));
+        }
+        .route-passenger {
+            position: absolute; left: 112px; top: 48px; width: 7px; height: 15px; border-radius: 6px 6px 3px 3px;
+            background: #0f172a; opacity: 0; animation: route-passenger-walk 3.2s linear infinite;
+        }
+        .route-passenger::before {
+            content: ''; position: absolute; left: 1px; top: -6px; width: 5px; height: 5px; border-radius: 50%; background: #fbbf24;
+        }
+        .route-passenger:nth-child(4) { animation-delay: 0s; background:#7c2d12; }
+        .route-passenger:nth-child(5) { animation-delay: .45s; background:#155e75; }
+        .route-passenger:nth-child(6) { animation-delay: .9s; background:#831843; }
+        .route-passenger:nth-child(7) { animation-delay: 1.35s; background:#365314; }
+        .route-passenger:nth-child(8) { animation-delay: 1.8s; background:#312e81; }
+        .route-passenger:nth-child(9) { animation-delay: 2.25s; background:#713f12; }
+        .route-passenger:nth-child(10) { animation-delay: 2.7s; background:#134e4a; }
+        .route-scene.deplaning .route-passenger { animation-direction: reverse; }
+        @keyframes route-passenger-walk {
+            0% { transform: translate(0,0); opacity: 0; }
+            12% { opacity: 1; }
+            82% { opacity: 1; }
+            100% { transform: translate(82px,10px); opacity: 0; }
+        }
+        .route-scene-caption {
+            position: absolute; left: 10px; bottom: 7px; padding: 2px 8px; border-radius: 999px;
+            background: rgba(2,6,23,.68); color: #e0f2fe; font-size: 10px; font-weight: 800;
+        }
+        .route-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin: 8px 0; }
+        .route-grid > div { padding: 6px 7px; border-radius: 12px; background: rgba(8,47,73,.42); border: 1px solid rgba(125,211,252,.22); }
+        .route-grid span { display: block; font-size: 9px; color: #7dd3fc; font-weight: 800; }
+        .route-grid b { display: block; margin-top: 1px; font-size: 12px; white-space: nowrap; }
+        #route-atc { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 14px; background: rgba(2,6,23,.48); border: 1px solid rgba(251,191,36,.34); }
+        #route-atc > span { flex: 0 0 auto; padding: 2px 7px; border-radius: 999px; background: rgba(245,158,11,.3); color: #fde68a; font-size: 10px; font-weight: 900; }
+        #route-atc-text { margin: 0; font-size: 12px; line-height: 1.45; color: #f8fafc; }
+        #route-action {
+            width: 100%; margin-top: 9px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.55);
+            background: linear-gradient(135deg,#f59e0b,#ea580c); color: white; font-size: 14px; font-weight: 900;
+            box-shadow: 0 8px 20px rgba(234,88,12,.35);
+        }
+        #route-action:disabled { opacity: .55; box-shadow: none; }
+        body.route-mode #waypoint-indicator { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 8.6rem); }
+        body.route-mode #waypoint-label, body.route-mode #waypoint-dist { display: none; }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #route-panel { top: calc(env(safe-area-inset-top, 0px) + 3.55rem); transform: scale(.82); transform-origin: top left; }
+            body.route-mode #waypoint-indicator { bottom: calc(env(safe-area-inset-bottom, 0px) + 5.4rem); }
+        }
+        @media (max-width: 520px) {
+            #route-panel { top: calc(env(safe-area-inset-top, 0px) + 6.4rem); }
+            .route-grid { grid-template-columns: repeat(2,1fr); }
+        }
     </style>
 </head>
 <body>
@@ -591,17 +696,9 @@
             </div>
         </div>
 
-        <!-- 右上功能按鈕 -->
+        <!-- 右上只留飛行中真正需要的按鈕；其餘整合進「控制中心」 -->
         <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-            <button type="button" onclick="openHangarModal()" class="glass-hud hover:bg-amber-600/50 text-amber-300 border-amber-400/45 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition">
-                <span>🛩️</span>
-                <span>機庫</span>
-            </button>
-            <button type="button" id="btn-assist" onclick="toggleFlightAssist()" class="glass-hud hover:bg-sky-800/60 text-emerald-300 border-emerald-400/40 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition">
-                <span>⚖️</span>
-                <span id="assist-label">穩飛:開</span>
-            </button>
-            <button type="button" id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="自動駕駛 (P)：朝導航目標飛行，抵達島嶼自動降落、停留 10 秒後自動起飛前往下一座島；手動操作搖桿即接管">
+            <button type="button" id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="自動駕駛 (P)：朝導航目標飛行並自動降落；手動操作搖桿即接管">
                 <span>🧭</span>
                 <span id="autopilot-label">自駕:關</span>
             </button>
@@ -609,31 +706,56 @@
                 <span>🛞</span>
                 <span id="gear-label">起落架:放</span>
             </button>
-            <button type="button" id="btn-invert-y" onclick="toggleInvertY()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition">
-                <span>⇅</span>
-                <span id="invert-label">Y軸:正常</span>
-            </button>
-            <button type="button" id="btn-camera" onclick="cycleCamera()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1 transition">
-                <span>🎥</span>
-                <span id="cam-label">追尾視角</span>
-            </button>
-            <button type="button" id="btn-mute" onclick="toggleMute()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs transition" title="靜音切換">
-                <span id="mute-icon">🔊</span>
-            </button>
-            <button type="button" onclick="resetFlight()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="重新起飛">
-                ↺
-            </button>
             <button type="button" onclick="openMap()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition" title="地圖">
-                🗺️
+                🗺️ 地圖
             </button>
-            <button type="button" onclick="openSettings()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="設定">
-                ⚙️
-            </button>
-            <button type="button" onclick="togglePause()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium transition" title="暫停">
-                ⏸
+            <button type="button" onclick="togglePause()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition" title="控制中心：機庫、視角、穩飛、聲音、設定與重新起飛都整合在這裡">
+                ☰ 控制
             </button>
         </div>
     </div>
+
+    <!-- 客機模式：台灣 ⇄ 日本航線、登機／下機畫面與塔台放行整合面板 -->
+    <section id="route-panel" class="glass-hud hidden" aria-label="客機航線資訊">
+        <div class="route-head">
+            <div>
+                <div id="route-flight">BR198 · TPE → HND</div>
+                <div id="route-subtitle">台灣桃園 → 日本東京羽田</div>
+            </div>
+            <div id="route-phase">登機中</div>
+        </div>
+        <div class="route-progress">
+            <span id="route-from-code">TPE</span>
+            <div class="route-track">
+                <div id="route-progress-fill"></div>
+                <span id="route-plane-marker">✈</span>
+            </div>
+            <span id="route-to-code">HND</span>
+        </div>
+        <div id="route-scene" class="route-scene boarding">
+            <div id="route-terminal" class="route-terminal" data-label="桃園機場 · A9 登機門"></div>
+            <div class="route-jetbridge"></div>
+            <svg class="route-scene-plane" viewBox="0 0 180 70" aria-hidden="true">
+                <path d="M8 39 Q35 25 82 24 L139 25 Q164 27 172 38 Q164 49 137 51 L78 51 Q34 51 8 39Z" fill="#ffffff"/>
+                <path d="M72 42 L43 65 L61 66 L91 48Z" fill="#38bdf8"/>
+                <path d="M25 31 L8 8 L25 10 L43 27Z" fill="#f59e0b"/>
+                <path d="M48 35h92" stroke="#0284c7" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 8"/>
+                <circle cx="63" cy="56" r="5" fill="#1e293b"/><circle cx="126" cy="56" r="5" fill="#1e293b"/>
+            </svg>
+            <span class="route-passenger"></span><span class="route-passenger"></span><span class="route-passenger"></span>
+            <span class="route-passenger"></span><span class="route-passenger"></span><span class="route-passenger"></span>
+            <span class="route-passenger"></span>
+            <div id="route-scene-caption" class="route-scene-caption">乘客經空橋登機中</div>
+        </div>
+        <div class="route-grid">
+            <div><span>乘客</span><b id="route-passengers">0 / 0</b></div>
+            <div><span>預計抵達</span><b id="route-eta">約 5:00</b></div>
+            <div><span>剩餘航程</span><b id="route-distance">42.4 km</b></div>
+            <div><span>飛行階段</span><b id="route-status">登機</b></div>
+        </div>
+        <div id="route-atc"><span>塔台</span><p id="route-atc-text">等待地面管制指示…</p></div>
+        <button type="button" id="route-action" onclick="routeAction()">加速完成登機</button>
+    </section>
 
     <!-- 穿環模式下一檢查點方向與距離指示 -->
     <div id="waypoint-indicator" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
@@ -839,11 +961,11 @@
                 <button type="button" onclick="startGame('airliner')" class="btn-gold p-4 rounded-2xl text-left flex flex-col justify-between">
                     <div class="flex items-center justify-between w-full mb-2">
                         <span class="text-2xl">🛫</span>
-                        <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">航線任務 · 抵達 +2 飛行點</span>
+                        <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">台灣 ⇄ 日本 · 約 5 分鐘 · +2 點</span>
                     </div>
                     <div>
                         <div class="text-lg font-black text-white">客機模式</div>
-                        <div class="text-xs text-amber-100 mt-0.5">駕駛台灣航司客機載客飛往指定島嶼，依降落平穩度評分；機庫有 6 款航司塗裝</div>
+                        <div class="text-xs text-amber-100 mt-0.5">台灣桃園 ⇄ 日本東京羽田：乘客登機、塔台放行、高速巡航、降落後下機；機庫有 6 款台灣航司塗裝</div>
                     </div>
                 </button>
 
@@ -886,7 +1008,8 @@
                     <div><span class="text-amber-300 font-bold">地面起飛</span>：推油門滑行，空速達標後下拉搖桿 / 按 S 抬頭</div>
                     <div><span class="text-amber-300 font-bold">56 款飛機機庫</span>：🌊 水上機可在海面起降，其餘機型請用跑道</div>
                     <div><span class="text-amber-300 font-bold">空中大戰射擊</span>：F／J 鍵或右下紅色射擊鈕；準星對準敵機連射</div>
-                    <div><span class="text-amber-300 font-bold">自動駕駛</span>：P 鍵或上方「自駕」鈕，朝導航目標定高飛行，抵達島嶼自動降落、煞車停留 10 秒（彈出恢復資訊）後自動起飛前往下一座島；動搖桿即手動接管</div>
+                    <div><span class="text-amber-300 font-bold">自動駕駛</span>：P 鍵或上方「自駕」鈕；客機模式會依塔台放行起飛、巡航、進場降落，乘客下機與下一班登機完成後再出發</div>
+                    <div><span class="text-amber-300 font-bold">控制中心</span>：機庫、視角、穩飛、Y 軸、聲音、設定與重新起飛都整合在右上「☰ 控制」</div>
                 </div>
             </div>
         </div>
@@ -1000,7 +1123,7 @@
                     <div id="map-target" class="bg-slate-900/70 border border-amber-400/30 rounded-xl p-2.5 leading-relaxed"></div>
                     <button id="map-clear" type="button" onclick="mapPick(null)" class="hidden w-full py-1.5 rounded-lg bg-slate-800/80 border border-sky-400/30 text-sky-200 font-bold">取消導航目標 (改為自動)</button>
                     <div id="map-list" class="space-y-1.5"></div>
-                    <p class="text-[10px] text-sky-300/70 leading-relaxed">▲ 橘色直角三角形＝機場島。點地圖上的島嶼或下方清單可設為導航目標，飛行畫面上方的箭頭會指向它。</p>
+                    <p class="text-[10px] text-sky-300/70 leading-relaxed">▲ 橘色直角三角形＝機場島。客機模式地圖顯示台灣與日本真實輪廓，航線固定往返桃園與東京羽田。</p>
                 </div>
             </div>
         </div>
@@ -1095,9 +1218,9 @@
     <!-- 暫停畫面 [修正] 橫向手機上高度不足時可捲動 -->
     <div id="pause-screen" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
         <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto">
-            <div class="text-4xl mb-2">⏸️</div>
-            <h2 class="text-2xl font-black mb-1">飛行已暫停</h2>
-            <p class="text-sm text-sky-200 mb-3">請選擇要繼續飛行、更換機型或返回主選單</p>
+            <div class="text-4xl mb-2">☰</div>
+            <h2 class="text-2xl font-black mb-1">飛行控制中心</h2>
+            <p class="text-sm text-sky-200 mb-3">次要功能都整合在這裡，飛行畫面只留自駕、起落架與地圖</p>
             <div class="mb-1 text-[11px] text-sky-300">起飛位置（按「重新起飛」生效）</div>
             <div class="grid grid-cols-4 gap-1.5 mb-4">
                 <button type="button" data-spawn="air" onclick="setSpawnMode('air')"><div>✈️ 空中</div></button>
@@ -1109,11 +1232,16 @@
                 <button type="button" onclick="togglePause()" class="btn-coral w-full py-3 rounded-xl font-bold text-base">
                     ▶ 繼續飛行
                 </button>
-                <button type="button" onclick="openHangarModal()" class="glass-hud hover:bg-amber-600/40 text-amber-200 border-amber-400/40 w-full py-2.5 rounded-xl font-bold text-sm">
-                    🛩️ 切換機庫機型 (56款)
-                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openHangarModal()" class="glass-hud hover:bg-amber-600/40 text-amber-200 border-amber-400/40 py-2.5 rounded-xl font-bold text-sm">🛩️ 機庫 (56款)</button>
+                    <button type="button" onclick="openMap()" class="glass-hud hover:bg-sky-800/60 py-2.5 rounded-xl font-bold text-sm">🗺️ 地圖</button>
+                    <button type="button" id="btn-camera" onclick="cycleCamera()" class="glass-hud hover:bg-sky-800/60 py-2.5 rounded-xl font-bold text-sm">🎥 <span id="cam-label">追尾視角</span></button>
+                    <button type="button" id="btn-assist" onclick="toggleFlightAssist()" class="glass-hud hover:bg-sky-800/60 text-emerald-300 border-emerald-400/40 py-2.5 rounded-xl font-bold text-sm">⚖️ <span id="assist-label">穩飛:開</span></button>
+                    <button type="button" id="btn-invert-y" onclick="toggleInvertY()" class="glass-hud hover:bg-sky-800/60 py-2.5 rounded-xl font-bold text-sm">⇅ <span id="invert-label">Y軸:正常</span></button>
+                    <button type="button" id="btn-mute" onclick="toggleMute()" class="glass-hud hover:bg-sky-800/60 py-2.5 rounded-xl font-bold text-sm"><span id="mute-icon">🔊</span> 聲音</button>
+                </div>
                 <button type="button" onclick="openSettings()" class="glass-hud hover:bg-sky-800/60 w-full py-2.5 rounded-xl font-bold text-sm">
-                    ⚙️ 設定 (畫質 / 幀率)
+                    ⚙️ 設定 (畫質 / 幀率 / 存檔)
                 </button>
                 <button type="button" onclick="resetFlight(); togglePause();" class="glass-hud hover:bg-sky-800/60 w-full py-2.5 rounded-xl font-bold text-sm">
                     ↺ 重新起飛
@@ -1181,6 +1309,16 @@
         let currentState = GameState.MENU;
         let gameMode = 'free'; // 'free' | 'challenge' | 'battle' | 'airliner'
         let airlinerDest = null;
+        // v1.8.0 客機航線狀態機：登機 -> 塔台放行 -> 起飛/巡航/進場 -> 降落 -> 下機 -> 下一班登機
+        const routeState = {
+            phase: 'idle', from: null, to: null, timer: 0, duration: 0,
+            passengers: 0, capacity: 0, boarded: 0, flightNo: '', callsign: '',
+            rewarded: false, grade: '', atcStep: 0, announced: {}, flightElapsed: 0, uiTimer: 0
+        };
+        function routeGroundLocked() {
+            return gameMode === 'airliner' && plane.onGround &&
+                ['boarding', 'clearance', 'deplaning'].includes(routeState.phase);
+        }
         let cameraMode = 0;    // 0: 追尾視角 | 1: 駕駛艙視角 | 2: 電影視角
         const cameraNames = ['追尾視角', '駕駛艙視角', '電影視角'];
 
@@ -1474,7 +1612,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.7.1';
+        const GAME_VERSION = 'v1.8.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -3088,8 +3226,9 @@
             selectedAircraftId = spec.id;
 
             plane.minSpeed = spec.physics.minSpeed;
-            plane.maxSpeed = spec.physics.maxSpeed;
-            plane.boostMaxSpeed = spec.physics.boostMaxSpeed;
+            const routeSpeedK = gameMode === 'airliner' ? 1.45 : 1; // 台灣⇄日本壓縮航程：巡航更快，約 5 分鐘抵達
+            plane.maxSpeed = Math.round(spec.physics.maxSpeed * routeSpeedK);
+            plane.boostMaxSpeed = Math.round(spec.physics.boostMaxSpeed * routeSpeedK);
             plane.pitchMult = spec.physics.pitchMult;
             plane.rollMult = spec.physics.rollMult;
             plane.yawMult = spec.physics.yawMult;
@@ -3244,7 +3383,9 @@
 
             const isChallenge = mode === 'challenge';
             const isBattle = mode === 'battle';
-            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : (mode === 'airliner' ? '客機模式' : '無邊際自由飛行'));
+            document.body.classList.toggle('route-mode', mode === 'airliner');
+            if (mode !== 'airliner') hideRoutePanel();
+            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : (mode === 'airliner' ? '客機模式 · 台灣 ⇄ 日本' : '無邊際自由飛行'));
             document.getElementById('challenge-stats').classList.toggle('hidden', !isChallenge);
             document.getElementById('battle-stats').classList.toggle('hidden', !isBattle);
             const fireBtn = document.getElementById('touch-fire');
@@ -3260,8 +3401,12 @@
         function resetFlight() {
             let mode = spawnMode;
             if (gameMode === 'battle') mode = 'air'; // 空中大戰直接空中接敵
-            if (gameMode === 'airliner') mode = 'runway'; // 客機模式從跑道載客起飛
-            if (useFallback2D) mode = 'air'; // 2D 備援渲染器沒有機場
+            if (gameMode === 'airliner') mode = 'runway'; // 客機模式固定由台灣桃園登機、塔台放行後起飛
+            if (useFallback2D && gameMode !== 'airliner') mode = 'air'; // 2D 備援沒有一般機場；台灣⇄日本航線有專用地面判定
+            const resetSpec = AIRCRAFT_CATALOG.find(a => a.id === selectedAircraftId) || AIRCRAFT_CATALOG[0];
+            const resetSpeedK = gameMode === 'airliner' ? 1.45 : 1;
+            plane.maxSpeed = Math.round(resetSpec.physics.maxSpeed * resetSpeedK);
+            plane.boostMaxSpeed = Math.round(resetSpec.physics.boostMaxSpeed * resetSpeedK);
             if (mode === 'island' && (useFallback2D || !profile.lastLanded || profile.lastLanded.key === 'airport' || !getIslandByKey(profile.lastLanded.key))) {
                 mode = 'runway';
             }
@@ -3332,14 +3477,15 @@
             }
             if (gameMode === 'battle') initBattle(); else clearBattle();
             if (gameMode === 'airliner') {
-                computeNextIsland();
-                airlinerDest = nextIsland;
-                navTarget = airlinerDest;
+                initAirlinerRoute();
                 const spec = AIRCRAFT_CATALOG.find(a => a.id === selectedAircraftId);
-                if (airlinerDest) showToast(`🛫 客機模式：載客飛往 ${airlinerDest.name}，降落跑道完成航線 +2 飛行點`, 3600);
-                if (!spec || !spec.shape || !spec.shape.airliner) showToast('提示：機庫有 6 款台灣航司客機塗裝可選', 3000);
+                if (!spec || !spec.shape || !spec.shape.airliner) {
+                    setTimeout(() => showToast('提示：機庫有 6 款台灣航司客機塗裝可選', 3000), 600);
+                }
             } else {
                 airlinerDest = null;
+                routeState.phase = 'idle';
+                hideRoutePanel();
             }
         }
 
@@ -3361,6 +3507,9 @@
 
         function returnToMenu() {
             currentState = GameState.MENU;
+            routeState.phase = 'idle';
+            document.body.classList.remove('route-mode');
+            hideRoutePanel();
             document.getElementById('pause-screen').classList.add('hidden');
             document.getElementById('gameover-screen').classList.add('hidden');
             document.getElementById('top-bar').classList.add('hidden');
@@ -3390,6 +3539,7 @@
 
         function triggerGameOver(reason) {
             if (autopilot.on) setAutopilot(false);
+            hideRoutePanel();
             currentState = GameState.GAMEOVER;
             SoundEngine.update(0, false, false, plane.engineType);
 
@@ -3438,6 +3588,23 @@
 
         // 地面高度：機場島或大型島嶼的平台 (含跑道)；回傳 null 代表是海面。同時記錄是哪座島 (_surfOwner)
         function airportSurfaceAt(x, z) {
+            if (gameMode === 'airliner') {
+                for (const isl of ROUTE_AIRPORTS) {
+                    const dx = x - isl.x, dz = z - isl.z;
+                    if (dx * dx + dz * dz > isl.reach2) continue;
+                    const cosR = Math.cos(isl.runwayRot), sinR = Math.sin(isl.runwayRot);
+                    const lx = dx * cosR - dz * sinR;
+                    const lz = dx * sinR + dz * cosR;
+                    if (Math.abs(lx) < STRIP_HALF_W + 2 && Math.abs(lz) < isl.stripHalfL + 2) {
+                        _surfOwner = isl;
+                        return BIG_STRIP_Y;
+                    }
+                    if (pointInRouteLand(isl, x, z)) {
+                        _surfOwner = isl;
+                        return BIG_LAND_Y;
+                    }
+                }
+            }
             if (activeChunks.has(AIRPORT_KEY)) {
                 const A = AIRPORT;
                 const dx = (x - A.x) / A.rx, dz = (z - A.z) / A.rz;
@@ -3980,7 +4147,7 @@
                 autopilot.avoidHeading = null; autopilot.breakOff = false;
                 autopilot.outPitch = 0; autopilot.outRoll = 0; autopilot.outYaw = 0;
                 hideApPopup();
-                if (gameMode === 'free') computeNextIsland(); // 先刷新「下一座島」再鎖定，避免鎖到剛離開的島
+                if (gameMode === 'free' || gameMode === 'airliner') computeNextIsland(); // 先刷新目的地再鎖定，避免鎖到剛離開的機場
                 const t = autopilotTarget();
                 showToast(`🧭 自動駕駛開啟${t ? '：前往 ' + t.name + (t.island ? '（抵達後自動降落）' : '') : '：保持航向與高度'}`, 2400);
             } else {
@@ -4050,19 +4217,36 @@
                     setThrottle(0.12); // 油門收到底 = 煞車（地面物理另有自駕加強煞車）
                     if (plane.speed < 1.2) {
                         autopilot.phase = 'parked';
-                        autopilot.parkUntil = performance.now() + 10000;
+                        autopilot.parkUntil = performance.now() + (gameMode === 'airliner' ? 60000 : 10000);
                         autopilot.parkSecShown = -1;
                         plane.turbo = 1; plane.turboLocked = false; updateTurboUI(); // 停留期間恢復渦輪能量
-                        if (navTarget && isl && navTarget === isl) navTarget = null;
-                        computeNextIsland();
-                        autopilot.nextName = nextIsland ? nextIsland.name : '下一座島';
-                        showToast(`🏝️ 已停妥 ${isl ? isl.name : ''}，10 秒後自動起飛`, 2600);
+                        if (gameMode === 'airliner') {
+                            autopilot.nextName = routeState.from ? routeState.from.name : '台灣桃園機場';
+                            showToast(`🛬 已停妥 ${isl ? isl.name : ''}，乘客下機中`, 2600);
+                        } else {
+                            if (navTarget && isl && navTarget === isl) navTarget = null;
+                            computeNextIsland();
+                            autopilot.nextName = nextIsland ? nextIsland.name : '下一座島';
+                            showToast(`🏝️ 已停妥 ${isl ? isl.name : ''}，10 秒後自動起飛`, 2600);
+                        }
                     }
                     const e = landHeading !== null ? wrapAngle(landHeading - heading) : 0;
                     return { pitch: 0, roll: 0, yaw: THREE.MathUtils.clamp(-e * 0.8, -0.35, 0.35) };
                 }
                 if (autopilot.phase === 'parked') {
                     setThrottle(0.12);
+                    if (gameMode === 'airliner') {
+                        // 客機模式由登機／下機／塔台放行狀態機決定何時起飛，不用固定 10 秒
+                        hideApPopup();
+                        if (routeState.phase === 'cleared') {
+                            autopilot.phase = 'takeoff';
+                            autopilot.targetAlt = 138;
+                            autopilot.islandLock = airlinerDest;
+                            autopilot.landDir = null; autopilot.landIsl = null;
+                            showToast(`🛫 塔台放行，自動起飛前往 ${airlinerDest ? airlinerDest.name : '目的地'}`, 2400);
+                        }
+                        return { pitch: 0, roll: 0, yaw: 0 };
+                    }
                     const remain = Math.max(0, Math.ceil((autopilot.parkUntil - performance.now()) / 1000));
                     if (remain !== autopilot.parkSecShown) {
                         autopilot.parkSecShown = remain;
@@ -4112,8 +4296,9 @@
             if (autopilot.phase === 'rollout' || autopilot.phase === 'parked') autopilot.phase = 'cruise'; // 保險：不應發生
             // 接近目的地島：進入自動進場。按跑道飛：先到跑道延長線上的進場點對準中心線，
             // 再沿中心線滑降，不斜切島嶼（建築/山丘都在跑道兩側，中心線走廊淨空）
-            if (isl && autopilot.phase === 'cruise' && dist < 2400) {
-                const axis = { x: isl.sinR, z: isl.cosR }; // 跑道長軸（島嶼本地 +Z）的世界方向
+            if (isl && autopilot.phase === 'cruise' && dist < (isl.route ? 3600 : 2400)) {
+                const runwayRot = isl.runwayRot !== undefined ? isl.runwayRot : isl.rot;
+                const axis = { x: Math.sin(runwayRot), z: Math.cos(runwayRot) }; // 跑道長軸的世界方向
                 const dot = axis.x * fwd.x + axis.z * fwd.z;
                 autopilot.landDir = dot >= 0 ? axis : { x: -axis.x, z: -axis.z }; // 選順著目前航向的那一端進場
                 autopilot.landIsl = isl;
@@ -4127,6 +4312,11 @@
             }
             let approach = null;
             let throttleIntent = null; // 空中油門只有一個寫入點：任務先給意圖，安全層可覆寫，最後統一套用
+            const routeCruise = gameMode === 'airliner' && isl && isl.route && autopilot.phase === 'cruise';
+            if (routeCruise) {
+                // 台灣⇄日本：爬升到高空巡航、接近目的地分段下降，進場前回到跑道走廊高度
+                targetAlt = dist > 14000 ? 950 : (dist > 8000 ? 620 : (dist > 5000 ? 360 : (dist > 3500 ? 240 : 180)));
+            }
             if (isl && autopilot.phase === 'approach' && autopilot.landDir) {
                 const ld = autopilot.landDir;
                 const relX = plane.position.x - isl.x, relZ = plane.position.z - isl.z;
@@ -4153,7 +4343,7 @@
                 } else {
                     // 沿跑道中心線滑降：航向 = 跑道方向 + 橫向偏差修正
                     const remaining = Math.max(0, -150 - along); // 距接地瞄準點（跑道前段）的沿跑道距離
-                    approach = { distTd: remaining, agl };
+                    approach = { distTd: remaining, agl, along, stripHalfL: isl.stripHalfL || 240, route: !!isl.route };
                     desiredHeading = landHeading - THREE.MathUtils.clamp(Math.atan2(lat, 450), -0.65, 0.65);
                     targetAlt = surfY + Math.max(0, remaining - 40) * 0.058; // 約 3.3° 滑降道
                     const wantSpeed = plane.minSpeed * (remaining > 600 ? 1.32 : 1.22);
@@ -4278,6 +4468,8 @@
                         else if (dist < 280) thr = Math.min(thr, 0.68);
                     }
                     throttleIntent = thr;
+                } else if (routeCruise) {
+                    throttleIntent = dist > 6000 ? 0.86 : (dist > 3500 ? 0.62 : 0.42);
                 } else {
                     throttleIntent = altErr0 > 35 ? 0.88 : (altErr0 < -45 ? 0.58 : 0.74);
                 }
@@ -4291,7 +4483,8 @@
             if (approach) {
                 // 沿滑降道下降；最後 13 公尺拉平，下降率壓到約 1.3 m/s 柔和接地
                 const altErr = targetAlt - plane.position.y;
-                desiredPitch = approach.agl < 13
+                const beforeThreshold = approach.route && approach.along < -approach.stripHalfL + 25;
+                desiredPitch = approach.agl < 13 && !beforeThreshold
                     ? (approach.agl < 6 ? -0.03 : -0.045)
                     : THREE.MathUtils.clamp(-0.058 + altErr / 900, -0.3, 0.22);
             } else if (gameMode === 'battle') {
@@ -4345,8 +4538,9 @@
             let rawRoll = THREE.MathUtils.clamp((input.rollLeft ? 1 : 0) - (input.rollRight ? 1 : 0) - input.joyX, -1, 1);
             let rawYaw = THREE.MathUtils.clamp((input.yawLeft ? 1 : 0) - (input.yawRight ? 1 : 0), -1, 1);
 
+            updateAirlinerRoute(dt);
             if (autopilot.on) {
-                const manual = Math.abs(rawPitch) > 0.35 || Math.abs(rawRoll) > 0.35 || Math.abs(rawYaw) > 0.35;
+                const manual = !routeGroundLocked() && (Math.abs(rawPitch) > 0.35 || Math.abs(rawRoll) > 0.35 || Math.abs(rawYaw) > 0.35);
                 if (manual) {
                     setAutopilot(false, '手動接管');
                 } else {
@@ -4355,6 +4549,12 @@
                 }
             }
 
+            if (routeGroundLocked()) {
+                plane.throttle = 0.12;
+                plane.speed = 0;
+                rawPitch = 0; rawRoll = 0; rawYaw = 0;
+                updateThrottleUI();
+            }
             let isStalling = false;
             if (plane.onGround) updateGroundPhysics(dt, rawPitch, rawRoll, rawYaw);
             else isStalling = updateAirPhysics(dt, rawPitch, rawRoll, rawYaw);
@@ -4729,7 +4929,8 @@
             const hint = document.getElementById('ground-hint');
             if (!hint) return;
             let txt = '';
-            if (plane.onGround) {
+            if (routeGroundLocked()) txt = '';
+            else if (plane.onGround) {
                 const Vr = plane.minSpeed * 1.2;
                 const kt = Math.round(plane.speed * 2.1), vrKt = Math.round(Vr * 2.1);
                 const action = plane.speed >= Vr
@@ -5249,6 +5450,7 @@
             if (selectedAircraftId === ac.id) { selectHangarAircraft(ac.id); return; }
 
             equipAircraft(ac.id);
+            if (gameMode === 'airliner' && routeState.phase === 'boarding') beginBoarding(false);
             scheduleLocalSave();
             SoundEngine.playRing(5);
             // 暫停中換機：停在地面 / 水面時要重新對齊高度；非水上機不能留在水面
@@ -6023,18 +6225,20 @@
             if (type !== 'runway') return;
             if (gameMode === 'airliner' && airlinerDest && _surfOwner && _surfOwner.key === airlinerDest.key) {
                 const sink = plane.lastSink || 0;
-                const grade = sink <= 1.5 ? '完美降落 ★★★' : (sink <= 3.5 ? '平穩降落 ★★' : '安全抵達 ★');
-                profile.points += 2;
-                updatePointsUI();
-                showToast(`🎉 航線完成！${grade}（下降率 ${sink.toFixed(1)} m/s）+2 飛行點`, 4200);
+                routeState.grade = sink <= 1.5 ? '完美降落 ★★★' : (sink <= 3.5 ? '平穩降落 ★★' : '安全抵達 ★');
+                if (!routeState.rewarded) {
+                    profile.points += 2;
+                    routeState.rewarded = true;
+                    updatePointsUI();
+                }
+                routeState.phase = 'arrived';
+                routeState.timer = 0;
                 lastVisitedIsland = airlinerDest;
-                computeNextIsland();
-                airlinerDest = nextIsland;
-                navTarget = airlinerDest;
-                if (autopilot.on) autopilot.islandLock = airlinerDest;
-                setTimeout(() => { if (airlinerDest) showToast(`🛫 下一航線：飛往 ${airlinerDest.name}`, 3200); }, 4500);
+                setRouteATC('塔台', `${routeState.callsign}，歡迎抵達${airlinerDest.city}。${routeState.grade}，請減速停妥，地面管制將引導至 ${airlinerDest.gate} 登機門。`);
+                showToast(`🎉 航線完成！${routeState.grade}（下降率 ${sink.toFixed(1)} m/s）+2 飛行點`, 4200);
+                updateRoutePanel(true);
             }
-            if (_surfOwner === 'airport') profile.lastLanded = { key: 'airport' };
+            if (_surfOwner === 'airport' || (_surfOwner && _surfOwner.route)) profile.lastLanded = { key: 'airport' };
             else if (_surfOwner && _surfOwner.key) profile.lastLanded = { key: _surfOwner.key };
             updateSpawnButtons();
             scheduleLocalSave();
@@ -6097,7 +6301,13 @@
                         strip: ['#2f3640', '#f8fafc'] },
             atoll:    { label: '環礁潟湖島', mapColor: '#22d3ee', names: ['月環', '珍珠', '潟湖', '海螺', '玉環', '銀灣'],
                         plat: 0xf5e6b8, rim: 0xfef3c7, lagoon: 0x22d3ee, feat: 0xf8fafc, rock: 0x9ca3af, proxyG: 0xf0e2b4, proxyF: 0xf8fafc,
-                        strip: ['#b9c2cc', '#ffffff'] }
+                        strip: ['#b9c2cc', '#ffffff'] },
+            taiwan:   { label: '台灣', mapColor: '#22c55e', names: ['台灣'],
+                        plat: 0x2f9e44, rim: 0xfde68a, lagoon: 0x2dd4bf, feat: 0x166534, rock: 0x78716c, proxyG: 0x35b558, proxyF: 0x166534,
+                        strip: ['#3b424c', '#f8fafc'] },
+            japan:    { label: '日本', mapColor: '#38bdf8', names: ['日本'],
+                        plat: 0x3d9970, rim: 0xe7e5e4, lagoon: 0x38bdf8, feat: 0x365314, rock: 0x64748b, proxyG: 0x4ade80, proxyF: 0x365314,
+                        strip: ['#334155', '#f8fafc'] }
         };
         const ISLAND_STYLE_KEYS = ['tropical', 'volcano', 'snow', 'desert', 'city', 'atoll'];
         // v1.5.0 區域場景：每個區域一種風格，區域內所有大島同風格；
@@ -6114,7 +6324,9 @@
             snow:     { skyTop: 0x60a5fa, horizon: 0xe0f2fe, fog: 0xdbeafe, ocean: 0x2563eb, oceanEm: 0x172554, sun: 0xffffff, hemiSky: 0xffffff, hemiGround: 0x93c5fd, cloud: 0xffffff, fogMul: 1.2 },
             desert:   { skyTop: 0x0ea5e9, horizon: 0xfde68a, fog: 0xfcd9a0, ocean: 0x0d9488, oceanEm: 0x042f2e, sun: 0xfff7ed, hemiSky: 0xffedd5, hemiGround: 0xd97706, cloud: 0xfff7ed, fogMul: 0.9 },
             city:     { skyTop: 0x312e81, horizon: 0xc4b5fd, fog: 0x8b9dc3, ocean: 0x1e3a8a, oceanEm: 0x1e1b4b, sun: 0xe0e7ff, hemiSky: 0xc7d2fe, hemiGround: 0x334155, cloud: 0xe2e8f0, fogMul: 1.15 },
-            atoll:    { skyTop: 0x06b6d4, horizon: 0xcffafe, fog: 0xa5f3fc, ocean: 0x06b6d4, oceanEm: 0x083344, sun: 0xffffff, hemiSky: 0xecfeff, hemiGround: 0x22d3ee, cloud: 0xffffff, fogMul: 0.85 }
+            atoll:    { skyTop: 0x06b6d4, horizon: 0xcffafe, fog: 0xa5f3fc, ocean: 0x06b6d4, oceanEm: 0x083344, sun: 0xffffff, hemiSky: 0xecfeff, hemiGround: 0x22d3ee, cloud: 0xffffff, fogMul: 0.85 },
+            taiwan:   { skyTop: 0x0284c7, horizon: 0xbae6fd, fog: 0x7dd3fc, ocean: 0x0891b2, oceanEm: 0x083344, sun: 0xfffbeb, hemiSky: 0xe0f2fe, hemiGround: 0x16a34a, cloud: 0xffffff, fogMul: 0.95 },
+            japan:    { skyTop: 0x2563eb, horizon: 0xdbeafe, fog: 0xbfdbfe, ocean: 0x0369a1, oceanEm: 0x082f49, sun: 0xffffff, hemiSky: 0xeff6ff, hemiGround: 0x3f6212, cloud: 0xffffff, fogMul: 1.05 }
         };
         const _envTarget = {};
         const _envCurrent = {};
@@ -6155,9 +6367,27 @@
             }
             return bestStyle;
         }
+        function blendRouteEnv(fromStyle, toStyle, t) {
+            const a = REGION_ENV[fromStyle], b = REGION_ENV[toStyle];
+            if (!a || !b) return;
+            for (const k in a) {
+                if (k === 'fogMul') { _envTarget.fogMul = a.fogMul + (b.fogMul - a.fogMul) * t; continue; }
+                if (!_envTarget[k]) _envTarget[k] = new THREE.Color();
+                _envTarget[k].setHex(a[k]).lerp(new THREE.Color(b[k]), t);
+            }
+        }
         function updateRegionEnvironment(dt) {
             if (!scene || !skyDome || !oceanMesh) return;
-            const dominant = computeRegionEnv(plane.position.x, plane.position.z);
+            let dominant;
+            if (gameMode === 'airliner' && routeState.from && routeState.to) {
+                const total = Math.hypot(routeState.to.x - routeState.from.x, routeState.to.z - routeState.from.z);
+                const remain = Math.hypot(routeState.to.x - plane.position.x, routeState.to.z - plane.position.z);
+                const progress = THREE.MathUtils.clamp(1 - remain / Math.max(1, total), 0, 1);
+                blendRouteEnv(routeState.from.style, routeState.to.style, progress);
+                dominant = progress < 0.5 ? routeState.from.style : routeState.to.style;
+            } else {
+                dominant = computeRegionEnv(plane.position.x, plane.position.z);
+            }
             // 時間平滑：顏色以約數秒的時間常數漸變，雙重保證不瞬間切換
             const k = 1 - Math.exp(-dt * 0.35);
             const apply = (key, colorObj) => {
@@ -6182,7 +6412,7 @@
             if (dominant && dominant !== _dominantRegion) {
                 const first = _dominantRegion === null;
                 _dominantRegion = dominant;
-                if (!first && currentState === GameState.PLAYING && performance.now() - _regionToastAt > 20000) {
+                if (!first && gameMode !== 'airliner' && currentState === GameState.PLAYING && performance.now() - _regionToastAt > 20000) {
                     _regionToastAt = performance.now();
                     showToast(`🌏 進入${STYLE_INFO[dominant].label}區域`, 2600);
                 }
@@ -6199,6 +6429,537 @@
                 { x0: 77, x1: 113, z0: -75, z1: -25, y1: 18, kind: 'bld' }], spheres: [], maxH: 32 },
             mesh: null, proxy: null
         };
+
+
+        // ============================================================================
+        // v1.8.0 客機專用世界：真實形狀的台灣與日本（壓縮比例，航程約 42.4 km）
+        // 座標：x 向東、z 向南（北為 -z）。多邊形座標皆相對於機場中心。
+        // ============================================================================
+        function routeCityBoxes(boxes, cx, cz, cols, rows, seed) {
+            for (let i = 0; i < cols; i++) {
+                for (let j = 0; j < rows; j++) {
+                    const r1 = hash2D(seed + i * 17, seed + j * 31, 1801);
+                    const r2 = hash2D(seed + i * 29, seed + j * 13, 1802);
+                    if (r1 < 0.18) continue;
+                    const w = 55 + r1 * 70, d = 55 + r2 * 70;
+                    const x = cx + (i - (cols - 1) / 2) * 145 + (r2 - 0.5) * 35;
+                    const z = cz + (j - (rows - 1) / 2) * 145 + (r1 - 0.5) * 35;
+                    const h = 28 + Math.pow(r1 * r2, 0.65) * 125;
+                    boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: BIG_LAND_Y + h, kind: 'city', c: Math.floor(r2 * 5) });
+                }
+            }
+        }
+        function makeRouteFeatures(country) {
+            const F = { cones: [], boxes: [], spheres: [], palms: [], pines: [], cacti: [], pools: [], maxH: BIG_LAND_Y };
+            const cone = (x, z, r, rt, h, kind) => {
+                F.cones.push({ x, z, r, rt, h, y0: BIG_LAND_Y, kind: kind || 'mountain' });
+                F.maxH = Math.max(F.maxH, BIG_LAND_Y + h);
+            };
+            if (country === 'taiwan') {
+                // 中央山脈由北向南、東側較高；城市沿西岸平原
+                cone(1500, 300, 650, 80, 270); cone(1750, 1700, 760, 90, 350);
+                cone(1650, 3300, 710, 80, 390); cone(1350, 5000, 610, 70, 310);
+                cone(1000, 6500, 460, 55, 225); cone(650, -250, 420, 60, 170);
+                routeCityBoxes(F.boxes, 760, -420, 3, 3, 11);   // 台北
+                routeCityBoxes(F.boxes, -260, 3000, 3, 3, 23); // 台中
+                routeCityBoxes(F.boxes, 220, 5250, 3, 2, 37);  // 台南
+                routeCityBoxes(F.boxes, -80, 6250, 3, 3, 41);  // 高雄
+            } else {
+                cone(-2300, -700, 720, 110, 430, 'fuji');       // 富士山
+                cone(1800, -2200, 660, 80, 310); cone(3000, -4200, 760, 90, 370);
+                cone(4300, -6500, 710, 80, 330); cone(-3500, 150, 620, 75, 250);
+                cone(-5600, 1450, 560, 70, 230); cone(8000, -8800, 720, 85, 290);
+                routeCityBoxes(F.boxes, -760, -980, 4, 3, 53); // 東京
+                routeCityBoxes(F.boxes, -1450, 260, 3, 2, 59); // 橫濱
+                routeCityBoxes(F.boxes, -3300, 650, 3, 3, 61); // 名古屋
+                routeCityBoxes(F.boxes, -5250, 1650, 3, 3, 67);// 大阪
+                routeCityBoxes(F.boxes, 3350, -4350, 3, 2, 71);// 仙台
+                routeCityBoxes(F.boxes, 7950, -8850, 3, 2, 73);// 札幌
+            }
+            for (const b of F.boxes) F.maxH = Math.max(F.maxH, b.y1);
+            return F;
+        }
+        const ROUTE_AIRPORTS = [
+            {
+                key: 'route-taiwan', route: true, country: 'taiwan', style: 'taiwan',
+                name: '台灣桃園機場', city: '台灣桃園', code: 'TPE', gate: 'A9',
+                x: AIRPORT.x, z: AIRPORT.z, rot: 0, cosR: 1, sinR: 0, runwayRot: 0,
+                rx: 1900, rz: 4700, reach: 9000, stripHalfL: AIRPORT.runwayHalfL,
+                labelPos: [900, -650], labelText: '台灣 TAIWAN\n桃園 TPE',
+                polygons: [[
+                    [1330,-1100],[2310,-550],[2590,770],[2170,2200],[2310,3740],[1680,5500],
+                    [1260,7260],[700,8250],[-140,7040],[-560,5280],[-700,3520],[-420,1540],
+                    [-140,-220],[560,-880]
+                ]],
+                features: makeRouteFeatures('taiwan'), mesh: null, proxy: null, queued: false
+            },
+            {
+                key: 'route-japan', route: true, country: 'japan', style: 'japan',
+                name: '日本東京羽田機場', city: '日本東京', code: 'HND', gate: '108',
+                x: 30000, z: -30000, rot: 0, cosR: 1, sinR: 0, runwayRot: -0.65,
+                rx: 7600, rz: 6500, reach: 14000, stripHalfL: 320,
+                labelPos: [900, -1900], labelText: '日本 JAPAN\n東京羽田 HND',
+                polygons: [
+                    // 本州：九州方向經大阪、名古屋、東京灣到東北
+                    [[-7000,2500],[-5500,1200],[-4000,600],[-2500,200],[-1000,-500],[0,-200],
+                     [1200,-1200],[2400,-2600],[3200,-4200],[3800,-6000],[4600,-7500],[5800,-8200],
+                     [6400,-7200],[5400,-5800],[4600,-4200],[3800,-2400],[2600,-800],[1400,400],
+                     [400,1000],[-1200,1500],[-3000,2000],[-5000,3200],[-6800,3800]],
+                    // 北海道
+                    [[6500,-9000],[7600,-9800],[9000,-9300],[9500,-8200],[8500,-7600],[7200,-7800]],
+                    // 四國
+                    [[-5200,3300],[-3800,3000],[-3300,3700],[-4600,4200],[-5600,3900]],
+                    // 九州
+                    [[-7600,3000],[-6500,2600],[-6100,3600],[-6800,4700],[-7900,4300]],
+                    // 羽田機場島（東京灣人工島）
+                    [[479,-201],[65,-515],[-479,201],[-65,515]]
+                ],
+                features: makeRouteFeatures('japan'), mesh: null, proxy: null, queued: false
+            }
+        ];
+        ROUTE_AIRPORTS.forEach(isl => { isl.reach2 = isl.reach * isl.reach; });
+        function pointInPolygon(x, z, poly) {
+            let inside = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
+                if (((zi > z) !== (zj > z)) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+            }
+            return inside;
+        }
+        function pointInRouteLand(isl, x, z) {
+            const lx = x - isl.x, lz = z - isl.z;
+            return isl.polygons.some(poly => pointInPolygon(lx, lz, poly));
+        }
+        function routeDistanceTotal() {
+            return Math.hypot(ROUTE_AIRPORTS[1].x - ROUTE_AIRPORTS[0].x, ROUTE_AIRPORTS[1].z - ROUTE_AIRPORTS[0].z);
+        }
+
+        // ---- 航班、乘客與塔台狀態機 ----
+        function routeFlightInfo() {
+            const map = {
+                eva_air_777: ['BR198', 320], china_airlines_a350: ['CI220', 300],
+                starlux_a321: ['JX800', 190], tigerair_a320: ['IT216', 180],
+                mandarin_e190: ['AE261', 100], uni_air_atr: ['B78712', 70]
+            };
+            return map[selectedAircraftId] || ['BC101', 160];
+        }
+        function hideRoutePanel() {
+            const panel = document.getElementById('route-panel');
+            if (panel) panel.classList.add('hidden');
+        }
+        function setRouteATC(who, text) {
+            const el = document.getElementById('route-atc-text');
+            if (el && el.textContent !== text) {
+                el.textContent = text;
+                const tag = document.querySelector('#route-atc > span');
+                if (tag) tag.textContent = who;
+                if (SoundEngine.ready && !SoundEngine.isMuted) {
+                    try { SoundEngine.warnBeep(980, 0.06, 0.035); } catch (e) {}
+                }
+            }
+        }
+        function beginBoarding(nextLeg) {
+            const [flightNo, capacity] = routeFlightInfo();
+            routeState.flightNo = flightNo;
+            routeState.callsign = flightNo;
+            routeState.capacity = capacity;
+            routeState.passengers = Math.round(capacity * (0.84 + hash2D(capacity, routeState.from.code === 'TPE' ? 1 : 2, 1808) * 0.12));
+            routeState.boarded = 0;
+            routeState.phase = 'boarding';
+            routeState.timer = 0;
+            routeState.duration = 11;
+            routeState.rewarded = false;
+            routeState.grade = '';
+            routeState.announced = {};
+            routeState.flightElapsed = 0;
+            airlinerDest = routeState.to;
+            navTarget = airlinerDest;
+            if (autopilot.on) autopilot.islandLock = airlinerDest;
+            setTxt('hud-mode-label', `客機模式 · ${routeState.from.code} → ${routeState.to.code}`);
+            setRouteATC('地面管制', `${routeState.callsign}，${routeState.from.city}地面管制。${routeState.from.gate} 登機門開放登機，目的地${routeState.to.city}，預計飛行約 5 分鐘。`);
+            if (nextLeg) showToast(`🧳 下一班 ${routeState.flightNo}：${routeState.from.city} → ${routeState.to.city} 登機中`, 3000);
+            updateRoutePanel(true);
+        }
+        function initAirlinerRoute() {
+            routeState.from = ROUTE_AIRPORTS[0];
+            routeState.to = ROUTE_AIRPORTS[1];
+            beginBoarding(false);
+            showToast('🇹🇼 台灣桃園登機中，完成後向塔台請求放行，飛往日本東京羽田', 3600);
+        }
+        function finishBoarding() {
+            routeState.boarded = routeState.passengers;
+            routeState.phase = 'clearance';
+            routeState.timer = 0;
+            routeState.duration = 4.5;
+            routeState.atcStep = 0;
+            setRouteATC('地面管制', `${routeState.callsign}，乘客 ${routeState.passengers} 位登機完成。准許後推與啟動引擎，滑行至跑道等待塔台放行。`);
+            updateRoutePanel(true);
+        }
+        function finishClearance() {
+            routeState.phase = 'cleared';
+            routeState.timer = 0;
+            const runway = routeState.from.code === 'TPE' ? '05L' : '34R';
+            setRouteATC('塔台', `${routeState.callsign}，風向 040 度、風速 8 節。跑道 ${runway} 准許起飛，離場後爬升至 950 公尺，航向${routeState.to.code === 'HND' ? '東北' : '西南'}。`);
+            showToast(`🛫 塔台放行：跑道 ${runway} 准許起飛`, 3200);
+            updateRoutePanel(true);
+        }
+        function beginDeplaning() {
+            routeState.phase = 'deplaning';
+            routeState.timer = 0;
+            routeState.duration = 11;
+            routeState.boarded = routeState.passengers;
+            setRouteATC('地面管制', `${routeState.callsign}，已停妥 ${routeState.to.gate} 登機門。空橋接妥，乘客開始下機，行李卸載中。`);
+            updateRoutePanel(true);
+        }
+        function finishDeplaning() {
+            const arrived = routeState.to;
+            routeState.to = routeState.from;
+            routeState.from = arrived;
+            beginBoarding(true);
+        }
+        function routeAction() {
+            if (gameMode !== 'airliner') return;
+            if (routeState.phase === 'boarding') finishBoarding();
+            else if (routeState.phase === 'clearance') finishClearance();
+            else if (routeState.phase === 'deplaning') finishDeplaning();
+            else if (routeState.phase === 'enroute' && plane.onGround && plane.speed < 2 &&
+                     Math.hypot(routeState.to.x - plane.position.x, routeState.to.z - plane.position.z) > 3000) {
+                resetFlight();
+            } else if (['cleared', 'enroute'].includes(routeState.phase)) {
+                toggleAutopilot();
+                updateRoutePanel(true);
+            }
+        }
+        function updateAirlinerRoute(dt) {
+            if (gameMode !== 'airliner' || routeState.phase === 'idle' || !routeState.from || !routeState.to) return;
+            const dist = Math.hypot(routeState.to.x - plane.position.x, routeState.to.z - plane.position.z);
+            if (routeState.phase === 'boarding') {
+                routeState.timer += dt;
+                routeState.boarded = Math.floor(routeState.passengers * Math.min(1, routeState.timer / routeState.duration));
+                if (routeState.timer >= routeState.duration) finishBoarding();
+            } else if (routeState.phase === 'clearance') {
+                routeState.timer += dt;
+                if (routeState.timer > 1.5 && routeState.atcStep < 1) {
+                    routeState.atcStep = 1;
+                    setRouteATC('塔台', `${routeState.callsign}，塔台收到。請在跑道頭外等待，確認起落架放下、襟翼與航線設定完成。`);
+                }
+                if (routeState.timer > 3.1 && routeState.atcStep < 2) {
+                    routeState.atcStep = 2;
+                    setRouteATC('飛行控制中心', `${routeState.callsign}，航線放行至${routeState.to.city}。巡航高度 950 公尺，壓縮航程約 5 分鐘。`);
+                }
+                if (routeState.timer >= routeState.duration) finishClearance();
+            } else if (routeState.phase === 'cleared') {
+                if (!plane.onGround) {
+                    routeState.phase = 'enroute';
+                    routeState.flightElapsed = 0;
+                    setRouteATC('離場管制', `${routeState.callsign}，雷達識別。爬升至 950 公尺，沿航線前往${routeState.to.city}。`);
+                }
+            } else if (routeState.phase === 'enroute') {
+                routeState.flightElapsed += dt;
+                const say = (key, who, text) => {
+                    if (!routeState.announced[key]) { routeState.announced[key] = true; setRouteATC(who, text); }
+                };
+                if (plane.gearT > 0.85) say('gear', '離場管制', `${routeState.callsign}，起落架已收起，繼續爬升。`);
+                if (plane.position.y > 700 || dist < 30000) say('cruise', '航路管制中心', `${routeState.callsign}，已進入巡航。沿台灣—日本航線飛行，預計約 ${Math.max(1, Math.ceil(dist / 1000 / 11))} 分鐘抵達。`);
+                if (dist < 12000) say('descent', '進場管制', `${routeState.callsign}，開始下降至 300 公尺，準備進場${routeState.to.name}。`);
+                if (dist < 6500) say('approach', '進場管制', `${routeState.callsign}，准許儀器進場。放下起落架，對準跑道中心線。`);
+                if (dist < 3200) say('landing', '塔台', `${routeState.callsign}，風向 040 度、風速 6 節，跑道淨空，准許降落。`);
+                if (plane.onGround && plane.speed < 2 && dist > 3000) {
+                    say('divert', '塔台', `${routeState.callsign}，你未停在目的地機場。請重新起飛前往${routeState.to.city}，或按航線面板重新開始。`);
+                }
+            } else if (routeState.phase === 'arrived') {
+                if (!plane.onGround) {
+                    routeState.phase = 'enroute';
+                    routeState.announced.landing = false;
+                    setRouteATC('塔台', `${routeState.callsign}，收到重飛。請重新進場，乘客仍在機上。`);
+                } else if (plane.speed < 2) {
+                    beginDeplaning();
+                }
+            } else if (routeState.phase === 'deplaning') {
+                routeState.timer += dt;
+                routeState.boarded = Math.ceil(routeState.passengers * Math.max(0, 1 - routeState.timer / routeState.duration));
+                if (routeState.timer >= routeState.duration) finishDeplaning();
+            }
+            routeState.uiTimer -= dt;
+            if (routeState.uiTimer <= 0) {
+                routeState.uiTimer = 0.12;
+                updateRoutePanel(false);
+            }
+        }
+        function formatRouteEta(sec) {
+            sec = Math.max(0, Math.round(sec));
+            return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+        }
+        function updateRoutePanel(force) {
+            const panel = document.getElementById('route-panel');
+            if (!panel || gameMode !== 'airliner' || !routeState.from || !routeState.to) return;
+            panel.classList.remove('hidden');
+            const phase = routeState.phase;
+            const compact = ['cleared', 'enroute', 'arrived'].includes(phase);
+            panel.classList.toggle('compact', compact);
+            const dist = Math.hypot(routeState.to.x - plane.position.x, routeState.to.z - plane.position.z);
+            const total = routeDistanceTotal();
+            const progress = phase === 'boarding' || phase === 'clearance' || phase === 'cleared' ? 0 :
+                (phase === 'deplaning' ? 1 : THREE.MathUtils.clamp(1 - dist / total, 0, 1));
+            const labels = {
+                boarding: ['登機中', '乘客登機'], clearance: ['塔台放行中', '後推／滑行'],
+                cleared: ['已放行', '等待起飛'], enroute: ['飛行中', plane.position.y > 700 ? '高空巡航' : (dist < 6500 ? '進場降落' : '爬升／巡航')],
+                arrived: ['已抵達', '滑行停妥'], deplaning: ['下機中', '乘客下機']
+            };
+            const label = labels[phase] || ['航線準備', '準備中'];
+            setTxt('route-flight', `${routeState.flightNo} · ${routeState.from.code} → ${routeState.to.code}`);
+            setTxt('route-subtitle', `${routeState.from.city} → ${routeState.to.city} · ${routeState.from.gate} 登機門`);
+            setTxt('route-phase', label[0]);
+            setTxt('route-status', label[1]);
+            setTxt('route-from-code', routeState.from.code);
+            setTxt('route-to-code', routeState.to.code);
+            setTxt('route-passengers', `${routeState.boarded} / ${routeState.passengers}`);
+            setTxt('route-distance', `${(dist / 1000).toFixed(1)} km`);
+            let eta = '約 5:00';
+            if (phase === 'enroute') eta = formatRouteEta(dist / Math.max(95, plane.speed) + (dist > 3000 ? 35 : 0));
+            else if (phase === 'arrived' || phase === 'deplaning') eta = '已抵達';
+            else if (phase === 'cleared') eta = '約 5:00';
+            setTxt('route-eta', eta);
+            const fill = document.getElementById('route-progress-fill');
+            const marker = document.getElementById('route-plane-marker');
+            if (fill) fill.style.width = `${progress * 100}%`;
+            if (marker) marker.style.left = `${progress * 100}%`;
+            const scene = document.getElementById('route-scene');
+            if (scene) {
+                scene.classList.toggle('deplaning', phase === 'deplaning');
+                scene.classList.toggle('boarding', phase !== 'deplaning');
+            }
+            const terminal = document.getElementById('route-terminal');
+            if (terminal) terminal.dataset.label = `${phase === 'deplaning' ? routeState.to.city : routeState.from.city} · ${phase === 'deplaning' ? routeState.to.gate : routeState.from.gate} 登機門`;
+            setTxt('route-scene-caption', phase === 'deplaning' ? '乘客經空橋下機中' :
+                (phase === 'clearance' ? '登機完成 · 等待塔台放行' : '乘客經空橋登機中'));
+            const action = document.getElementById('route-action');
+            if (action) {
+                action.disabled = false;
+                if (phase === 'boarding') action.textContent = '加速完成登機';
+                else if (phase === 'clearance') action.textContent = '請求塔台立即放行';
+                else if (phase === 'deplaning') action.textContent = '加速完成下機';
+                else if (phase === 'arrived') { action.textContent = '減速停妥後自動下機'; action.disabled = true; }
+                else if (phase === 'enroute' && plane.onGround && plane.speed < 2 && dist > 3000) action.textContent = '重新開始航線';
+                else action.textContent = autopilot.on ? '關閉自駕（手動飛行）' : '開啟自駕完成航線';
+            }
+        }
+
+        // ---- 台灣／日本 3D 地形、機場建築與遠景剪影 ----
+        function routeShapeGeometry(poly, depth) {
+            const shape = new THREE.Shape();
+            poly.forEach(([x, z], i) => {
+                if (i === 0) shape.moveTo(x, -z);
+                else shape.lineTo(x, -z);
+            });
+            shape.closePath();
+            const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+            geo.rotateX(-Math.PI / 2); // shape 的 +y 轉成世界 -z（北方），擠出深度轉成高度
+            return geo;
+        }
+        function scaledRoutePolygon(poly, k) {
+            let cx = 0, cz = 0;
+            poly.forEach(([x, z]) => { cx += x; cz += z; });
+            cx /= poly.length; cz /= poly.length;
+            return poly.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
+        }
+        function makeRouteLabel(isl) {
+            const cv = document.createElement('canvas');
+            cv.width = 1024; cv.height = 256;
+            const c = cv.getContext('2d');
+            c.clearRect(0, 0, cv.width, cv.height);
+            c.textAlign = 'center';
+            c.font = '900 92px "Noto Sans TC", sans-serif';
+            c.lineWidth = 16; c.strokeStyle = 'rgba(8,47,73,0.88)';
+            const lines = isl.labelText.split('\n');
+            c.strokeText(lines[0], 512, 102); c.fillStyle = '#ffffff'; c.fillText(lines[0], 512, 102);
+            c.font = '800 58px "Noto Sans TC", sans-serif';
+            c.lineWidth = 12; c.strokeText(lines[1], 512, 196); c.fillStyle = '#fde68a'; c.fillText(lines[1], 512, 196);
+            const tex = new THREE.CanvasTexture(cv);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+            sprite.position.set(isl.labelPos[0], 620, isl.labelPos[1]);
+            sprite.scale.set(1900, 475, 1);
+            return sprite;
+        }
+        function buildParkedPlane(color) {
+            const g = new THREE.Group();
+            const white = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            const accent = new THREE.MeshLambertMaterial({ color });
+            const bodyGeo = new THREE.CylinderGeometry(2.2, 2.2, 30, 14);
+            bodyGeo.rotateX(Math.PI / 2);
+            const body = new THREE.Mesh(bodyGeo, white);
+            body.position.y = 4;
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(28, 0.7, 4.5), accent);
+            wing.position.set(0, 4.4, 1);
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7, 4), accent);
+            tail.position.set(0, 8, 14);
+            g.add(body, wing, tail);
+            return g;
+        }
+        function buildRouteAirport(group, isl) {
+            const A = styleAssets(isl.style);
+            const local = new THREE.Group();
+            local.rotation.y = isl.runwayRot;
+            group.add(local);
+            const concrete = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+            const terminalMat = new THREE.MeshLambertMaterial({ color: isl.country === 'taiwan' ? 0xe0f2fe : 0xf1f5f9 });
+            const glassMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
+            const accentMat = new THREE.MeshLambertMaterial({ color: isl.country === 'taiwan' ? 0x16a34a : 0xdc2626 });
+            if (isl.country === 'japan') {
+                const slab = new THREE.Mesh(new THREE.BoxGeometry(STRIP_HALF_W * 2 + 8, 0.45, isl.stripHalfL * 2 + 8), A.slabMat);
+                slab.position.y = BIG_STRIP_Y - 0.2;
+                const pg = new THREE.PlaneGeometry(STRIP_HALF_W * 2, isl.stripHalfL * 2);
+                pg.rotateX(-Math.PI / 2);
+                const strip = new THREE.Mesh(pg, A.stripMat);
+                strip.position.y = BIG_STRIP_Y + 0.04;
+                const apron = new THREE.Mesh(new THREE.BoxGeometry(300, 0.35, 520), concrete);
+                apron.position.set(-185, BIG_LAND_Y + 0.05, 0);
+                local.add(slab, strip, apron);
+            }
+            const side = isl.country === 'taiwan' ? 1 : -1;
+            const terminal = new THREE.Mesh(new THREE.BoxGeometry(92, 30, 330), terminalMat);
+            terminal.position.set(side * 205, BIG_LAND_Y + 15, -20);
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(94, 13, 332), glassMat);
+            glass.position.set(side * 205, BIG_LAND_Y + 19, -20);
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(104, 5, 348), accentMat);
+            roof.position.set(side * 205, BIG_LAND_Y + 32.5, -20);
+            local.add(terminal, glass, roof);
+            for (const z of [-125, -45, 45, 125]) {
+                const bridge = new THREE.Mesh(new THREE.BoxGeometry(105, 8, 13), terminalMat);
+                bridge.position.set(side * 112, BIG_LAND_Y + 10, z);
+                bridge.rotation.y = side * 0.12;
+                local.add(bridge);
+            }
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(18, 58, 18), terminalMat);
+            tower.position.set(side * 310, BIG_LAND_Y + 29, 205);
+            const cab = new THREE.Mesh(new THREE.BoxGeometry(30, 13, 30), glassMat);
+            cab.position.set(side * 310, BIG_LAND_Y + 63, 205);
+            local.add(tower, cab);
+            const parked = buildParkedPlane(isl.country === 'taiwan' ? 0x16a34a : 0xdc2626);
+            parked.position.set(side * 128, BIG_LAND_Y, 92);
+            parked.rotation.y = side * 0.25;
+            local.add(parked);
+        }
+        function buildRouteIslandMesh(isl) {
+            if (isl.mesh || !scene) return;
+            const info = STYLE_INFO[isl.style];
+            const g = new THREE.Group();
+            g.position.set(isl.x, 0, isl.z);
+            const landMat = new THREE.MeshLambertMaterial({ color: info.plat, side: THREE.DoubleSide });
+            const beachMat = new THREE.MeshLambertMaterial({ color: info.rim, side: THREE.DoubleSide });
+            for (const poly of isl.polygons) {
+                const beach = new THREE.Mesh(routeShapeGeometry(scaledRoutePolygon(poly, 1.035), 4.2), beachMat);
+                beach.position.y = -2.7;
+                const land = new THREE.Mesh(routeShapeGeometry(poly, 6), landMat);
+                land.position.y = -3;
+                g.add(beach, land);
+            }
+            const F = isl.features;
+            const mountainMat = new THREE.MeshLambertMaterial({ color: info.feat });
+            const snowMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            for (const c of F.cones) {
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(c.rt, c.r, c.h, 22), mountainMat);
+                m.position.set(c.x, BIG_LAND_Y + c.h / 2, c.z);
+                g.add(m);
+                if (c.kind === 'fuji') {
+                    const cap = new THREE.Mesh(new THREE.ConeGeometry(190, 150, 22), snowMat);
+                    cap.position.set(c.x, BIG_LAND_Y + c.h - 35, c.z);
+                    g.add(cap);
+                }
+            }
+            const cityM = [], cityC = [];
+            for (const b of F.boxes) {
+                const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 - BIG_LAND_Y;
+                cityM.push(instM((b.x0 + b.x1) / 2, BIG_LAND_Y + h / 2, (b.z0 + b.z1) / 2, w, h, d, 0));
+                cityC.push(BLD_COLORS[b.c || 0]);
+            }
+            const city = makeInstancedColored(SharedAssets.unitBox, new THREE.MeshLambertMaterial({ color: 0xffffff }), cityM, cityC);
+            if (city) g.add(city);
+            // 森林：確定性散布在陸地多邊形內，避開跑道走廊與機場
+            const treeM = [], treeC = [];
+            const treeColors = [0x166534, 0x15803d, 0x22c55e, 0x365314].map(c => new THREE.Color(c));
+            let seed = isl.country === 'taiwan' ? 18001 : 19001;
+            for (const poly of isl.polygons) {
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                poly.forEach(([x, z]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); });
+                let placed = 0;
+                for (let tries = 0; tries < 420 && placed < 95; tries++) {
+                    seed += 17;
+                    const x = minX + hash2D(seed, seed * 3, 1811) * (maxX - minX);
+                    const z = minZ + hash2D(seed * 5, seed, 1812) * (maxZ - minZ);
+                    if (!pointInPolygon(x, z, poly)) continue;
+                    const cosR = Math.cos(isl.runwayRot), sinR = Math.sin(isl.runwayRot);
+                    const lat = x * cosR - z * sinR, along = x * sinR + z * cosR;
+                    if (Math.abs(lat) < 230 && Math.abs(along) < 760) continue;
+                    if (Math.hypot(x, z) < 520) continue;
+                    if (F.cones.some(c => Math.hypot(x - c.x, z - c.z) < c.r * 0.58)) continue;
+                    const h = 20 + hash2D(seed, 7, 1813) * 22;
+                    treeM.push(instM(x, BIG_LAND_Y + h / 2, z, 8 + h * 0.18, h, 8 + h * 0.18, hash2D(seed, 9, 1814) * Math.PI));
+                    treeC.push(treeColors[seed % treeColors.length]);
+                    placed++;
+                }
+            }
+            const trees = makeInstancedColored(SharedAssets.unitCone, new THREE.MeshLambertMaterial({ color: 0xffffff }), treeM, treeC);
+            if (trees) g.add(trees);
+            buildRouteAirport(g, isl);
+            g.add(makeRouteLabel(isl));
+            scene.add(g);
+            isl.mesh = g;
+        }
+        function buildRouteProxy(isl) {
+            const info = STYLE_INFO[isl.style];
+            const gMat = new THREE.MeshBasicMaterial({ color: info.proxyG, fog: false, side: THREE.DoubleSide });
+            const fMat = new THREE.MeshBasicMaterial({ color: info.proxyF, fog: false });
+            const group = new THREE.Group();
+            for (const poly of isl.polygons) {
+                const m = new THREE.Mesh(routeShapeGeometry(poly, 110), gMat);
+                m.position.y = -52;
+                group.add(m);
+            }
+            for (const c of isl.features.cones) {
+                const h = c.h * 1.45;
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(c.rt, Math.max(c.r, 1), h, 10), fMat);
+                m.position.set(c.x, BIG_LAND_Y + h / 2, c.z);
+                group.add(m);
+            }
+            group.visible = false;
+            scene.add(group);
+            isl.proxy = { group, gMat, fMat, c0: new THREE.Color(info.proxyG), c1: new THREE.Color(info.proxyF) };
+            proxyList.push(isl);
+        }
+        let routeGuide = null;
+        function ensureRouteGuide() {
+            if (!scene) return;
+            if (!routeGuide) {
+                routeGuide = new THREE.Group();
+                const a = ROUTE_AIRPORTS[0], b = ROUTE_AIRPORTS[1];
+                const pts = [];
+                for (let i = 0; i <= 48; i++) {
+                    const t = i / 48;
+                    const bow = Math.sin(t * Math.PI) * 1800;
+                    pts.push(new THREE.Vector3(
+                        a.x + (b.x - a.x) * t + bow * 0.55,
+                        850 + Math.sin(t * Math.PI) * 80,
+                        a.z + (b.z - a.z) * t - bow * 0.35));
+                }
+                const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+                const line = new THREE.Line(lineGeo, new THREE.LineDashedMaterial({
+                    color: 0x67e8f9, transparent: true, opacity: 0.42, dashSize: 260, gapSize: 190, fog: true
+                }));
+                line.computeLineDistances();
+                routeGuide.add(line);
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.38, fog: true });
+                for (let i = 1; i < 7; i++) {
+                    const p = pts[i * 7];
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(95, 4, 8, 36), ringMat);
+                    ring.position.copy(p);
+                    ring.lookAt(pts[Math.min(48, i * 7 + 2)]);
+                    routeGuide.add(ring);
+                }
+                scene.add(routeGuide);
+            }
+            routeGuide.visible = gameMode === 'airliner';
+        }
 
         const bigIslandCache = new Map();
         function getBigIsland(ci, cj) {
@@ -6229,6 +6990,8 @@
 
         function getIslandByKey(key) {
             if (key === 'airport') return AIRPORT_ISLAND;
+            const route = ROUTE_AIRPORTS.find(isl => isl.key === key);
+            if (route) return route;
             const p = String(key).split(',');
             if (p.length !== 2) return null;
             return getBigIsland(parseInt(p[0], 10), parseInt(p[1], 10));
@@ -6665,6 +7428,7 @@
         const _hazeCol = new THREE.Color(0x7dd3fc);
 
         function buildIslandProxy(isl) {
+            if (isl.route) { buildRouteProxy(isl); return; }
             const info = STYLE_INFO[isl.style];
             const F = generateIslandFeatures(isl);
             const gMat = new THREE.MeshBasicMaterial({ color: info.proxyG, fog: false });
@@ -6711,7 +7475,7 @@
                 const p = isl.proxy;
                 const dx = isl.x - px, dz = isl.z - pz;
                 const D = Math.hypot(dx, dz);
-                if (D < 2200 || D > 52000) { p.group.visible = false; continue; }
+                if (D < (isl.route ? 6500 : 2200) || D > 52000 || (isl.route && gameMode !== 'airliner')) { p.group.visible = false; continue; }
                 const s = Math.min(1, 4300 / D);
                 p.group.visible = true;
                 p.group.position.set(px + dx * s, py - py * s, pz + dz * s);
@@ -6759,20 +7523,46 @@
                     }
                     if (D < isl.reach + 1500) { generateIslandFeatures(isl); bigNear.push(isl); }
                 };
-                handle(AIRPORT_ISLAND, true);
-                for (let di = -2; di <= 2; di++) {
-                    for (let dj = -2; dj <= 2; dj++) {
-                        const isl = getBigIsland(ci0 + di, cj0 + dj);
-                        if (isl) handle(isl, false);
-                    }
-                }
-                // 清掉太遠的快取
-                for (const [key, isl] of bigIslandCache) {
-                    if (Math.abs(isl.ci - ci0) > 4 || Math.abs(isl.cj - cj0) > 4) {
+                if (gameMode === 'airliner') {
+                    // 客機模式使用專用台灣⇄日本世界：隱藏隨機島嶼，只載入兩國地形與航線
+                    bigBuildQueue.length = 0;
+                    for (const isl of bigIslandCache.values()) {
+                        isl.queued = false;
                         if (isl.mesh) removeBigIslandMesh(isl);
                         if (isl.proxy) disposeProxy(isl);
-                        if (navTarget === isl) navTarget = null;
-                        bigIslandCache.delete(key);
+                    }
+                    for (const isl of ROUTE_AIRPORTS) {
+                        const D = Math.hypot(isl.x - px, isl.z - pz);
+                        if (render) {
+                            if (!isl.mesh) buildRouteIslandMesh(isl);
+                            if (isl.mesh) isl.mesh.visible = D < 7000;
+                            if (D >= 6500 && D < 52000 && !isl.proxy) buildRouteProxy(isl);
+                            else if ((D < 6500 || D > 60000) && isl.proxy) disposeProxy(isl);
+                        }
+                        if (D < isl.reach + 2000) bigNear.push(isl);
+                    }
+                    ensureRouteGuide();
+                } else {
+                    for (const isl of ROUTE_AIRPORTS) {
+                        if (isl.mesh) isl.mesh.visible = false;
+                        if (isl.proxy) disposeProxy(isl);
+                    }
+                    if (routeGuide) routeGuide.visible = false;
+                    handle(AIRPORT_ISLAND, true);
+                    for (let di = -2; di <= 2; di++) {
+                        for (let dj = -2; dj <= 2; dj++) {
+                            const isl = getBigIsland(ci0 + di, cj0 + dj);
+                            if (isl) handle(isl, false);
+                        }
+                    }
+                    // 清掉太遠的快取
+                    for (const [key, isl] of bigIslandCache) {
+                        if (Math.abs(isl.ci - ci0) > 4 || Math.abs(isl.cj - cj0) > 4) {
+                            if (isl.mesh) removeBigIslandMesh(isl);
+                            if (isl.proxy) disposeProxy(isl);
+                            if (navTarget === isl) navTarget = null;
+                            bigIslandCache.delete(key);
+                        }
                     }
                 }
                 computeNextIsland();
@@ -6791,6 +7581,9 @@
 
         // ---- 導航 / 地圖 ----
         function islandsInRange(x, z, range) {
+            if (gameMode === 'airliner') {
+                return ROUTE_AIRPORTS.filter(isl => Math.hypot(isl.x - x, isl.z - z) <= range + isl.reach);
+            }
             const out = [AIRPORT_ISLAND];
             const c0 = Math.floor((x - range) / BIG_CELL) - 1, c1 = Math.ceil((x + range) / BIG_CELL) + 1;
             const d0 = Math.floor((z - range) / BIG_CELL) - 1, d1 = Math.ceil((z + range) / BIG_CELL) + 1;
@@ -6805,6 +7598,11 @@
 
         function computeNextIsland() {
             const px = plane.position.x, pz = plane.position.z;
+            if (gameMode === 'airliner') {
+                nextIsland = airlinerDest || ROUTE_AIRPORTS[1];
+                nextIslandDist = Math.hypot(nextIsland.x - px, nextIsland.z - pz);
+                return;
+            }
             let best = null, bd = Infinity, prevDist = Infinity;
             const list = islandsInRange(px, pz, 60000);
             for (let i = 0; i < list.length; i++) {
@@ -6833,6 +7631,7 @@
         }
 
         function navCheck() {
+            if (gameMode === 'airliner') return; // 航線目的地由登機／下機狀態機切換，不在接地時清除
             if (navTarget && plane.onGround && islandEllipseValue(navTarget, plane.position.x, plane.position.z) < 1) {
                 showToast(`🏝️ 已抵達 ${navTarget.name}`, 2200);
                 navTarget = null;
@@ -6854,17 +7653,32 @@
         }
 
         function drawMinimapBigIslands(ctx, scale, cx) {
+            ctx.save();
+            ctx.beginPath(); ctx.arc(0, 0, cx, 0, Math.PI * 2); ctx.clip();
             for (let i = 0; i < bigNear.length; i++) {
                 const isl = bigNear[i];
                 const sx = (isl.x - plane.position.x) * scale, sz = (isl.z - plane.position.z) * scale;
-                if (Math.hypot(sx, sz) - Math.max(isl.rx, isl.rz) * scale > cx) continue;
+                if (Math.hypot(sx, sz) - Math.max(isl.rx, isl.rz) * scale > cx && !isl.route) continue;
                 ctx.fillStyle = STYLE_INFO[isl.style].mapColor;
-                ctx.globalAlpha = 0.8;
-                ctx.beginPath();
-                ctx.ellipse(sx, sz, isl.rx * scale, isl.rz * scale, -isl.rot, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.globalAlpha = 0.85;
+                if (isl.route) {
+                    for (const poly of isl.polygons) {
+                        ctx.beginPath();
+                        poly.forEach(([x, z], idx) => {
+                            const px2 = (isl.x + x - plane.position.x) * scale;
+                            const pz2 = (isl.z + z - plane.position.z) * scale;
+                            if (idx === 0) ctx.moveTo(px2, pz2); else ctx.lineTo(px2, pz2);
+                        });
+                        ctx.closePath(); ctx.fill();
+                    }
+                } else {
+                    ctx.beginPath();
+                    ctx.ellipse(sx, sz, isl.rx * scale, isl.rz * scale, -isl.rot, 0, Math.PI * 2);
+                    ctx.fill();
+                }
                 ctx.globalAlpha = 1;
             }
+            ctx.restore();
             if (gameMode === 'free' || gameMode === 'airliner') {
                 const t = navIsland();
                 if (t) {
@@ -6920,6 +7734,10 @@
         }
 
         function mapPick(arg) {
+            if (gameMode === 'airliner') {
+                showToast('✈️ 客機航線固定為台灣桃園 ⇄ 日本東京羽田', 2200);
+                return;
+            }
             let isl = (typeof arg === 'string') ? getIslandByKey(arg) : arg;
             if (isl && navTarget === isl) isl = null; // 再點一次取消
             navTarget = isl;
@@ -6959,9 +7777,33 @@
             for (let i = 0; i < list.length; i++) {
                 const isl = list[i];
                 const sx = W / 2 + (isl.x - px) * sc, sy = H / 2 + (isl.z - pz) * sc;
-                if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
+                if (!isl.route && (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60)) continue;
                 const col = STYLE_INFO[isl.style].mapColor;
-                if (isl.style === 'airport') { // 機場島：等腰直角三角形
+                if (isl.route) {
+                    // 台灣／日本以真實輪廓繪製，不用橢圓代替
+                    g.fillStyle = col;
+                    g.globalAlpha = 0.92;
+                    for (const poly of isl.polygons) {
+                        g.beginPath();
+                        poly.forEach(([x, z], idx) => {
+                            const mx = W / 2 + (isl.x + x - px) * sc;
+                            const my = H / 2 + (isl.z + z - pz) * sc;
+                            if (idx === 0) g.moveTo(mx, my); else g.lineTo(mx, my);
+                        });
+                        g.closePath(); g.fill();
+                        g.globalAlpha = 1;
+                        g.strokeStyle = 'rgba(255,255,255,0.85)';
+                        g.lineWidth = 1.2 * u;
+                        g.stroke();
+                        g.globalAlpha = 0.92;
+                    }
+                    g.globalAlpha = 1;
+                    const axisX = Math.sin(isl.runwayRot) * isl.stripHalfL * sc;
+                    const axisY = Math.cos(isl.runwayRot) * isl.stripHalfL * sc;
+                    g.strokeStyle = '#ffffff';
+                    g.lineWidth = 2.4 * u;
+                    g.beginPath(); g.moveTo(sx - axisX, sy - axisY); g.lineTo(sx + axisX, sy + axisY); g.stroke();
+                } else if (isl.style === 'airport') { // 機場島：等腰直角三角形
                     const a = 10 * u;
                     g.fillStyle = col;
                     g.strokeStyle = '#ffffff';
@@ -7046,7 +7888,9 @@
             const km = (m) => (m / 1000).toFixed(1);
             const nx = domEl('map-next');
             if (nextIsland) {
-                nx.innerHTML = `🧭 距離下一座島嶼：<b class="text-amber-300 text-sm">${km(nextIslandDist)} km</b><br>${nextIsland.name}（${STYLE_INFO[nextIsland.style].label}，${bearingLabel(nextIsland.x - px, nextIsland.z - pz)}方）`;
+                nx.innerHTML = gameMode === 'airliner'
+                    ? `✈️ 航線目的地：<b class="text-amber-300 text-sm">${km(nextIslandDist)} km</b><br>${nextIsland.name}（${STYLE_INFO[nextIsland.style].label}，${bearingLabel(nextIsland.x - px, nextIsland.z - pz)}方）`
+                    : `🧭 距離下一座島嶼：<b class="text-amber-300 text-sm">${km(nextIslandDist)} km</b><br>${nextIsland.name}（${STYLE_INFO[nextIsland.style].label}，${bearingLabel(nextIsland.x - px, nextIsland.z - pz)}方）`;
             } else {
                 nx.textContent = '🧭 附近沒有其他島嶼';
             }
@@ -7056,7 +7900,7 @@
             } else {
                 tg.textContent = '🎯 導航目標：自動（最近的島嶼）';
             }
-            setHidden('map-clear', !navTarget);
+            setHidden('map-clear', !navTarget || gameMode === 'airliner');
 
             const list = islandsInRange(px, pz, 80000)
                 .map(isl => ({ isl, d: Math.hypot(isl.x - px, isl.z - pz) }))
