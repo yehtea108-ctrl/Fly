@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.6</title>
-    <meta name="game-version" content="v2.0.6">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.7</title>
+    <meta name="game-version" content="v2.0.7">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2229,7 +2229,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.0.6';
+        const GAME_VERSION = 'v2.0.7';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -7455,7 +7455,7 @@
                 (phase === 'deplaning' ? 1 : THREE.MathUtils.clamp(1 - dist / total, 0, 1));
             const labels = {
                 boarding: ['登機中', '乘客登機'], clearance: ['塔台放行中', '後推／滑行'],
-                cleared: ['已放行', '等待起飛'], enroute: ['飛行中', dist < 6500 ? '進場降落' : (plane.vy < -2.5 ? '下降中' : (plane.position.y > 700 ? '高空巡航' : (plane.vy > 2.5 ? '爬升中' : '巡航中')))],
+                cleared: ['已放行', '等待起飛'], enroute: ['飛行中', dist > 35000 ? '爬升中' : (dist > 9000 ? '高空巡航' : (dist > 6500 ? '下降中' : '進場降落'))],
                 arrived: ['已抵達', '滑行停妥'], deplaning: ['下機中', '乘客下機']
             };
             const label = labels[phase] || ['航線準備', '準備中'];
