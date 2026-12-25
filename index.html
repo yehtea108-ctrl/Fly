@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.2</title>
-    <meta name="game-version" content="v2.0.2">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.3</title>
+    <meta name="game-version" content="v2.0.3">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1167,6 +1167,13 @@
             background: linear-gradient(180deg, rgba(5,15,34,0.82), rgba(5,15,34,0.90));
         }
         #throttle-fill { opacity: 0.30; }
+
+        /* v2.0.3：航線面板縮小、提示上移，不遮空速與提示 */
+        #combo-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 11.5rem); }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #route-panel { transform: scale(0.9); transform-origin: top left; }
+            #combo-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 10.5rem); }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2179,7 +2186,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.0.2';
+        const GAME_VERSION = 'v2.0.3';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4408,7 +4415,7 @@
         const TURBO_UNLOCK = 0.25;
 
         function updateTurbo(dt) {
-            const want = input.boost && plane.throttle > 0.25;
+            const want = input.boost && plane.throttle > 0.25 && plane.damagedEngines === 0;
             if (plane.turboLocked && plane.turbo >= TURBO_UNLOCK) plane.turboLocked = false;
             plane.boost = want && !plane.turboLocked && plane.turbo > 0;
             if (plane.boost) {
@@ -4444,6 +4451,8 @@
         let flameLevel = 0;
         const EMBER_COUNT = 90;
         let embers = null;
+        let engineSmoke = null;
+        const SMOKE_COUNT = 130;
 
         function initThrustWaves() {
             if (!scene || thrustFlame) return;
@@ -4480,6 +4489,46 @@
             embers.points.frustumCulled = false;
             embers.points.visible = false;
             scene.add(embers.points);
+            // 損壞引擎黑煙
+            const smokePos = new Float32Array(SMOKE_COUNT * 3);
+            const smokeGeo = new THREE.BufferGeometry();
+            smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+            const smokeMat = new THREE.PointsMaterial({
+                color: 0x1f2937, size: 2.6, transparent: true, opacity: 0.55,
+                depthWrite: false, fog: false
+            });
+            engineSmoke = { points: new THREE.Points(smokeGeo, smokeMat), mat: smokeMat,
+                life: new Float32Array(SMOKE_COUNT), vel: new Float32Array(SMOKE_COUNT * 3) };
+            engineSmoke.points.frustumCulled = false;
+            engineSmoke.points.visible = false;
+            scene.add(engineSmoke.points);
+        }
+
+        function updateEngineSmoke(dt) {
+            if (!engineSmoke) return;
+            if (plane.damagedEngines <= 0) { engineSmoke.points.visible = false; return; }
+            const arr = engineSmoke.points.geometry.attributes.position.array;
+            _v2.set(0, 0, 1).applyQuaternion(plane.quaternion);
+            const sideX = plane.damagedSide * Math.min(4.6, plane.wingSpan * 0.18);
+            _v1.set(sideX, -0.6, 1.8).applyQuaternion(plane.quaternion).add(plane.position);
+            for (let i = 0; i < SMOKE_COUNT; i++) {
+                engineSmoke.life[i] -= dt;
+                if (engineSmoke.life[i] <= 0) {
+                    engineSmoke.life[i] = 0.7 + Math.random() * 1.1;
+                    arr[i * 3] = _v1.x + (Math.random() - 0.5) * 1.4;
+                    arr[i * 3 + 1] = _v1.y + (Math.random() - 0.5) * 1.4;
+                    arr[i * 3 + 2] = _v1.z + (Math.random() - 0.5) * 1.4;
+                    const sp = 14 + Math.random() * 16;
+                    engineSmoke.vel[i * 3] = _v2.x * sp + (Math.random() - 0.5) * 4;
+                    engineSmoke.vel[i * 3 + 1] = _v2.y * sp + 2.5 + Math.random() * 3;
+                    engineSmoke.vel[i * 3 + 2] = _v2.z * sp + (Math.random() - 0.5) * 4;
+                }
+                arr[i * 3] += engineSmoke.vel[i * 3] * dt;
+                arr[i * 3 + 1] += engineSmoke.vel[i * 3 + 1] * dt;
+                arr[i * 3 + 2] += engineSmoke.vel[i * 3 + 2] * dt;
+            }
+            engineSmoke.points.geometry.attributes.position.needsUpdate = true;
+            engineSmoke.points.visible = true;
         }
 
         function resetThrustWaves() {
@@ -5262,6 +5311,7 @@
             if (!useFallback2D) {
                 updateTrails();
                 updateThrustWaves(dt);
+                updateEngineSmoke(dt);
                 updateGear(dt);
             }
 
@@ -7354,7 +7404,7 @@
                 (phase === 'deplaning' ? 1 : THREE.MathUtils.clamp(1 - dist / total, 0, 1));
             const labels = {
                 boarding: ['登機中', '乘客登機'], clearance: ['塔台放行中', '後推／滑行'],
-                cleared: ['已放行', '等待起飛'], enroute: ['飛行中', plane.position.y > 700 ? '高空巡航' : (dist < 6500 ? '進場降落' : '爬升／巡航')],
+                cleared: ['已放行', '等待起飛'], enroute: ['飛行中', dist < 6500 ? '進場降落' : (plane.vy < -2.5 ? '下降中' : (plane.position.y > 700 ? '高空巡航' : (plane.vy > 2.5 ? '爬升中' : '巡航中')))],
                 arrived: ['已抵達', '滑行停妥'], deplaning: ['下機中', '乘客下機']
             };
             const label = labels[phase] || ['航線準備', '準備中'];
