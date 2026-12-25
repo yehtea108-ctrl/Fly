@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.1</title>
-    <meta name="game-version" content="v1.8.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.2</title>
+    <meta name="game-version" content="v1.8.2">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1612,7 +1612,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.1';
+        const GAME_VERSION = 'v1.8.2';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -2843,25 +2843,76 @@
                 const body = new THREE.Mesh(streamlinedBodyGeometry(1.85, 23), mat(0xf8fafc));
                 body.position.set(0, 0.35, 0.4);
                 group.add(body);
-                // 側面貼圖：航司名稱 + 窗戶列 + 腰線
+                // 側面貼圖：航司名稱 + 窗戶列 + 腰線。
+                // 不用平面硬貼：依流線機身半徑逐段產生弧面，貼圖跟著機身曲率與尾部收細走，
+                // 避免從後方看到兩片浮在機身外的白色平板。
                 const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128;
                 const c2 = cv.getContext('2d');
                 c2.clearRect(0, 0, 1024, 128);
                 c2.fillStyle = '#' + new THREE.Color(C).getHexString();
-                c2.font = 'bold 54px sans-serif';
-                c2.fillText(sh.label, 30, 58);
-                c2.fillRect(0, 96, 1024, 14);
+                let labelSize = 54;
+                c2.font = `bold ${labelSize}px sans-serif`;
+                while (c2.measureText(sh.label).width > 340 && labelSize > 30) {
+                    labelSize -= 3;
+                    c2.font = `bold ${labelSize}px sans-serif`;
+                }
+                c2.fillText(sh.label, 24, 56);
+                c2.fillRect(0, 104, 1024, 10);
                 c2.fillStyle = '#1e293b';
-                for (let i = 0; i < 34; i++) c2.fillRect(300 + i * 20, 34, 11, 14);
+                for (let i = 0; i < 28; i++) c2.fillRect(392 + i * 21, 38, 11, 15);
                 const tex = new THREE.CanvasTexture(cv);
+                tex.anisotropy = 4;
+                const profileCtrl = [[0, 0.10], [0.05, 0.58], [0.14, 0.90], [0.30, 1.0], [0.52, 0.95], [0.74, 0.76], [0.90, 0.50], [1, 0.20]];
+                const bodyRadiusAt = (z) => {
+                    const t = THREE.MathUtils.clamp((z - 0.4) / 23 + 0.5, 0, 1);
+                    for (let i = 1; i < profileCtrl.length; i++) {
+                        if (t <= profileCtrl[i][0]) {
+                            const [t0, r0] = profileCtrl[i - 1];
+                            const [t1, r1] = profileCtrl[i];
+                            const k = (t - t0) / Math.max(0.0001, t1 - t0);
+                            const smooth = k * k * (3 - 2 * k);
+                            return (r0 + (r1 - r0) * smooth) * 1.85;
+                        }
+                    }
+                    return 0.2 * 1.85;
+                };
+                const curvedDecalGeometry = (side) => {
+                    const z0 = -7.2, z1 = 7.6, zSeg = 56, aSeg = 10;
+                    const centerAngle = side > 0 ? 0.22 : Math.PI - 0.22;
+                    const halfArc = 0.34;
+                    const positions = [], uvs = [], indices = [];
+                    for (let iz = 0; iz <= zSeg; iz++) {
+                        const z = z0 + (z1 - z0) * iz / zSeg;
+                        const r = bodyRadiusAt(z) + 0.035;
+                        for (let ia = 0; ia <= aSeg; ia++) {
+                            const angle = centerAngle + halfArc - (halfArc * 2) * ia / aSeg;
+                            positions.push(Math.cos(angle) * r, 0.35 + Math.sin(angle) * r, z);
+                            uvs.push(iz / zSeg, 1 - ia / aSeg);
+                        }
+                    }
+                    for (let iz = 0; iz < zSeg; iz++) {
+                        for (let ia = 0; ia < aSeg; ia++) {
+                            const a = iz * (aSeg + 1) + ia;
+                            const b = a + aSeg + 1;
+                            indices.push(a, b, a + 1, b, b + 1, a + 1);
+                        }
+                    }
+                    const geo = new THREE.BufferGeometry();
+                    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                    geo.setIndex(indices);
+                    geo.computeVertexNormals();
+                    return geo;
+                };
                 [-1, 1].forEach(side => {
                     const decal = new THREE.Mesh(
-                        new THREE.PlaneGeometry(17.5, 2.0),
-                        new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+                        curvedDecalGeometry(side),
+                        new THREE.MeshBasicMaterial({
+                            map: tex, transparent: true, alphaTest: 0.08, depthWrite: false,
+                            side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2
+                        })
                     );
-                    decal.position.set(side * 1.82, 0.8, 0.2);
-                    decal.rotation.y = side * Math.PI / 2;
-                    if (side < 0) decal.scale.x = -1;
+                    decal.renderOrder = 2;
                     group.add(decal);
                 });
                 // 駕駛艙窗
