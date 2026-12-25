@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.0</title>
-    <meta name="game-version" content="v2.0.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.1</title>
+    <meta name="game-version" content="v2.0.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2179,7 +2179,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.0.0';
+        const GAME_VERSION = 'v2.0.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -2537,6 +2537,7 @@
             assistMult: 1.0,
             climbBonus: 28,
             engineType: 'prop',
+            engineCount: 1, damagedEngines: 0, engineHeat: 0, damagedSide: 0, heatWarned: 0,
             flightAssist: true,
             invertY: false,
             // ---- 地面 / 水面起降 ----
@@ -4051,6 +4052,13 @@
             const _gl = document.getElementById('gear-label'); if (_gl) _gl.textContent = '起落架:放';
             plane.turbo = 1;
             plane.turboLocked = false;
+            plane.engineCount = (resetSpec.shape && resetSpec.shape.airliner) ? 2
+                : (/四/.test(resetSpec.name + resetSpec.engineLabel) ? 4
+                : (/雙/.test(resetSpec.name + resetSpec.engineLabel) ? 2 : 1));
+            plane.damagedEngines = 0;
+            plane.engineHeat = 0;
+            plane.damagedSide = 0;
+            plane.heatWarned = 0;
             resetThrustWaves();
             updateTurboUI();
 
@@ -4593,7 +4601,7 @@
             const Vr = plane.minSpeed * 1.2;
             const eff = Math.max(0, (plane.throttle - 0.12) / 0.88);
 
-            let accel = eff * 6.2 * (plane.maxSpeed / 98) * (plane.boost ? 1.35 : 1);
+            let accel = eff * engineThrustFactor() * 6.2 * (plane.maxSpeed / 98) * (plane.boost ? 1.35 : 1);
             if (water) accel *= 0.85;
             const drag = water ? 0.05 * plane.speed + 0.4 : 0.012 * plane.speed + 0.2;
             const brake = (eff < 0.02 && plane.speed > 0) ? (water ? 0.5 : (autopilot.on && autopilot.phase === 'rollout' ? 5.2 : 2.4)) : 0; // 油門收到底 = 煞車；自駕降落滑行加強煞車
@@ -4639,6 +4647,12 @@
         function updateAirPhysics(dt, rawPitch, rawRoll, rawYaw) {
             plane.grace = Math.max(0, plane.grace - dt);
 
+            // 引擎損壞不平衡：往損壞側偏滾與偏航，需反打修正
+            if (plane.damagedEngines > 0 && plane.damagedEngines < plane.engineCount) {
+                const imbalance = plane.damagedSide * 0.16 * (plane.damagedEngines / plane.engineCount) * 2;
+                rawRoll = THREE.MathUtils.clamp(rawRoll + imbalance, -1, 1);
+                rawYaw = THREE.MathUtils.clamp(rawYaw + imbalance * 0.7, -1, 1);
+            }
             plane.pitchRate = THREE.MathUtils.lerp(plane.pitchRate, rawPitch * 1.48 * plane.pitchMult, dt * 6.2);
             plane.rollRate = THREE.MathUtils.lerp(plane.rollRate, rawRoll * 2.25 * plane.rollMult, dt * 6.2);
 
@@ -4665,7 +4679,8 @@
 
             _v1.set(0, 0, -1).applyQuaternion(plane.quaternion);
             const targetMax = plane.boost ? plane.boostMaxSpeed : plane.maxSpeed;
-            let targetSpeed = plane.minSpeed * 0.8 + plane.throttle * (targetMax - plane.minSpeed * 0.8);
+            const effThrottle = 0.12 + (plane.throttle - 0.12) * engineThrustFactor();
+            let targetSpeed = plane.minSpeed * 0.8 + effThrottle * (targetMax - plane.minSpeed * 0.8);
             targetSpeed -= _v1.y * plane.climbBonus;
             // 陡峭/垂直爬升：重力額外拖慢速度，拉太陡又沒速度就會失速
             if (_v1.y > 0.45) targetSpeed -= (_v1.y - 0.45) * 85;
@@ -5143,7 +5158,43 @@
             return { pitch: autopilot.outPitch, roll: autopilot.outRoll, yaw: autopilot.outYaw };
         }
 
+        function engineThrustFactor() {
+            return Math.max(0, (plane.engineCount - plane.damagedEngines) / Math.max(1, plane.engineCount));
+        }
+        function updateEngineHeat(dt) {
+            if (plane.damagedEngines >= plane.engineCount) return;
+            if (plane.throttle >= 0.99 && !routeGroundLocked()) {
+                plane.engineHeat += dt * (100 / 22); // MAX 約 22 秒過熱
+                if (plane.engineHeat >= 70 && plane.heatWarned < 1) {
+                    plane.heatWarned = 1;
+                    showToast('🌡️ 引擎溫度過高！請降低油門', 2600);
+                }
+                if (plane.engineHeat >= 90 && plane.heatWarned < 2) {
+                    plane.heatWarned = 2;
+                    showToast('🔥 引擎即將過熱損壞！立刻收油門', 2600);
+                }
+                if (plane.engineHeat >= 100) {
+                    plane.damagedEngines++;
+                    if (plane.damagedSide === 0) plane.damagedSide = Math.random() < 0.5 ? -1 : 1;
+                    plane.engineHeat = 45;
+                    plane.heatWarned = 0;
+                    const sideName = plane.damagedSide < 0 ? '左' : '右';
+                    if (plane.damagedEngines >= plane.engineCount) {
+                        showToast(`💥 ${sideName}側引擎過熱損壞！全部引擎失效，只能滑翔迫降`, 4200);
+                    } else {
+                        showToast(`💥 ${sideName}側引擎過熱損壞！推力下降、機身不平衡（剩 ${plane.engineCount - plane.damagedEngines}/${plane.engineCount} 具）`, 4200);
+                    }
+                    plane.position.y += (Math.random() - 0.5) * 0.6;
+                }
+            } else {
+                const cool = plane.throttle < 0.85 ? 7 : 3;
+                plane.engineHeat = Math.max(0, plane.engineHeat - dt * cool);
+                if (plane.engineHeat < 60) plane.heatWarned = 0;
+            }
+        }
+
         function updateFlightPhysics(dt) {
+            updateEngineHeat(dt);
             if (input.throttleUp) {
                 plane.throttle = Math.min(1.0, plane.throttle + dt * 0.55);
                 updateThrottleUI();
