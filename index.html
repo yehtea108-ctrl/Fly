@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.6</title>
-    <meta name="game-version" content="v1.8.6">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.7</title>
+    <meta name="game-version" content="v1.8.7">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -810,13 +810,7 @@
             --lg-on-glass: #ffffff;
             --lg-fallback: blur(18px) saturate(1.8);
         }
-        lg-panel { display: block; }
         lg-button { display: inline-flex; }
-        lg-panel:defined, #route-panel:defined {
-            background: transparent;
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-        }
         lg-button:defined {
             background: transparent;
             border: 0;
@@ -944,7 +938,7 @@
     </div>
 
     <!-- 客機模式：台灣 ⇄ 日本航線、登機／下機畫面與塔台放行整合面板 -->
-    <lg-panel id="route-panel" class="glass-hud hidden" aria-label="客機航線資訊" radius="22" blur="2" refraction="16" bezel="0.32" chroma="0.08" specular="0.75">
+    <section id="route-panel" class="glass-hud hidden" aria-label="客機航線資訊">
         <div class="route-head">
             <div>
                 <div id="route-flight">BR198 · TPE → HND</div>
@@ -983,7 +977,7 @@
         </div>
         <div id="route-atc"><span>塔台</span><p id="route-atc-text">等待地面管制指示…</p></div>
         <lg-button id="route-action" onclick="routeAction()" tone="tinted" refraction="16" bezel="0.38" chroma="0.08" specular="0.85"><span id="route-action-label">加速完成登機</span></lg-button>
-    </lg-panel>
+    </section>
 
     <!-- 穿環模式下一檢查點方向與距離指示 -->
     <div id="waypoint-indicator" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
@@ -1118,8 +1112,8 @@
     </div>
 
     <!-- 主選單 / 模式選擇覆蓋層 [修正] 移除 items-center，改用 my-auto，內容過高時可從頂端捲動 -->
-    <div id="start-screen" data-lg-backdrop="" class="fixed inset-0 z-30 flex justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] overflow-y-auto">
-        <lg-panel class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-8 text-white relative overflow-hidden my-auto" radius="36" blur="2" refraction="18" bezel="0.30" chroma="0.08" specular="0.75">
+    <div id="start-screen" class="fixed inset-0 z-30 flex justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] overflow-y-auto">
+        <div class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-8 text-white relative overflow-hidden my-auto">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-sky-400/20">
                 <div class="flex items-center gap-2 text-xs">
                     <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">
@@ -1240,7 +1234,7 @@
                     <div><span class="text-amber-300 font-bold">控制中心</span>：機庫、視角、穩飛、Y 軸、聲音、設定與重新起飛都整合在右上「☰ 控制」</div>
                 </div>
             </div>
-        </lg-panel>
+        </div>
     </div>
 
     <!-- 50 款獨特飛機機庫視窗
@@ -1444,8 +1438,8 @@
     </div>
 
     <!-- 暫停畫面 [修正] 橫向手機上高度不足時可捲動 -->
-    <div id="pause-screen" data-lg-backdrop="" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
-        <lg-panel class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto" radius="36" blur="2" refraction="18" bezel="0.32" chroma="0.08" specular="0.75">
+    <div id="pause-screen" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto">
             <div class="text-4xl mb-2">☰</div>
             <h2 class="text-2xl font-black mb-1">飛行控制中心</h2>
             <p class="text-sm text-sky-200 mb-3">次要功能都整合在這裡，飛行畫面只留自駕、起落架與地圖</p>
@@ -1478,7 +1472,7 @@
                     🏠 返回主選單
                 </button>
             </div>
-        </lg-panel>
+        </div>
     </div>
 
     <!-- 結算畫面 -->
@@ -1840,7 +1834,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.6';
+        const GAME_VERSION = 'v1.8.7';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
