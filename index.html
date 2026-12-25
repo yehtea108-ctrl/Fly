@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.2</title>
-    <meta name="game-version" content="v1.4.2">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.4.3</title>
+    <meta name="game-version" content="v1.4.3">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1437,7 +1437,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.4.2';
+        const GAME_VERSION = 'v1.4.3';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -2901,22 +2901,39 @@
                 }
                 case 'falcon_twin_jet': {
                     wingSpan = 13.0; wingY = 0.15;
-                    const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 8.6), mat(0x475569));
-                    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.88, 3.2, 12), mat(0x1e293b));
-                    nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0, -5.8);
+                    // 一體成型流線機身：機頭圓鈍、截面連續收細到機尾，不再有盒/錐接縫
+                    const body = new THREE.Mesh(streamlinedBodyGeometry(0.92, 11.9), mat(0x475569));
+                    body.scale.set(1.0, 0.72, 1.0); // 扁寬截面（戰鬥機機身）
+                    body.position.set(0, 0, -1.45); // 機頭 z=-7.4、機尾 z=4.5
+                    // 深色雷達罩：與機身同軸、半徑略小，嵌入機頭連續過渡
+                    const radome = new THREE.Mesh(streamlinedBodyGeometry(0.62, 3.4), mat(0x1e293b));
+                    radome.scale.set(1.0, 0.72, 1.0);
+                    radome.position.set(0, 0, -5.85);
                     const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.76, 14, 12), glassMat);
-                    canopy.scale.set(0.9, 0.85, 2.4); canopy.position.set(0, 0.72, -2.2);
-                    group.add(body, nose, canopy);
+                    canopy.scale.set(0.82, 0.72, 2.3); canopy.position.set(0, 0.58, -2.6);
+                    group.add(body, radome, canopy);
                     [-1, 1].forEach(side => {
                         const sw = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.16, 1.9), mat(0x64748b));
                         sw.position.set(side * 3.4, 0.15, 0.4); sw.rotation.y = -side * 0.42;
+                        // 翼根整流罩：把主翼根部包進機身，不留縫
+                        const fairing = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), mat(0x475569));
+                        fairing.scale.set(1.15, 0.34, 1.55); fairing.position.set(side * 0.95, 0.12, 0.55);
+                        fairing.rotation.y = -side * 0.42;
                         const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.1, 1.5), mat(0xf97316));
                         fin.position.set(side * 0.85, 1.25, 3.2); fin.rotation.z = -side * 0.25;
-                        group.add(sw, fin);
+                        // 雙發動機短艙：從機身兩側連續延伸到尾焰噴口
+                        const nacelle = new THREE.Mesh(streamlinedBodyGeometry(0.44, 3.6), mat(0x334155));
+                        nacelle.scale.set(1.0, 0.9, 1.0);
+                        nacelle.position.set(side * 0.58, -0.08, 2.75);
+                        // 進氣口
+                        const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.9, 14), mat(0x1e293b));
+                        intake.rotation.x = Math.PI / 2;
+                        intake.position.set(side * 0.98, -0.28, -0.9);
+                        group.add(sw, fairing, fin, nacelle, intake);
                     });
                     addSurfaces(13.0, 0.15, 3.6);
-                    addFlame(-0.52, 0, 4.4, 0.38, 0xf59e0b);
-                    addFlame(0.52, 0, 4.4, 0.38, 0xf59e0b);
+                    addFlame(-0.58, -0.08, 4.55, 0.36, 0xf59e0b);
+                    addFlame(0.58, -0.08, 4.55, 0.36, 0xf59e0b);
                     break;
                 }
                 case 'dolphin_tilt_rotor': {
