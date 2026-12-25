@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.5.0</title>
-    <meta name="game-version" content="v1.5.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.5.1</title>
+    <meta name="game-version" content="v1.5.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1437,7 +1437,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.5.0';
+        const GAME_VERSION = 'v1.5.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -2137,6 +2137,10 @@
             // 機場島先放進清單，讓同區塊內的一般島嶼自動避開
             if (isAirportChunk) islands.push(makeAirportIsland(ox, oz));
             // v1.5.0：刪除超迷你島嶼，海面只保留大型島嶼（每區域一種風格）與機場島
+            const trunkMats = [];
+            const leafMats = [];
+            const coralMats = [[], [], [], []];
+            const tmp = new THREE.Object3D();
             if (isAirportChunk) buildAirport(group, trunkMats, leafMats);
 
             const trunkInst = makeInstanced(SharedAssets.trunkGeo, SharedAssets.trunkMat, trunkMats);
