@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.4</title>
-    <meta name="game-version" content="v1.8.4">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.5</title>
+    <meta name="game-version" content="v1.8.5">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -666,18 +666,18 @@
             --lg-pointer-x: 50%;
             --lg-pointer-y: 0%;
             --lg-clear: rgba(255,255,255,0.10);
-            --lg-regular: rgba(10,28,54,0.34);
-            --lg-regular-strong: rgba(8,22,44,0.48);
+            --lg-regular: rgba(8,22,44,0.54);
+            --lg-regular-strong: rgba(7,19,40,0.64);
             --lg-tint: rgba(56,189,248,0.20);
             --lg-specular: rgba(255,255,255,0.78);
             --lg-edge: rgba(255,255,255,0.52);
             --lg-edge-soft: rgba(255,255,255,0.20);
             --lg-refraction: linear-gradient(135deg,
-                rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 28%,
-                rgba(125,211,252,0.10) 52%, rgba(255,255,255,0.03) 72%,
-                rgba(255,255,255,0.22) 100%);
+                rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.05) 28%,
+                rgba(125,211,252,0.07) 52%, rgba(255,255,255,0.02) 72%,
+                rgba(255,255,255,0.12) 100%);
             --lg-dynamic-light: radial-gradient(420px circle at var(--lg-pointer-x) var(--lg-pointer-y),
-                rgba(255,255,255,0.24), rgba(255,255,255,0.07) 34%, transparent 68%);
+                rgba(255,255,255,0.13), rgba(255,255,255,0.04) 34%, transparent 68%);
         }
         .glass-panel, .glass-hud, #route-panel, #ap-popup, #combo-toast,
         #hangar-grid > button, .route-grid > div, #route-atc {
@@ -714,7 +714,7 @@
                 linear-gradient(180deg, rgba(255,255,255,0.28), transparent 30%),
                 linear-gradient(90deg, rgba(255,255,255,0.20), transparent 18%, transparent 82%, rgba(255,255,255,0.14)),
                 radial-gradient(120% 90% at 50% -20%, rgba(255,255,255,0.22), transparent 55%);
-            opacity: 0.72;
+            opacity: 0.45;
         }
         /* 所有按鈕自動變成膠囊玻璃控制項；染色按鈕保留原色但加玻璃折射 */
         button {
@@ -778,10 +778,15 @@
             scrollbar-color: rgba(255,255,255,0.42) transparent;
         }
         @media (prefers-color-scheme: light) {
+            /* 遊戲文字為白色，淺色系統下仍維持深色玻璃，避免白字落在白玻璃上 */
             :root {
-                --lg-regular: rgba(224,242,254,0.30);
-                --lg-regular-strong: rgba(224,242,254,0.44);
+                --lg-regular: rgba(8,22,44,0.56);
+                --lg-regular-strong: rgba(7,19,40,0.66);
             }
+        }
+        @media (max-width: 640px) {
+            /* 直向手機航線面板較高，儀表下移避免被面板壓住標籤 */
+            body.route-mode .flight-instruments { transform: translateY(112px); }
         }
         @media (prefers-reduced-transparency: reduce) {
             .glass-panel, .glass-hud, #route-panel, button, input[type="text"], input[type="password"] {
@@ -1811,7 +1816,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.4';
+        const GAME_VERSION = 'v1.8.5';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
