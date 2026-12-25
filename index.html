@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.7</title>
-    <meta name="game-version" content="v1.8.7">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.8</title>
+    <meta name="game-version" content="v1.8.8">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -823,6 +823,56 @@
         @media (orientation: landscape) and (max-height: 540px) {
             lg-button .lg-button__el { min-height: 30px; padding: 0 9px; }
             #route-action .lg-button__el { min-height: 36px; }
+        }
+
+        /* v1.8.8：修正 iPhone 實機錄影問題
+           1) 提示訊息太長時溢出畫面、被航線面板遮住
+           2) 大面板 backdrop-filter 在捲動時殘影/重複繪製，改深色半透明底 */
+        #combo-toast {
+            left: 50%;
+            top: auto;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 7.2rem);
+            transform: translateX(-50%);
+            z-index: 40;
+            width: max-content;
+            max-width: min(92vw, 560px);
+            white-space: normal;
+            text-align: center;
+            font-size: clamp(14px, 2.6vw, 20px);
+            line-height: 1.35;
+            pointer-events: none;
+        }
+        @media (max-width: 640px) {
+            #combo-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 9rem); }
+        }
+        .glass-panel {
+            background: linear-gradient(180deg, rgba(16,38,72,0.78), rgba(7,19,40,0.82));
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        .glass-panel::after { display: none; }
+        .glass-panel::before { opacity: 0.5; }
+        #start-screen .glass-panel, #pause-screen .glass-panel,
+        #settings-modal .glass-panel, #gameover-screen .glass-panel {
+            max-height: calc(100dvh - 32px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        /* 一般按鈕與內層卡片不再各自跑 backdrop-filter（省電、避免殘影）；
+           真折射只留 lg-button 小按鈕，HUD 膠囊保留輕量玻璃 */
+        button:not(.glass-hud) {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        [class~="bg-slate-900/70"], [class~="bg-slate-900/75"], [class~="bg-slate-900/65"],
+        [class~="bg-sky-950/85"], #hangar-grid > button {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            background: rgba(10,24,48,0.55) !important;
+        }
+        .glass-hud, #route-panel {
+            -webkit-backdrop-filter: blur(10px) saturate(165%) brightness(1.05);
+            backdrop-filter: blur(10px) saturate(165%) brightness(1.05);
         }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
@@ -1834,7 +1884,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.7';
+        const GAME_VERSION = 'v1.8.8';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
