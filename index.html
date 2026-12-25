@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.2.0</title>
-    <meta name="game-version" content="v2.2.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.0</title>
+    <meta name="game-version" content="v2.3.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1216,6 +1216,30 @@
         #route-panel.route-collapsed #route-action {
             display: none !important;
         }
+
+        /* v2.3.0：全球模式飛行建議條 */
+        #flight-guide {
+            position: fixed;
+            left: 50%;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 8.2rem);
+            transform: translateX(-50%);
+            z-index: 30;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(8, 25, 47, 0.72);
+            border: 1px solid rgba(255,255,255,0.22);
+            color: #e0f2fe;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+            max-width: 94vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: none;
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #flight-guide { bottom: calc(env(safe-area-inset-bottom, 0px) + 7.4rem); font-size: 11px; }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1440,6 +1464,7 @@
         </div>
 
         <!-- 地面滑行 / 降落提示 -->
+        <div id="flight-guide" class="hidden"></div>
         <div id="ground-hint" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 glass-hud px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap shadow-lg"></div>
 
         <!-- 小地圖雷達 -->
@@ -2256,7 +2281,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.2.0';
+        const GAME_VERSION = 'v2.3.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -5718,6 +5743,7 @@
             setHidden('warning-banner', !(isStalling && !terrainWarn));
 
             updateGroundHint();
+            updateFlightGuide();
             if (gameMode === 'free' || gameMode === 'airliner') updateNavArrow();
 
             drawMinimap(_e1.y);
@@ -5730,6 +5756,34 @@
             _qa.copy(plane.quaternion).invert();
             _v2.applyQuaternion(_qa);
             domEl('waypoint-arrow').style.transform = `rotate(${Math.atan2(_v2.x, -_v2.z)}rad)`;
+        }
+
+        // 全球模式飛行建議：起飛/爬升/巡航/下降/進場的建議高度與空速
+        function updateFlightGuide() {
+            const el = document.getElementById('flight-guide');
+            if (!el) return;
+            if (!isGlobalWorld()) { el.classList.add('hidden'); return; }
+            const t = navIsland();
+            const dist = t ? Math.hypot(t.x - plane.position.x, t.z - plane.position.z) : 99999;
+            const alt = Math.max(0, plane.position.y - plane.groundOffset);
+            const kt = v => Math.round(v * 2.1);
+            let phase, sugAlt, sugSpd;
+            if (plane.onGround) {
+                phase = '🛫 起飛'; sugAlt = 300; sugSpd = plane.minSpeed * 1.2;
+            } else if (dist < 6500) {
+                phase = '🛬 進場降落'; sugAlt = Math.max(25, dist * 0.058); sugSpd = plane.minSpeed * 1.3;
+            } else if (dist < 12000) {
+                phase = '⬇️ 下降'; sugAlt = 350 + (dist - 6500) * 0.07; sugSpd = plane.maxSpeed * 0.55;
+            } else if (alt < 600) {
+                phase = '⬆️ 爬升'; sugAlt = dist > 30000 ? 950 : 700; sugSpd = plane.maxSpeed * 0.7;
+            } else {
+                phase = '✈️ 巡航'; sugAlt = dist > 30000 ? 950 : 700; sugSpd = plane.maxSpeed * 0.78;
+            }
+            const altArrow = alt < sugAlt - 60 ? '⬆' : (alt > sugAlt + 60 ? '⬇' : '✓');
+            const spdArrow = plane.speed < sugSpd * 0.92 ? '⬆' : (plane.speed > sugSpd * 1.08 ? '⬇' : '✓');
+            el.textContent = `${phase}｜建議高度 ${Math.round(sugAlt)}m ${altArrow}｜建議空速 ${kt(sugSpd)} KTS ${spdArrow}` +
+                (t ? `｜${t.name} ${(dist / 1000).toFixed(1)}km` : '');
+            el.classList.remove('hidden');
         }
 
         // 地面滑行 / 進場降落提示
