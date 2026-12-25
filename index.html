@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.1</title>
-    <meta name="game-version" content="v2.3.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.2</title>
+    <meta name="game-version" content="v2.3.2">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1240,6 +1240,15 @@
         @media (orientation: landscape) and (max-height: 540px) {
             #flight-guide { bottom: calc(env(safe-area-inset-bottom, 0px) + 7.4rem); font-size: 11px; }
         }
+
+        /* v2.3.2：提示移到上方，不遮空速/高度儀表 */
+        #combo-toast {
+            bottom: auto !important;
+            top: calc(env(safe-area-inset-top, 0px) + 6.4rem);
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #combo-toast { top: calc(env(safe-area-inset-top, 0px) + 5.6rem); }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2281,7 +2290,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.3.1';
+        const GAME_VERSION = 'v2.3.2';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4103,6 +4112,9 @@
         function startGame(mode) {
             SoundEngine.init();
             if (autopilot.on) setAutopilot(false);
+            cameraMode = 0;
+            const camLabel = document.getElementById('cam-label');
+            if (camLabel) camLabel.textContent = cameraNames[0];
             gameMode = mode;
             currentState = GameState.PLAYING;
 
