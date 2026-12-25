@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.5</title>
-    <meta name="game-version" content="v1.9.5">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.6</title>
+    <meta name="game-version" content="v1.9.6">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1044,6 +1044,44 @@
             width: 56px !important;
             height: 48px !important;
         }
+
+        /* v1.9.6：油門/渦輪/射擊/左右舵導入 liquidglass 模組元件 */
+        #touch-boost, #touch-fire {
+            width: 80px; height: 80px;
+            background: transparent !important; border: 0 !important;
+            box-shadow: none !important; padding: 0 !important;
+        }
+        #touch-boost .lg-button__el, #touch-fire .lg-button__el {
+            width: 100%; height: 100%; border-radius: 50%;
+            padding: 0; justify-content: center;
+        }
+        #touch-boost .lg-button__label, #touch-fire .lg-button__label,
+        #touch-yaw-left .lg-button__label, #touch-yaw-right .lg-button__label {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 13px; line-height: 1.15;
+        }
+        #touch-yaw-left, #touch-yaw-right {
+            width: 56px; height: 48px;
+            background: transparent !important; border: 0 !important;
+            box-shadow: none !important; padding: 0 !important;
+        }
+        #touch-yaw-left .lg-button__el, #touch-yaw-right .lg-button__el {
+            width: 100%; height: 100%; border-radius: 16px; padding: 0; justify-content: center;
+        }
+        #throttle-glass { display: block; width: 56px; height: 190px; }
+        #throttle-glass .lg-panel__body { padding: 0; height: 100%; }
+        #throttle-glass #throttle-slider-track {
+            width: 100% !important; height: 100% !important;
+            background: transparent;
+            -webkit-backdrop-filter: none; backdrop-filter: none;
+            border: 0; box-shadow: none;
+        }
+        /* 搖桿蘑菇頭加強玻璃感 */
+        #joystick-knob {
+            background: radial-gradient(circle at 32% 26%, rgba(255,255,255,0.95) 0%, rgba(186,230,253,0.55) 38%, rgba(56,189,248,0.42) 78%, rgba(2,132,199,0.50) 100%);
+            -webkit-backdrop-filter: blur(8px) saturate(190%);
+            backdrop-filter: blur(8px) saturate(190%);
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1298,34 +1336,36 @@
                         <div id="turbo-fill" class="h-full bg-gradient-to-r from-amber-400 to-orange-500" style="width:100%"></div>
                     </div>
                 </div>
-                <button type="button" id="touch-fire" class="hidden w-16 h-16 rounded-full bg-gradient-to-br from-red-500 to-red-800 border-2 border-red-200 text-white font-black text-xs shadow-xl active:scale-95 flex-col items-center justify-center transition">
+                <lg-button id="touch-fire" class="hidden text-white font-black" tone="tinted" style="--lg-accent:#dc2626" refraction="16" bezel="0.4" chroma="0.08" specular="0.85">
                     <span class="text-lg leading-none">🎯</span>
                     <span class="mt-0.5">射擊</span>
-                </button>
-                <button type="button" id="touch-boost" class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-2 border-amber-200 text-slate-950 font-black text-xs shadow-xl active:scale-95 flex flex-col items-center justify-center transition">
+                </lg-button>
+                <lg-button id="touch-boost" class="text-white font-black" tone="tinted" style="--lg-accent:#f97316" refraction="16" bezel="0.4" chroma="0.08" specular="0.85">
                     <span class="text-lg leading-none">🔥</span>
                     <span class="mt-0.5">渦輪加速</span>
-                </button>
+                </lg-button>
 
                 <div class="flex items-center gap-1.5">
-                    <button type="button" id="touch-yaw-left" class="glass-hud active:bg-cyan-500/70 text-white w-12 h-11 rounded-xl font-bold text-xs flex flex-col items-center justify-center border border-sky-400/40">
+                    <lg-button id="touch-yaw-left" class="text-white font-bold" refraction="12" bezel="0.4" chroma="0.08" specular="0.8">
                         <span>◀</span>
                         <span class="text-[9px] text-sky-200">左舵</span>
-                    </button>
-                    <button type="button" id="touch-yaw-right" class="glass-hud active:bg-cyan-500/70 text-white w-12 h-11 rounded-xl font-bold text-xs flex flex-col items-center justify-center border border-sky-400/40">
+                    </lg-button>
+                    <lg-button id="touch-yaw-right" class="text-white font-bold" refraction="12" bezel="0.4" chroma="0.08" specular="0.8">
                         <span>▶</span>
                         <span class="text-[9px] text-sky-200">右舵</span>
-                    </button>
+                    </lg-button>
                 </div>
             </div>
 
             <div class="flex flex-col items-center gap-1">
                 <span class="text-[10px] font-bold text-amber-300 bg-slate-950/55 px-1.5 rounded">MAX</span>
+                <lg-panel id="throttle-glass" radius="28" refraction="18" bezel="0.45" chroma="0.08" specular="0.85">
                 <div id="throttle-slider-track">
                     <div class="absolute left-0 right-0 bottom-[65%] h-px bg-white/40 z-10 pointer-events-none"></div>
                     <div id="throttle-fill"></div>
                     <div id="throttle-handle"></div>
                 </div>
+                </lg-panel>
                 <span class="text-[10px] font-bold text-sky-200 bg-slate-950/55 px-1.5 rounded">推桿</span>
             </div>
         </div>
@@ -2054,7 +2094,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.5';
+        const GAME_VERSION = 'v1.9.6';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
