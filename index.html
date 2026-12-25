@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.2</title>
-    <meta name="game-version" content="v2.3.2">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.3</title>
+    <meta name="game-version" content="v2.3.3">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2290,7 +2290,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.3.2';
+        const GAME_VERSION = 'v2.3.3';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -5419,10 +5419,10 @@
                     const sz = (0.6 + plane.throttle * 1.1 + (plane.boost ? 1.4 : 0)) * (0.9 + Math.random() * 0.25);
                     f.scale.set(1, sz, 1);
                 });
-                if (currentRuntime.leftAileron) currentRuntime.leftAileron.rotation.x = -plane.rollRate * 0.28;
-                if (currentRuntime.rightAileron) currentRuntime.rightAileron.rotation.x = plane.rollRate * 0.28;
-                if (currentRuntime.elevator) currentRuntime.elevator.rotation.x = -plane.pitchRate * 0.35;
-                if (currentRuntime.rudder) currentRuntime.rudder.rotation.y = plane.yawRate * 0.35;
+                if (currentRuntime.leftAileron) currentRuntime.leftAileron.rotation.x = THREE.MathUtils.clamp(-plane.rollRate * 0.28, -0.32, 0.32);
+                if (currentRuntime.rightAileron) currentRuntime.rightAileron.rotation.x = THREE.MathUtils.clamp(plane.rollRate * 0.28, -0.32, 0.32);
+                if (currentRuntime.elevator) currentRuntime.elevator.rotation.x = THREE.MathUtils.clamp(-plane.pitchRate * 0.35, -0.35, 0.35);
+                if (currentRuntime.rudder) currentRuntime.rudder.rotation.y = THREE.MathUtils.clamp(plane.yawRate * 0.35, -0.35, 0.35);
             }
 
             SoundEngine.update(plane.throttle, plane.boost, true, plane.engineType);
@@ -6095,14 +6095,14 @@
             }
 
             if (cameraMode === 0) {
-                const dist = (plane.boost ? 19.5 : 16.5) * THREE.MathUtils.clamp(plane.wingSpan / 13.6, 1, 1.75);
+                const dist = (plane.boost ? 21 : 18) * THREE.MathUtils.clamp(plane.wingSpan / 13.6, 1, 2.1);
                 _v1.set(0, 4.6, dist).applyQuaternion(plane.quaternion).add(plane.position);
                 _v1.y = Math.max(2.5, _v1.y);
                 camera.position.lerp(_v1, Math.min(1, dt * 8.5));
                 _v2.set(0, 1.2, -22).applyQuaternion(plane.quaternion).add(plane.position);
                 camera.up.set(0, 1, 0);
                 camera.lookAt(_v2);
-                const targetFov = plane.boost ? 76 : 62;
+                const targetFov = plane.boost ? 68 : 56;
                 if (Math.abs(camera.fov - targetFov) > 0.01) {
                     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 5);
                     camera.updateProjectionMatrix();
