@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.8</title>
-    <meta name="game-version" content="v1.8.8">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.9</title>
+    <meta name="game-version" content="v1.8.9">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -873,6 +873,24 @@
         .glass-hud, #route-panel {
             -webkit-backdrop-filter: blur(10px) saturate(165%) brightness(1.05);
             backdrop-filter: blur(10px) saturate(165%) brightness(1.05);
+        }
+
+        /* v1.8.9：按鈕疊圖修正——原生按鈕不再疊 backdrop-filter 與高光偽元素層，
+           只保留單層深色玻璃底；真折射只留 lg-button 小按鈕本身 */
+        button {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        .glass-hud::before, .glass-panel::before, #route-panel::before {
+            display: none !important;
+        }
+        .glass-hud, #route-panel {
+            background: rgba(8,22,44,0.58);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        lg-button:defined {
+            background: transparent;
         }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
@@ -1884,7 +1902,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.8';
+        const GAME_VERSION = 'v1.8.9';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
