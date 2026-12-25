@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.0</title>
-    <meta name="game-version" content="v1.8.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.1</title>
+    <meta name="game-version" content="v1.8.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -750,7 +750,7 @@
         <div class="route-grid">
             <div><span>乘客</span><b id="route-passengers">0 / 0</b></div>
             <div><span>預計抵達</span><b id="route-eta">約 5:00</b></div>
-            <div><span>剩餘航程</span><b id="route-distance">42.4 km</b></div>
+            <div><span>剩餘航程</span><b id="route-distance">41.6 km</b></div>
             <div><span>飛行階段</span><b id="route-status">登機</b></div>
         </div>
         <div id="route-atc"><span>塔台</span><p id="route-atc-text">等待地面管制指示…</p></div>
@@ -1612,7 +1612,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.0';
+        const GAME_VERSION = 'v1.8.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -3227,8 +3227,8 @@
 
             plane.minSpeed = spec.physics.minSpeed;
             const routeSpeedK = gameMode === 'airliner' ? 1.45 : 1; // 台灣⇄日本壓縮航程：巡航更快，約 5 分鐘抵達
-            plane.maxSpeed = Math.round(spec.physics.maxSpeed * routeSpeedK);
-            plane.boostMaxSpeed = Math.round(spec.physics.boostMaxSpeed * routeSpeedK);
+            plane.maxSpeed = gameMode === 'airliner' ? Math.max(205, Math.round(spec.physics.maxSpeed * routeSpeedK)) : spec.physics.maxSpeed;
+            plane.boostMaxSpeed = gameMode === 'airliner' ? Math.max(245, Math.round(spec.physics.boostMaxSpeed * routeSpeedK)) : spec.physics.boostMaxSpeed;
             plane.pitchMult = spec.physics.pitchMult;
             plane.rollMult = spec.physics.rollMult;
             plane.yawMult = spec.physics.yawMult;
@@ -3405,8 +3405,8 @@
             if (useFallback2D && gameMode !== 'airliner') mode = 'air'; // 2D 備援沒有一般機場；台灣⇄日本航線有專用地面判定
             const resetSpec = AIRCRAFT_CATALOG.find(a => a.id === selectedAircraftId) || AIRCRAFT_CATALOG[0];
             const resetSpeedK = gameMode === 'airliner' ? 1.45 : 1;
-            plane.maxSpeed = Math.round(resetSpec.physics.maxSpeed * resetSpeedK);
-            plane.boostMaxSpeed = Math.round(resetSpec.physics.boostMaxSpeed * resetSpeedK);
+            plane.maxSpeed = gameMode === 'airliner' ? Math.max(205, Math.round(resetSpec.physics.maxSpeed * resetSpeedK)) : resetSpec.physics.maxSpeed;
+            plane.boostMaxSpeed = gameMode === 'airliner' ? Math.max(245, Math.round(resetSpec.physics.boostMaxSpeed * resetSpeedK)) : resetSpec.physics.boostMaxSpeed;
             if (mode === 'island' && (useFallback2D || !profile.lastLanded || profile.lastLanded.key === 'airport' || !getIslandByKey(profile.lastLanded.key))) {
                 mode = 'runway';
             }
@@ -6432,7 +6432,7 @@
 
 
         // ============================================================================
-        // v1.8.0 客機專用世界：真實形狀的台灣與日本（壓縮比例，航程約 42.4 km）
+        // v1.8.0 客機專用世界：真實形狀的台灣與日本（壓縮比例，航程約 41.6 km）
         // 座標：x 向東、z 向南（北為 -z）。多邊形座標皆相對於機場中心。
         // ============================================================================
         function routeCityBoxes(boxes, cx, cz, cols, rows, seed) {
@@ -6716,7 +6716,7 @@
             setTxt('route-passengers', `${routeState.boarded} / ${routeState.passengers}`);
             setTxt('route-distance', `${(dist / 1000).toFixed(1)} km`);
             let eta = '約 5:00';
-            if (phase === 'enroute') eta = formatRouteEta(dist / Math.max(95, plane.speed) + (dist > 3000 ? 35 : 0));
+            if (phase === 'enroute') eta = formatRouteEta(dist / THREE.MathUtils.clamp(plane.maxSpeed * 0.78, 120, 175) + (dist > 3000 ? 45 : 18));
             else if (phase === 'arrived' || phase === 'deplaning') eta = '已抵達';
             else if (phase === 'cleared') eta = '約 5:00';
             setTxt('route-eta', eta);
@@ -7834,7 +7834,9 @@
                 }
                 g.fillStyle = '#e0f2fe';
                 g.font = `${10 * u}px sans-serif`;
-                g.fillText(isl.name, sx + 12 * u, sy - 10 * u);
+                g.textAlign = sx > W * 0.68 ? 'right' : 'left';
+                g.fillText(isl.name, sx + (sx > W * 0.68 ? -12 : 12) * u, sy - 10 * u);
+                g.textAlign = 'left';
             }
 
             // 導航目標連線
