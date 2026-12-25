@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.2</title>
-    <meta name="game-version" content="v1.9.2">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.3</title>
+    <meta name="game-version" content="v1.9.3">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -937,6 +937,40 @@
             backdrop-filter: none !important;
         }
         lg-button .lg-button__el:active { transform: none !important; }
+
+        /* v1.9.3：主選單全螢幕化，不再是浮動卡片 */
+        #start-screen { padding: 0; overflow: hidden; }
+        #start-screen .glass-panel {
+            width: 100%;
+            max-width: none;
+            height: 100dvh;
+            max-height: none;
+            margin: 0;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding:
+                calc(env(safe-area-inset-top, 0px) + 18px)
+                calc(env(safe-area-inset-right, 0px) + 18px)
+                calc(env(safe-area-inset-bottom, 0px) + 24px)
+                calc(env(safe-area-inset-left, 0px) + 18px);
+            background: linear-gradient(180deg, rgba(7,19,40,0.62), rgba(7,19,40,0.78));
+        }
+        #start-screen .glass-panel > * {
+            width: min(720px, 100%);
+            flex: 0 0 auto;
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #start-screen .glass-panel {
+                padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+                padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+            }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1947,7 +1981,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.2';
+        const GAME_VERSION = 'v1.9.3';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
