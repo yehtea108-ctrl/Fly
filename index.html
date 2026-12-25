@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.5</title>
-    <meta name="game-version" content="v1.8.5">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.8.6</title>
+    <meta name="game-version" content="v1.8.6">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -668,7 +668,7 @@
             --lg-clear: rgba(255,255,255,0.10);
             --lg-regular: rgba(8,22,44,0.54);
             --lg-regular-strong: rgba(7,19,40,0.64);
-            --lg-tint: rgba(56,189,248,0.20);
+            --lg-tint: rgb(8 22 44 / 0.42);
             --lg-specular: rgba(255,255,255,0.78);
             --lg-edge: rgba(255,255,255,0.52);
             --lg-edge-soft: rgba(255,255,255,0.20);
@@ -803,7 +803,35 @@
                 background-color: rgba(8,24,48,0.86);
             }
         }
+        /* liquidglass.dev 元件主題：深色 tint 保白字對比，控件底色透明 */
+        :root {
+            --lg-accent: #0a84ff;
+            --lg-surface: transparent;
+            --lg-on-glass: #ffffff;
+            --lg-fallback: blur(18px) saturate(1.8);
+        }
+        lg-panel { display: block; }
+        lg-button { display: inline-flex; }
+        lg-panel:defined, #route-panel:defined {
+            background: transparent;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        lg-button:defined {
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        lg-button .lg-button__el { min-height: 34px; padding: 0 12px; font: inherit; }
+        #route-action .lg-button__el { width: 100%; min-height: 42px; justify-content: center; }
+        @media (orientation: landscape) and (max-height: 540px) {
+            lg-button .lg-button__el { min-height: 30px; padding: 0 9px; }
+            #route-action .lg-button__el { min-height: 36px; }
+        }
     </style>
+    <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
 <body>
     <!-- 載入畫面 (純黑白、無光影；一筆畫黑貓會逐筆畫出) -->
@@ -902,25 +930,21 @@
 
         <!-- 右上只留飛行中真正需要的按鈕；其餘整合進「控制中心」 -->
         <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-            <button type="button" id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="自動駕駛 (P)：朝導航目標飛行並自動降落；手動操作搖桿即接管">
+            <lg-button id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud text-sky-200 text-xs font-bold" title="自動駕駛 (P)：朝導航目標飛行並自動降落；手動操作搖桿即接管" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">
                 <span>🧭</span>
                 <span id="autopilot-label">自駕:關</span>
-            </button>
-            <button type="button" id="btn-gear" onclick="toggleGear()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="收放起落架 (G)：收起後阻力降低、速度提升；降落前記得放下">
+            </lg-button>
+            <lg-button id="btn-gear" onclick="toggleGear()" class="glass-hud text-sky-200 text-xs font-bold" title="收放起落架 (G)：收起後阻力降低、速度提升；降落前記得放下" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">
                 <span>🛞</span>
                 <span id="gear-label">起落架:放</span>
-            </button>
-            <button type="button" onclick="openMap()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition" title="地圖">
-                🗺️ 地圖
-            </button>
-            <button type="button" onclick="togglePause()" class="glass-hud hover:bg-sky-800/60 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition" title="控制中心：機庫、視角、穩飛、聲音、設定與重新起飛都整合在這裡">
-                ☰ 控制
-            </button>
+            </lg-button>
+            <lg-button onclick="openMap()" class="glass-hud text-white text-xs font-bold" title="地圖" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">🗺️ 地圖</lg-button>
+            <lg-button onclick="togglePause()" class="glass-hud text-white text-xs font-bold" title="控制中心：機庫、視角、穩飛、聲音、設定與重新起飛都整合在這裡" refraction="14" bezel="0.4" chroma="0.08" specular="0.8">☰ 控制</lg-button>
         </div>
     </div>
 
     <!-- 客機模式：台灣 ⇄ 日本航線、登機／下機畫面與塔台放行整合面板 -->
-    <section id="route-panel" class="glass-hud hidden" aria-label="客機航線資訊">
+    <lg-panel id="route-panel" class="glass-hud hidden" aria-label="客機航線資訊" radius="22" blur="2" refraction="16" bezel="0.32" chroma="0.08" specular="0.75">
         <div class="route-head">
             <div>
                 <div id="route-flight">BR198 · TPE → HND</div>
@@ -958,8 +982,8 @@
             <div><span>飛行階段</span><b id="route-status">登機</b></div>
         </div>
         <div id="route-atc"><span>塔台</span><p id="route-atc-text">等待地面管制指示…</p></div>
-        <button type="button" id="route-action" onclick="routeAction()">加速完成登機</button>
-    </section>
+        <lg-button id="route-action" onclick="routeAction()" tone="tinted" refraction="16" bezel="0.38" chroma="0.08" specular="0.85"><span id="route-action-label">加速完成登機</span></lg-button>
+    </lg-panel>
 
     <!-- 穿環模式下一檢查點方向與距離指示 -->
     <div id="waypoint-indicator" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
@@ -1094,8 +1118,8 @@
     </div>
 
     <!-- 主選單 / 模式選擇覆蓋層 [修正] 移除 items-center，改用 my-auto，內容過高時可從頂端捲動 -->
-    <div id="start-screen" class="fixed inset-0 z-30 flex justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] overflow-y-auto">
-        <div class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-8 text-white relative overflow-hidden my-auto">
+    <div id="start-screen" data-lg-backdrop="" class="fixed inset-0 z-30 flex justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] overflow-y-auto">
+        <lg-panel class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-8 text-white relative overflow-hidden my-auto" radius="36" blur="2" refraction="18" bezel="0.30" chroma="0.08" specular="0.75">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-sky-400/20">
                 <div class="flex items-center gap-2 text-xs">
                     <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">
@@ -1216,7 +1240,7 @@
                     <div><span class="text-amber-300 font-bold">控制中心</span>：機庫、視角、穩飛、Y 軸、聲音、設定與重新起飛都整合在右上「☰ 控制」</div>
                 </div>
             </div>
-        </div>
+        </lg-panel>
     </div>
 
     <!-- 50 款獨特飛機機庫視窗
@@ -1420,8 +1444,8 @@
     </div>
 
     <!-- 暫停畫面 [修正] 橫向手機上高度不足時可捲動 -->
-    <div id="pause-screen" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
-        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto">
+    <div id="pause-screen" data-lg-backdrop="" class="fixed inset-0 z-30 hidden flex justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+        <lg-panel class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center text-white my-auto" radius="36" blur="2" refraction="18" bezel="0.32" chroma="0.08" specular="0.75">
             <div class="text-4xl mb-2">☰</div>
             <h2 class="text-2xl font-black mb-1">飛行控制中心</h2>
             <p class="text-sm text-sky-200 mb-3">次要功能都整合在這裡，飛行畫面只留自駕、起落架與地圖</p>
@@ -1454,7 +1478,7 @@
                     🏠 返回主選單
                 </button>
             </div>
-        </div>
+        </lg-panel>
     </div>
 
     <!-- 結算畫面 -->
@@ -1816,7 +1840,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.8.5';
+        const GAME_VERSION = 'v1.8.6';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -6989,14 +7013,15 @@
             setTxt('route-scene-caption', phase === 'deplaning' ? '乘客經空橋下機中' :
                 (phase === 'clearance' ? '登機完成 · 等待塔台放行' : '乘客經空橋登機中'));
             const action = document.getElementById('route-action');
-            if (action) {
-                action.disabled = false;
-                if (phase === 'boarding') action.textContent = '加速完成登機';
-                else if (phase === 'clearance') action.textContent = '請求塔台立即放行';
-                else if (phase === 'deplaning') action.textContent = '加速完成下機';
-                else if (phase === 'arrived') { action.textContent = '減速停妥後自動下機'; action.disabled = true; }
-                else if (phase === 'enroute' && plane.onGround && plane.speed < 2 && dist > 3000) action.textContent = '重新開始航線';
-                else action.textContent = autopilot.on ? '關閉自駕（手動飛行）' : '開啟自駕完成航線';
+            const actionLabel = document.getElementById('route-action-label');
+            if (action && actionLabel) {
+                action.removeAttribute('disabled');
+                if (phase === 'boarding') actionLabel.textContent = '加速完成登機';
+                else if (phase === 'clearance') actionLabel.textContent = '請求塔台立即放行';
+                else if (phase === 'deplaning') actionLabel.textContent = '加速完成下機';
+                else if (phase === 'arrived') { actionLabel.textContent = '減速停妥後自動下機'; action.setAttribute('disabled', ''); }
+                else if (phase === 'enroute' && plane.onGround && plane.speed < 2 && dist > 3000) actionLabel.textContent = '重新開始航線';
+                else actionLabel.textContent = autopilot.on ? '關閉自駕（手動飛行）' : '開啟自駕完成航線';
             }
         }
 
