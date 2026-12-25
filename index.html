@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.7</title>
-    <meta name="game-version" content="v1.9.7">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.8</title>
+    <meta name="game-version" content="v1.9.8">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1096,6 +1096,30 @@
             background: radial-gradient(circle at 50% 42%, rgba(255,255,255,0.20), rgba(125,211,252,0.12) 62%, rgba(8,30,60,0.18));
             border: 1.5px solid rgba(255,255,255,0.55);
         }
+
+        /* v1.9.8：對比拉高、蘑菇頭樸素、油門液態玻璃球 */
+        #game-canvas { filter: contrast(1.08) saturate(1.07) brightness(0.97); }
+        #joystick-knob {
+            background: rgba(71, 85, 105, 0.82);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            border: 1.5px solid rgba(255,255,255,0.45);
+            box-shadow: 0 4px 10px rgba(2,10,30,0.35);
+        }
+        #throttle-handle {
+            width: 44px; height: 44px;
+            left: 50%; right: auto;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 26%, rgba(255,255,255,0.96) 0%, rgba(224,242,254,0.62) 34%, rgba(125,211,252,0.42) 68%, rgba(2,132,199,0.48) 100%);
+            -webkit-backdrop-filter: blur(6px) saturate(190%);
+            backdrop-filter: blur(6px) saturate(190%);
+            border: 1.5px solid rgba(255,255,255,0.9);
+            box-shadow:
+                inset 0 2px 4px rgba(255,255,255,0.95),
+                inset 0 -10px 18px rgba(2,90,150,0.35),
+                0 8px 18px rgba(2,10,30,0.45);
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2108,7 +2132,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.7';
+        const GAME_VERSION = 'v1.9.8';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -2652,7 +2676,7 @@
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q().pixelRatio));
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.24;
+            renderer.toneMappingExposure = 1.10;
             // [修正] 原本陰影相機 far=500，但太陽光距離目標約 880，陰影根本不會出現卻仍每幀多跑一次陰影 pass。直接關閉。
             renderer.shadowMap.enabled = false;
 
@@ -3435,8 +3459,13 @@
                 hStab.position.set(0, 0.95, 9.9); hStab.rotation.y = 0;
                 group.add(hStab);
                 // 彩色垂直尾翼 + 輔色條紋
-                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.4, 3.0), mat(C));
-                fin.position.set(0, 3.1, 9.7); fin.rotation.x = 0.32;
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.4, 3.0), mat(C));
+                fin.position.set(0, 2.7, 9.7); fin.rotation.x = 0.32;
+                const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.30, 1.6, 4.6), mat(0xf8fafc));
+                dorsal.position.set(0, 1.35, 8.6); dorsal.rotation.x = 0.18;
+                const tailCap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), mat(0xf1f5f9));
+                tailCap.scale.set(0.72, 0.85, 1.6); tailCap.position.set(0, 0.62, 11.15);
+                group.add(dorsal, tailCap);
                 const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.2, 2.7), mat(A));
                 finStripe.position.set(0, 4.2, 10.1); finStripe.rotation.x = 0.32;
                 group.add(fin, finStripe);
@@ -6020,7 +6049,7 @@
         function updateThrottleUI() {
             const pct = Math.round(plane.throttle * 100);
             document.getElementById('throttle-fill').style.height = `${pct}%`;
-            document.getElementById('throttle-handle').style.bottom = `calc(${pct}% - 12px)`;
+            document.getElementById('throttle-handle').style.bottom = `calc(${pct}% - 22px)`;
             document.getElementById('hud-throttle-pct').textContent = `${pct}%`;
         }
 
