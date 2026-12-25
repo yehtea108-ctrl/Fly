@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.7.0</title>
-    <meta name="game-version" content="v1.7.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.7.1</title>
+    <meta name="game-version" content="v1.7.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -604,6 +604,10 @@
             <button type="button" id="btn-autopilot" onclick="toggleAutopilot()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="自動駕駛 (P)：朝導航目標飛行，抵達島嶼自動降落、停留 10 秒後自動起飛前往下一座島；手動操作搖桿即接管">
                 <span>🧭</span>
                 <span id="autopilot-label">自駕:關</span>
+            </button>
+            <button type="button" id="btn-gear" onclick="toggleGear()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="收放起落架 (G)：收起後阻力降低、速度提升；降落前記得放下">
+                <span>🛞</span>
+                <span id="gear-label">起落架:放</span>
             </button>
             <button type="button" id="btn-invert-y" onclick="toggleInvertY()" class="glass-hud hover:bg-sky-800/60 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition">
                 <span>⇅</span>
@@ -1393,7 +1397,7 @@
                 desc: desc + '，客機模式的標準座機。',
                 stats: { speed: 82, climb: 68, agility: 42, stability: 95 },
                 physics: { minSpeed: 34, maxSpeed: 148, boostMaxSpeed: 178, pitchMult: 0.72, rollMult: 0.7, yawMult: 0.8, assistMult: 1.15, climbBonus: 34 },
-                shape: { airliner: true, label, color, accent, span: 21, wingY: -0.5, floats: false }
+                shape: { airliner: true, label, color, accent, span: 27, wingY: -0.5, floats: false }
             });
         });
 
@@ -1470,7 +1474,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.7.0';
+        const GAME_VERSION = 'v1.7.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -1748,6 +1752,35 @@
             btn.classList.toggle('text-sky-200', !plane.flightAssist);
         }
 
+        function toggleGear(silent) {
+            if (plane.onGround && plane.gearDown) {
+                if (!silent) showToast('地面上不能收起落架', 1600);
+                return;
+            }
+            plane.gearDown = !plane.gearDown;
+            const label = document.getElementById('gear-label');
+            if (label) label.textContent = plane.gearDown ? '起落架:放' : '起落架:收';
+            if (!silent) showToast(plane.gearDown ? '🛬 起落架放下' : '🛫 起落架收起（阻力降低、速度提升）', 1600);
+        }
+        function setGear(down) {
+            if (plane.gearDown === down) return;
+            plane.gearDown = down;
+            const label = document.getElementById('gear-label');
+            if (label) label.textContent = down ? '起落架:放' : '起落架:收';
+        }
+        function updateGear(dt) {
+            const target = plane.gearDown ? 0 : 1;
+            if (plane.gearT !== target) {
+                plane.gearT = THREE.MathUtils.clamp(plane.gearT + Math.sign(target - plane.gearT) * dt * 0.75, 0, 1);
+            }
+            if (currentRuntime && currentRuntime.gearParts) {
+                for (const part of currentRuntime.gearParts) {
+                    part.position.y = part.userData.gearBaseY + plane.gearT * 1.25;
+                    part.visible = plane.gearT < 0.92;
+                }
+            }
+        }
+
         function toggleInvertY() {
             plane.invertY = !plane.invertY;
             document.getElementById('invert-label').textContent = plane.invertY ? 'Y軸:反轉' : 'Y軸:正常';
@@ -1809,6 +1842,8 @@
             vy: 0,                // 垂直速度 (負值 = 下降)
             groundOffset: 1.55,
             groundSpawn: false,
+            gearDown: true,
+            gearT: 0, // 0=放下 1=收起
             colPts: [],
             wingSpan: 13.6,
             // ---- 渦輪能量 ----
@@ -2412,6 +2447,7 @@
             const runtime = {
                 propellers: [],
                 jetFlames: [],
+                gearParts: [],
                 leftAileron: null,
                 rightAileron: null,
                 elevator: null,
@@ -2474,18 +2510,19 @@
             // 輪式起落架 (水上機使用浮筒 / 船體，不需要)
             const addGear = () => {
                 const tire = mat(0x1e293b, 20);
+                const part = (mesh) => { mesh.userData.gearBaseY = mesh.position.y; runtime.gearParts.push(mesh); group.add(mesh); };
                 [-1.5, 1.5].forEach(gx => {
                     const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.2), darkMetal);
                     strut.position.set(gx, -0.55, 0.6);
                     const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 12), tire);
                     wheel.rotation.z = Math.PI / 2; wheel.position.set(gx, -1.17, 0.6);
-                    group.add(strut, wheel);
+                    part(strut); part(wheel);
                 });
                 const nStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1), darkMetal);
                 nStrut.position.set(0, -0.55, -2.4);
                 const nWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12), tire);
                 nWheel.rotation.z = Math.PI / 2; nWheel.position.set(0, -1.17, -2.4);
-                group.add(nStrut, nWheel);
+                part(nStrut); part(nWheel);
             };
 
             let wingSpan = 13.6;
@@ -2665,7 +2702,7 @@
                 wingSpan = sh.span; wingY = sh.wingY;
                 const C = sh.color, A = sh.accent;
                 // 機身：流線體
-                const body = new THREE.Mesh(streamlinedBodyGeometry(1.55, 17.5), mat(0xf8fafc));
+                const body = new THREE.Mesh(streamlinedBodyGeometry(1.85, 23), mat(0xf8fafc));
                 body.position.set(0, 0.35, 0.4);
                 group.add(body);
                 // 側面貼圖：航司名稱 + 窗戶列 + 腰線
@@ -2681,44 +2718,44 @@
                 const tex = new THREE.CanvasTexture(cv);
                 [-1, 1].forEach(side => {
                     const decal = new THREE.Mesh(
-                        new THREE.PlaneGeometry(13.5, 1.7),
+                        new THREE.PlaneGeometry(17.5, 2.0),
                         new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
                     );
-                    decal.position.set(side * 1.52, 0.75, 0.2);
+                    decal.position.set(side * 1.82, 0.8, 0.2);
                     decal.rotation.y = side * Math.PI / 2;
                     if (side < 0) decal.scale.x = -1;
                     group.add(decal);
                 });
                 // 駕駛艙窗
                 const cockpit = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 10), glassMat);
-                cockpit.scale.set(1.15, 0.62, 1.1); cockpit.position.set(0, 1.05, -6.9);
+                cockpit.scale.set(1.35, 0.7, 1.3); cockpit.position.set(0, 1.25, -9.3);
                 group.add(cockpit);
                 // 後掠主翼 + 翼尖小翼
                 [-1, 1].forEach(side => {
-                    const w = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.22, 2.6), mat(0xe8edf2));
-                    w.position.set(side * 5.6, -0.5, 0.9); w.rotation.y = -side * 0.38; w.rotation.z = side * 0.07;
+                    const w = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.24, 3.2), mat(0xe8edf2));
+                    w.position.set(side * 7.2, -0.5, 1.1); w.rotation.y = -side * 0.38; w.rotation.z = side * 0.07;
                     const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.9), mat(C));
-                    winglet.position.set(side * 10.2, 0.35, 2.6); winglet.rotation.y = -side * 0.38;
+                    winglet.position.set(side * 13.2, 0.4, 3.4); winglet.rotation.y = -side * 0.38;
                     group.add(w, winglet);
                     // 發動機短艙
-                    const nac = new THREE.Mesh(streamlinedBodyGeometry(0.78, 3.6), mat(0xf1f5f9));
-                    nac.position.set(side * 3.6, -1.25, -0.6);
+                    const nac = new THREE.Mesh(streamlinedBodyGeometry(0.85, 4.2), mat(0xf1f5f9));
+                    nac.position.set(side * 4.6, -0.95, -0.7);
                     const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.25, 18), darkMetal);
-                    intake.rotation.x = Math.PI / 2; intake.position.set(side * 3.6, -1.25, -2.35);
+                    intake.rotation.x = Math.PI / 2; intake.position.set(side * 4.6, -0.95, -2.75);
                     group.add(nac, intake);
-                    addFlame(side * 3.6, -1.25, 1.35, 0.5, 0x7dd3fc);
+                    addFlame(side * 4.6, -0.95, 1.5, 0.55, 0x7dd3fc);
                 });
                 // 水平尾翼
-                const hStab = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.18, 1.7), mat(0xe8edf2));
-                hStab.position.set(0, 0.85, 7.6); hStab.rotation.y = 0;
+                const hStab = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.2, 2.0), mat(0xe8edf2));
+                hStab.position.set(0, 0.95, 9.9); hStab.rotation.y = 0;
                 group.add(hStab);
                 // 彩色垂直尾翼 + 輔色條紋
-                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.6, 2.4), mat(C));
-                fin.position.set(0, 2.6, 7.4); fin.rotation.x = 0.32;
-                const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 2.2), mat(A));
-                finStripe.position.set(0, 3.5, 7.75); finStripe.rotation.x = 0.32;
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.4, 3.0), mat(C));
+                fin.position.set(0, 3.1, 9.7); fin.rotation.x = 0.32;
+                const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.2, 2.7), mat(A));
+                finStripe.position.set(0, 4.2, 10.1); finStripe.rotation.x = 0.32;
                 group.add(fin, finStripe);
-                addSurfaces(sh.span, sh.wingY, 7.6);
+                addSurfaces(sh.span, sh.wingY, 9.9);
             }
 
             if (id === 'zero_white_fighter') {
@@ -3242,6 +3279,8 @@
             plane.grace = 0;
             plane.onGroundTime = 0;
             plane.groundSpawn = mode !== 'air';
+            plane.gearDown = true; plane.gearT = 0;
+            const _gl = document.getElementById('gear-label'); if (_gl) _gl.textContent = '起落架:放';
             plane.turbo = 1;
             plane.turboLocked = false;
             resetThrustWaves();
@@ -3367,7 +3406,8 @@
                 time: '倒數時間已結束！看看你在無盡珊瑚礁航道中穿過了幾個光環。',
                 water: '機腹觸水迫降！這個機型不是水上機，請降落在機場島跑道，或到機庫換成水上機。',
                 terrain: '機身擦撞岩石、山壁或建築物！穿越群島時請留意前方山峰與海蝕拱門。',
-                hardland: '著陸過猛！接地時請降低下降率 (9 以內)、保持機翼水平並稍微抬頭。'
+                hardland: '著陸過猛！接地時請降低下降率 (9 以內)、保持機翼水平並稍微抬頭。',
+                gearup: '忘記放起落架，機腹迫降！降落前按 G 或「起落架」按鈕放下起落架。'
             };
             document.getElementById('end-desc').textContent = descMap[reason] || descMap.water;
 
@@ -3517,6 +3557,11 @@
             const e = new THREE.Euler().setFromQuaternion(plane.quaternion, 'YXZ');
             const sink = -plane.vy;
             const limit = type === 'water' ? 11 : 9;
+            if (type === 'runway' && plane.gearT > 0.5) {
+                SoundEngine.playCrash(false);
+                triggerGameOver('gearup');
+                return true;
+            }
             const ok = sink <= limit && Math.abs(e.z) < 0.4 && e.x > -0.2 && e.x < 0.55;
             if (!ok) {
                 SoundEngine.playCrash(type === 'water');
@@ -3834,6 +3879,7 @@
             targetSpeed -= _v1.y * plane.climbBonus;
             // 陡峭/垂直爬升：重力額外拖慢速度，拉太陡又沒速度就會失速
             if (_v1.y > 0.45) targetSpeed -= (_v1.y - 0.45) * 85;
+            targetSpeed *= 0.88 + 0.12 * plane.gearT; // 起落架阻力
             targetSpeed = THREE.MathUtils.clamp(targetSpeed, 12, plane.boostMaxSpeed);
             plane.speed = THREE.MathUtils.lerp(plane.speed, targetSpeed, dt * 1.45);
 
@@ -3961,6 +4007,9 @@
         // 自由飛行完整流程：巡航 -> 接近目的地島自動進場降落 -> 自動煞車滑行停妥
         // -> 停留 10 秒（彈出恢復資訊、渦輪能量回滿）-> 自動起飛 -> 鎖定下一座島巡航
         function autopilotControls(dt) {
+            // 自駕自動收放起落架：高空巡航收起，進場與地面放下
+            if (autopilot.phase === 'cruise' && plane.position.y > 85 && !plane.onGround) setGear(false);
+            else if (autopilot.phase !== 'cruise' || plane.position.y < 65) setGear(true);
             const t = autopilotTarget();
             const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion);
             const heading = Math.atan2(fwd.x, -fwd.z);
@@ -4333,6 +4382,7 @@
             if (!useFallback2D) {
                 updateTrails();
                 updateThrustWaves(dt);
+                updateGear(dt);
             }
 
             if (!plane.onGround) trackDistance(plane.speed * dt);
@@ -4966,7 +5016,7 @@
             }
 
             if (cameraMode === 0) {
-                const dist = plane.boost ? 19.5 : 16.5;
+                const dist = (plane.boost ? 19.5 : 16.5) * THREE.MathUtils.clamp(plane.wingSpan / 13.6, 1, 1.75);
                 _v1.set(0, 4.6, dist).applyQuaternion(plane.quaternion).add(plane.position);
                 _v1.y = Math.max(2.5, _v1.y);
                 camera.position.lerp(_v1, Math.min(1, dt * 8.5));
@@ -5244,6 +5294,7 @@
                     case 'Space': input.boost = true; if (currentState === GameState.PLAYING) e.preventDefault(); break;
                     case 'KeyF': case 'KeyJ': input.fire = true; break;
                     case 'KeyP': if (currentState === GameState.PLAYING && !e.repeat) toggleAutopilot(); break;
+                    case 'KeyG': if (currentState === GameState.PLAYING && !e.repeat) toggleGear(); break;
                     case 'KeyC': if (currentState === GameState.PLAYING) cycleCamera(); break;
                     case 'Escape': if (currentState === GameState.PLAYING || currentState === GameState.PAUSED) togglePause(); break;
                 }
