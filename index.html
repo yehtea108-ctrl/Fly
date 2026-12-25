@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v1.9.9</title>
-    <meta name="game-version" content="v1.9.9">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.0</title>
+    <meta name="game-version" content="v2.0.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1144,6 +1144,29 @@
         #touch-boost, #touch-fire, #touch-yaw-left, #touch-yaw-right {
             touch-action: none;
         }
+
+        /* v2.0.0：整體壓暗，玻璃改深色 */
+        #game-canvas { filter: contrast(1.10) saturate(1.08) brightness(0.93); }
+        :root { --lg-tint: rgb(6 18 40 / 0.48); }
+        #touch-yaw-left, #touch-yaw-right, #throttle-glass, #throttle-handle {
+            --lg-tint: rgb(6 20 44 / 0.42);
+        }
+        #joystick-base {
+            background: radial-gradient(circle at 50% 42%, rgba(15,35,66,0.42), rgba(6,18,40,0.52));
+            border: 1.5px solid rgba(255,255,255,0.38);
+        }
+        #joystick-knob {
+            background: rgba(30, 41, 59, 0.92);
+            border: 1.5px solid rgba(255,255,255,0.40);
+            box-shadow: 0 4px 10px rgba(2,10,30,0.45);
+        }
+        .glass-hud, #route-panel {
+            background: rgba(5, 16, 36, 0.68);
+        }
+        .glass-panel {
+            background: linear-gradient(180deg, rgba(5,15,34,0.82), rgba(5,15,34,0.90));
+        }
+        #throttle-fill { opacity: 0.30; }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2156,7 +2179,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v1.9.9';
+        const GAME_VERSION = 'v2.0.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
