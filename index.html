@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.1</title>
-    <meta name="game-version" content="v2.0.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.0.2</title>
+    <meta name="game-version" content="v2.0.2">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2179,7 +2179,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.0.1';
+        const GAME_VERSION = 'v2.0.2';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -3484,13 +3484,19 @@
                     group.add(decal);
                 });
                 // 駕駛艙窗
-                const cockpit = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 10), glassMat);
-                cockpit.scale.set(1.35, 0.7, 1.3); cockpit.position.set(0, 1.25, -9.3);
-                group.add(cockpit);
+                const cockpit = new THREE.Mesh(new THREE.SphereGeometry(1.05, 18, 12), glassMat);
+                cockpit.scale.set(1.12, 0.52, 1.05); cockpit.position.set(0, 1.02, -8.85);
+                const noseCap = new THREE.Mesh(new THREE.SphereGeometry(0.85, 18, 14), mat(0xf8fafc));
+                noseCap.scale.set(0.95, 0.9, 1.5); noseCap.position.set(0, 0.28, -10.55);
+                group.add(cockpit, noseCap);
+                // 中央翼盒穿過機身，左右主翼銜接不留縫
+                const wingBox = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.34, 3.5), mat(0xe8edf2));
+                wingBox.position.set(0, -0.55, 1.1);
+                group.add(wingBox);
                 // 後掠主翼 + 翼尖小翼
                 [-1, 1].forEach(side => {
                     const w = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.24, 3.2), mat(0xe8edf2));
-                    w.position.set(side * 7.2, -0.5, 1.1); w.rotation.y = -side * 0.38; w.rotation.z = side * 0.07;
+                    w.position.set(side * 6.7, -0.5, 1.1); w.rotation.y = -side * 0.38; w.rotation.z = side * 0.07;
                     const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.9), mat(C));
                     winglet.position.set(side * 13.2, 0.4, 3.4); winglet.rotation.y = -side * 0.38;
                     group.add(w, winglet);
@@ -3509,13 +3515,13 @@
                 // 彩色垂直尾翼 + 輔色條紋
                 const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.4, 3.0), mat(C));
                 fin.position.set(0, 2.7, 9.7); fin.rotation.x = 0.32;
-                const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.30, 1.6, 4.6), mat(0xf8fafc));
-                dorsal.position.set(0, 1.35, 8.6); dorsal.rotation.x = 0.18;
+                const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 3.4), mat(0xf8fafc));
+                dorsal.position.set(0, 1.05, 9.0); dorsal.rotation.x = 0.18;
                 const tailCap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), mat(0xf1f5f9));
                 tailCap.scale.set(0.72, 0.85, 1.6); tailCap.position.set(0, 0.62, 11.15);
                 group.add(dorsal, tailCap);
-                const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.2, 2.7), mat(A));
-                finStripe.position.set(0, 4.2, 10.1); finStripe.rotation.x = 0.32;
+                const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.1, 2.5), mat(A));
+                finStripe.position.set(0, 4.05, 9.85); finStripe.rotation.x = 0.32;
                 group.add(fin, finStripe);
                 addSurfaces(sh.span, sh.wingY, 9.9);
             }
