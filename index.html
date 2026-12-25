@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.1.0</title>
-    <meta name="game-version" content="v2.1.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.2.0</title>
+    <meta name="game-version" content="v2.2.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2256,7 +2256,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.1.0';
+        const GAME_VERSION = 'v2.2.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -7089,6 +7089,12 @@
                         strip: ['#334155', '#f8fafc'] },
             china:    { label: '中國', mapColor: '#f97316', names: ['中國'],
                         plat: 0x4d9e57, rim: 0xfde68a, lagoon: 0x2dd4bf, feat: 0x3f6212, rock: 0x78716c, proxyG: 0x65a30d, proxyF: 0x3f6212,
+                        strip: ['#3b424c', '#f8fafc'] },
+            usa:      { label: '美國', mapColor: '#60a5fa', names: ['美國'],
+                        plat: 0x7a9e57, rim: 0xfde68a, lagoon: 0x38bdf8, feat: 0x4d7c0f, rock: 0x78716c, proxyG: 0x84cc16, proxyF: 0x4d7c0f,
+                        strip: ['#334155', '#f8fafc'] },
+            korea:    { label: '韓國', mapColor: '#f472b6', names: ['韓國'],
+                        plat: 0x4d9e57, rim: 0xfde68a, lagoon: 0x38bdf8, feat: 0x166534, rock: 0x78716c, proxyG: 0x22c55e, proxyF: 0x166534,
                         strip: ['#3b424c', '#f8fafc'] }
         };
         const ISLAND_STYLE_KEYS = ['tropical', 'volcano', 'snow', 'desert', 'city', 'atoll'];
@@ -7109,7 +7115,9 @@
             atoll:    { skyTop: 0x06b6d4, horizon: 0xcffafe, fog: 0xa5f3fc, ocean: 0x06b6d4, oceanEm: 0x083344, sun: 0xffffff, hemiSky: 0xecfeff, hemiGround: 0x22d3ee, cloud: 0xffffff, fogMul: 0.85 },
             taiwan:   { skyTop: 0x0284c7, horizon: 0xbae6fd, fog: 0x7dd3fc, ocean: 0x0891b2, oceanEm: 0x083344, sun: 0xfffbeb, hemiSky: 0xe0f2fe, hemiGround: 0x16a34a, cloud: 0xffffff, fogMul: 0.95 },
             japan:    { skyTop: 0x2563eb, horizon: 0xdbeafe, fog: 0xbfdbfe, ocean: 0x0369a1, oceanEm: 0x082f49, sun: 0xffffff, hemiSky: 0xeff6ff, hemiGround: 0x3f6212, cloud: 0xffffff, fogMul: 1.05 },
-            china:    { skyTop: 0x0284c7, horizon: 0xfde68a, fog: 0xa7c4bc, ocean: 0x0e7490, oceanEm: 0x083344, sun: 0xfff7ed, hemiSky: 0xe0f2fe, hemiGround: 0x65a30d, cloud: 0xffffff, fogMul: 1.0 }
+            china:    { skyTop: 0x0284c7, horizon: 0xfde68a, fog: 0xa7c4bc, ocean: 0x0e7490, oceanEm: 0x083344, sun: 0xfff7ed, hemiSky: 0xe0f2fe, hemiGround: 0x65a30d, cloud: 0xffffff, fogMul: 1.0 },
+            usa:      { skyTop: 0x2563eb, horizon: 0xfde68a, fog: 0xbfdbfe, ocean: 0x0369a1, oceanEm: 0x082f49, sun: 0xfff7ed, hemiSky: 0xeff6ff, hemiGround: 0x84cc16, cloud: 0xffffff, fogMul: 1.0 },
+            korea:    { skyTop: 0x0284c7, horizon: 0xfbcfe8, fog: 0xa7c4bc, ocean: 0x0e7490, oceanEm: 0x083344, sun: 0xfff7ed, hemiSky: 0xe0f2fe, hemiGround: 0x22c55e, cloud: 0xffffff, fogMul: 1.0 }
         };
         const _envTarget = {};
         const _envCurrent = {};
@@ -7368,6 +7376,125 @@
               x: 38000, z: -38800, rot: 0.25, cosR: Math.cos(0.25), sinR: Math.sin(0.25), runwayRot: 0.25,
               rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
               labelPos: [700, -800], labelText: '日本 JAPAN\n札幌新千歲 CTS',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-icn', route: true, global: true, country: 'korea', style: 'korea',
+              name: '韓國仁川機場', city: '韓國仁川', code: 'ICN', gate: 'H1',
+              x: 8000, z: -26000, rot: 0.15, cosR: Math.cos(0.15), sinR: Math.sin(0.15), runwayRot: 0.15,
+              rx: 6000, rz: 5500, reach: 12000, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '韓國 KOREA\n仁川 ICN',
+              polygons: [[[-2500,-3500],[2500,-4500],[8500,-500],[7500,3500],[2500,3000],[-1500,1000]],[[200,6200],[1800,6000],[2000,7600],[400,8000],[-200,7000]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-gmp', route: true, global: true, country: 'korea', style: 'korea',
+              name: '韓國金浦機場', city: '韓國首爾', code: 'GMP', gate: 'H2',
+              x: 9500, z: -25500, rot: -0.1, cosR: Math.cos(-0.1), sinR: Math.sin(-0.1), runwayRot: -0.1,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '韓國 KOREA\n金浦 GMP',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-pus', route: true, global: true, country: 'korea', style: 'korea',
+              name: '韓國釜山金海機場', city: '韓國釜山', code: 'PUS', gate: 'H3',
+              x: 15000, z: -24000, rot: 0.3, cosR: Math.cos(0.3), sinR: Math.sin(0.3), runwayRot: 0.3,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '韓國 KOREA\n釜山金海 PUS',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-cju', route: true, global: true, country: 'korea', style: 'korea',
+              name: '韓國濟州機場', city: '韓國濟州', code: 'CJU', gate: 'H4',
+              x: 9000, z: -19000, rot: -0.25, cosR: Math.cos(-0.25), sinR: Math.sin(-0.25), runwayRot: -0.25,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 300,
+              labelPos: [700, -800], labelText: '韓國 KOREA\n濟州 CJU',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-oka', route: true, global: true, country: 'japan', style: 'japan',
+              name: '日本沖繩那霸機場', city: '日本沖繩', code: 'OKA', gate: 'I1',
+              x: 12000, z: -11000, rot: 0.2, cosR: Math.cos(0.2), sinR: Math.sin(0.2), runwayRot: 0.2,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '日本 JAPAN\n沖繩那霸 OKA',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-hkg', route: true, global: true, country: 'china', style: 'china',
+              name: '香港國際機場', city: '香港', code: 'HKG', gate: 'I2',
+              x: -12500, z: 6500, rot: 0.35, cosR: Math.cos(0.35), sinR: Math.sin(0.35), runwayRot: 0.35,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '香港 HONG KONG\n國際機場 HKG',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-sin', route: true, global: true, country: 'singapore', style: 'tropical',
+              name: '新加坡樟宜機場', city: '新加坡', code: 'SIN', gate: 'I3',
+              x: -16000, z: 22000, rot: -0.15, cosR: Math.cos(-0.15), sinR: Math.sin(-0.15), runwayRot: -0.15,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '新加坡 SINGAPORE\n樟宜 SIN',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-bkk', route: true, global: true, country: 'thailand', style: 'tropical',
+              name: '泰國曼谷蘇凡納布機場', city: '泰國曼谷', code: 'BKK', gate: 'I4',
+              x: -22000, z: 14000, rot: 0.1, cosR: Math.cos(0.1), sinR: Math.sin(0.1), runwayRot: 0.1,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '泰國 THAILAND\n曼谷蘇凡納布 BKK',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-liu', route: true, global: true, country: 'taiwan', style: 'taiwan',
+              name: '台灣小琉球機場', city: '台灣小琉球', code: 'LIU', gate: 'J1',
+              x: -1800, z: 7600, rot: 0.4, cosR: Math.cos(0.4), sinR: Math.sin(0.4), runwayRot: 0.4,
+              rx: 700, rz: 700, reach: 1800, stripHalfL: 240,
+              labelPos: [700, -800], labelText: '台灣 TAIWAN\n小琉球 LIU',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-mzg', route: true, global: true, country: 'taiwan', style: 'taiwan',
+              name: '台灣澎湖機場', city: '台灣澎湖', code: 'MZG', gate: 'J2',
+              x: -3200, z: 1800, rot: -0.2, cosR: Math.cos(-0.2), sinR: Math.sin(-0.2), runwayRot: -0.2,
+              rx: 800, rz: 800, reach: 2000, stripHalfL: 280,
+              labelPos: [700, -800], labelText: '台灣 TAIWAN\n澎湖 MZG',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-knh', route: true, global: true, country: 'taiwan', style: 'taiwan',
+              name: '台灣金門機場', city: '台灣金門', code: 'KNH', gate: 'J3',
+              x: -4200, z: 900, rot: 0.15, cosR: Math.cos(0.15), sinR: Math.sin(0.15), runwayRot: 0.15,
+              rx: 800, rz: 800, reach: 2000, stripHalfL: 280,
+              labelPos: [700, -800], labelText: '台灣 TAIWAN\n金門 KNH',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-mfk', route: true, global: true, country: 'taiwan', style: 'taiwan',
+              name: '台灣馬祖機場', city: '台灣馬祖', code: 'MFK', gate: 'J4',
+              x: -3600, z: -1800, rot: -0.35, cosR: Math.cos(-0.35), sinR: Math.sin(-0.35), runwayRot: -0.35,
+              rx: 700, rz: 700, reach: 1800, stripHalfL: 240,
+              labelPos: [700, -800], labelText: '台灣 TAIWAN\n馬祖 MFK',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-hnl', route: true, global: true, country: 'usa', style: 'usa',
+              name: '美國檀香山機場', city: '美國檀香山', code: 'HNL', gate: 'K1',
+              x: 70000, z: -8000, rot: 0.2, cosR: Math.cos(0.2), sinR: Math.sin(0.2), runwayRot: 0.2,
+              rx: 1600, rz: 1600, reach: 3400, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '美國 USA\n檀香山 HNL',
+              polygons: [[[1400,-900],[900,-1400],[-900,-1400],[-1400,-900],[-1400,900],[-900,1400],[900,1400],[1400,900]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-lax', route: true, global: true, country: 'usa', style: 'usa',
+              name: '美國洛杉磯機場', city: '美國洛杉磯', code: 'LAX', gate: 'K2',
+              x: 105000, z: -18000, rot: 0.12, cosR: Math.cos(0.12), sinR: Math.sin(0.12), runwayRot: 0.12,
+              rx: 26000, rz: 14000, reach: 52000, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '美國 USA\n洛杉磯 LAX',
+              polygons: [[[-9000,-14000],[5000,-17000],[26000,-18000],[45000,-12000],[46000,-2000],[30000,6000],[8000,9000],[-6000,5000],[-10000,-4000]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-sfo', route: true, global: true, country: 'usa', style: 'usa',
+              name: '美國舊金山機場', city: '美國舊金山', code: 'SFO', gate: 'K3',
+              x: 100000, z: -26000, rot: -0.2, cosR: Math.cos(-0.2), sinR: Math.sin(-0.2), runwayRot: -0.2,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '美國 USA\n舊金山 SFO',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-ord', route: true, global: true, country: 'usa', style: 'usa',
+              name: '美國芝加哥機場', city: '美國芝加哥', code: 'ORD', gate: 'K4',
+              x: 125000, z: -30000, rot: 0.25, cosR: Math.cos(0.25), sinR: Math.sin(0.25), runwayRot: 0.25,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '美國 USA\n芝加哥 ORD',
+              polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
+              features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false },
+            { key: 'global-jfk', route: true, global: true, country: 'usa', style: 'usa',
+              name: '美國紐約甘迺迪機場', city: '美國紐約', code: 'JFK', gate: 'K5',
+              x: 145000, z: -24000, rot: -0.3, cosR: Math.cos(-0.3), sinR: Math.sin(-0.3), runwayRot: -0.3,
+              rx: 1100, rz: 1100, reach: 2600, stripHalfL: 320,
+              labelPos: [700, -800], labelText: '美國 USA\n紐約甘迺迪 JFK',
               polygons: [[[950,-650],[650,-950],[-650,-950],[-950,-650],[-950,650],[-650,950],[650,950],[950,650]]],
               features: makeRouteFeatures('airport'), mesh: null, proxy: null, queued: false }
         ];
@@ -8462,7 +8589,7 @@
                 return;
             }
             let best = null, bd = Infinity, prevDist = Infinity;
-            const list = islandsInRange(px, pz, 60000);
+            const list = islandsInRange(px, pz, isGlobalWorld() ? 220000 : 60000);
             for (let i = 0; i < list.length; i++) {
                 const isl = list[i];
                 const d = Math.hypot(isl.x - px, isl.z - pz);
@@ -8553,7 +8680,7 @@
         }
 
         // ---- 地圖畫面 ----
-        const MAP_RANGES = [10, 20, 40, 80]; // 半幅 (公里)
+        const MAP_RANGES = [10, 20, 40, 80, 160]; // 半幅 (公里)
         let mapZoomIdx = 2, mapPausedGame = false;
 
         function layoutMap() {
@@ -8762,11 +8889,12 @@
             }
             setHidden('map-clear', !navTarget || gameMode === 'airliner');
 
-            const list = islandsInRange(px, pz, 80000)
+            const listRange = isGlobalWorld() ? 220000 : 80000;
+            const list = islandsInRange(px, pz, listRange)
                 .map(isl => ({ isl, d: Math.hypot(isl.x - px, isl.z - pz) }))
-                .filter(o => o.d <= 80000)
+                .filter(o => o.d <= listRange)
                 .sort((a, b) => a.d - b.d)
-                .slice(0, 8);
+                .slice(0, isGlobalWorld() ? 30 : 8);
             domEl('map-list').innerHTML = list.map(o => {
                 const sel = navTarget === o.isl;
                 return `<button type="button" onclick="mapPick('${o.isl.key}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-left ${sel ? 'border-amber-400 bg-amber-500/20' : 'border-sky-400/25 bg-slate-900/60'}">`
