@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.0</title>
-    <meta name="game-version" content="v2.5.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.1</title>
+    <meta name="game-version" content="v2.5.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1262,6 +1262,15 @@
         @media (orientation: landscape) and (max-height: 540px) {
             #fuel-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 9.6rem); }
         }
+
+        /* v2.5.1：油量移到上方，不擋儀表與飛行建議 */
+        #fuel-hud {
+            bottom: auto !important;
+            top: calc(env(safe-area-inset-top, 0px) + 8.6rem);
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #fuel-hud { top: calc(env(safe-area-inset-top, 0px) + 7.8rem); }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2304,7 +2313,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.5.0';
+        const GAME_VERSION = 'v2.5.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4879,11 +4888,11 @@
             plane.speed = THREE.MathUtils.lerp(plane.speed, targetSpeed, dt * 1.45);
 
             const isStalling = plane.speed < plane.minSpeed && !plane.onGround;
-            const stallSink = isStalling ? (plane.minSpeed - plane.speed) * 0.85 : 0;
+            const stallSink = isStalling ? 6 + (plane.minSpeed - plane.speed) * 2.4 : 0;
             if (isStalling) {
                 // 失速：升力不足，機頭自動下墜改平、機身抖振，推油門俯衝加速才能改出
                 const depth = Math.min(1, (plane.minSpeed - plane.speed) / Math.max(6, plane.minSpeed * 0.5));
-                _qc.setFromAxisAngle(_AX, -dt * (0.55 + depth * 0.9));
+                _qc.setFromAxisAngle(_AX, -dt * (1.1 + depth * 1.6));
                 plane.quaternion.multiply(_qc).normalize();
                 plane.position.x += (Math.random() - 0.5) * depth * 0.35;
                 plane.position.y += (Math.random() - 0.5) * depth * 0.3;
