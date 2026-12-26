@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.2</title>
-    <meta name="game-version" content="v2.5.2">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.3</title>
+    <meta name="game-version" content="v2.5.3">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2329,7 +2329,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.5.2';
+        const GAME_VERSION = 'v2.5.3';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -5464,6 +5464,10 @@
 
         function updateFlightPhysics(dt) {
             updateEngineHeat(dt);
+            if (plane.damagedEngines >= plane.engineCount || plane.fuel <= 0) {
+                if (plane.throttle !== 0.12) { plane.throttle = 0.12; updateThrottleUI(); }
+                input.throttleUp = false;
+            }
             if (input.throttleUp) {
                 plane.throttle = Math.min(1.0, plane.throttle + dt * 0.55);
                 updateThrottleUI();
@@ -5510,8 +5514,11 @@
             if (!useFallback2D && currentRuntime) {
                 const pSpeed = (18 + plane.throttle * 44 + (plane.boost ? 26 : 0)) * dt;
                 currentRuntime.propellers.forEach(p => { p.rotation.z += pSpeed; });
+                const flameAlive = plane.damagedEngines < plane.engineCount && plane.fuel > 0;
                 currentRuntime.jetFlames.forEach(f => {
-                    const sz = (0.6 + plane.throttle * 1.1 + (plane.boost ? 1.4 : 0)) * (0.9 + Math.random() * 0.25);
+                    f.visible = flameAlive;
+                    if (!flameAlive) return;
+                    const sz = (0.6 + plane.throttle * 1.1 + (plane.boost ? 1.4 : 0)) * (0.9 + Math.random() * 0.25) * engineThrustFactor();
                     f.scale.set(1, sz, 1);
                 });
                 if (currentRuntime.leftAileron) currentRuntime.leftAileron.rotation.x = THREE.MathUtils.clamp(-plane.rollRate * 0.28, -0.32, 0.32);
