@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.4.1</title>
-    <meta name="game-version" content="v2.4.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.0</title>
+    <meta name="game-version" content="v2.5.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1249,6 +1249,19 @@
         @media (orientation: landscape) and (max-height: 540px) {
             #combo-toast { top: calc(env(safe-area-inset-top, 0px) + 5.6rem); }
         }
+
+        /* 燃油顯示 */
+        #fuel-hud {
+            position: fixed; left: 50%;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 10.6rem);
+            transform: translateX(-50%); z-index: 30;
+            padding: 4px 12px; border-radius: 999px;
+            background: rgba(8,25,47,0.66); border: 1px solid rgba(255,255,255,0.2);
+            font-size: 11px; font-weight: 800; pointer-events: none; white-space: nowrap;
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #fuel-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 9.6rem); }
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1474,6 +1487,7 @@
 
         <!-- 地面滑行 / 降落提示 -->
         <div id="flight-guide" class="hidden"></div>
+        <div id="fuel-hud" class="hidden"></div>
         <div id="ground-hint" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 glass-hud px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap shadow-lg"></div>
 
         <!-- 小地圖雷達 -->
@@ -2290,7 +2304,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.4.1';
+        const GAME_VERSION = 'v2.5.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -2648,7 +2662,7 @@
             assistMult: 1.0,
             climbBonus: 28,
             engineType: 'prop',
-            engineCount: 1, damagedEngines: 0, engineHeat: 0, damagedSide: 0, heatWarned: 0,
+            engineCount: 1, damagedEngines: 0, engineHeat: 0, damagedSide: 0, heatWarned: 0, fuel: 100, fuelLeak: false, fuelWarned: 0, systemError: false,
             flightAssist: true,
             invertY: false,
             // ---- 地面 / 水面起降 ----
@@ -4180,6 +4194,7 @@
             plane.engineHeat = 0;
             plane.damagedSide = 0;
             plane.heatWarned = 0;
+            plane.fuel = 100; plane.fuelLeak = false; plane.fuelWarned = 0; plane.systemError = false;
             resetThrustWaves();
             updateTurboUI();
 
@@ -4630,14 +4645,16 @@
                 if (engineSmoke.life[i] <= 0) {
                     engineSmoke.life[i] = 0.7 + Math.random() * 1.1;
                     const side = plane.damagedEngines >= 2 ? (i % 2 === 0 ? -1 : 1) : plane.damagedSide;
-                    _v1.set(side * engineX, -0.95, 1.6).applyQuaternion(plane.quaternion).add(plane.position);
-                    arr[i * 3] = _v1.x + (Math.random() - 0.5) * 0.8;
-                    arr[i * 3 + 1] = _v1.y + (Math.random() - 0.5) * 0.8;
-                    arr[i * 3 + 2] = _v1.z + (Math.random() - 0.5) * 0.8;
-                    const sp = 14 + Math.random() * 16;
-                    engineSmoke.vel[i * 3] = _v2.x * sp + (Math.random() - 0.5) * 4;
-                    engineSmoke.vel[i * 3 + 1] = _v2.y * sp + 2.5 + Math.random() * 3;
-                    engineSmoke.vel[i * 3 + 2] = _v2.z * sp + (Math.random() - 0.5) * 4;
+                    _v1.set(side * engineX, -0.95, 1.5).applyQuaternion(plane.quaternion).add(plane.position);
+                    arr[i * 3] = _v1.x + (Math.random() - 0.5) * 0.35;
+                    arr[i * 3 + 1] = _v1.y + (Math.random() - 0.5) * 0.35;
+                    arr[i * 3 + 2] = _v1.z + (Math.random() - 0.5) * 0.35;
+                    // 繼承飛機速度再相對向後噴，煙貼著航跡從短艙正後方拖出
+                    _v3.set(0, 0, -1).applyQuaternion(plane.quaternion);
+                    const sp = 10 + Math.random() * 10;
+                    engineSmoke.vel[i * 3] = _v3.x * plane.speed * 0.92 + _v2.x * sp + (Math.random() - 0.5) * 1.6;
+                    engineSmoke.vel[i * 3 + 1] = _v3.y * plane.speed * 0.92 + _v2.y * sp + 0.6 + Math.random() * 1.2;
+                    engineSmoke.vel[i * 3 + 2] = _v3.z * plane.speed * 0.92 + _v2.z * sp + (Math.random() - 0.5) * 1.6;
                 }
                 arr[i * 3] += engineSmoke.vel[i * 3] * dt;
                 arr[i * 3 + 1] += engineSmoke.vel[i * 3 + 1] * dt;
@@ -4820,9 +4837,11 @@
 
             // 引擎損壞不平衡：往損壞側偏滾與偏航，需反打修正
             if (plane.damagedEngines > 0 && plane.damagedEngines < plane.engineCount) {
-                const imbalance = plane.damagedSide * 0.16 * (plane.damagedEngines / plane.engineCount) * 2;
+                // 壞掉那側推力消失、速度變慢：機頭往損壞側偏航並往該側偏滾
+                // rawRoll/rawYaw 正值 = 左轉，故右側損壞(damagedSide=+1)需負值
+                const imbalance = -plane.damagedSide * 0.34 * (plane.damagedEngines / plane.engineCount) * 2;
                 rawRoll = THREE.MathUtils.clamp(rawRoll + imbalance, -1, 1);
-                rawYaw = THREE.MathUtils.clamp(rawYaw + imbalance * 0.7, -1, 1);
+                rawYaw = THREE.MathUtils.clamp(rawYaw + imbalance * 0.85, -1, 1);
             }
             plane.pitchRate = THREE.MathUtils.lerp(plane.pitchRate, rawPitch * 1.48 * plane.pitchMult, dt * 6.2);
             plane.rollRate = THREE.MathUtils.lerp(plane.rollRate, rawRoll * 2.25 * plane.rollMult, dt * 6.2);
@@ -4870,15 +4889,20 @@
                 plane.position.y += (Math.random() - 0.5) * depth * 0.3;
             }
 
+            // 升力大幅下降：每具損壞引擎額外下沉，需更高空速/仰角補償
+            const liftLoss = plane.damagedEngines > 0
+                ? (plane.damagedEngines / Math.max(1, plane.engineCount)) * 7.5 *
+                  THREE.MathUtils.clamp(1.35 - plane.speed / Math.max(30, plane.maxSpeed), 0.35, 1.2)
+                : 0;
             plane.position.addScaledVector(_v1, plane.speed * dt);
-            plane.position.y -= stallSink * dt;
+            plane.position.y -= (stallSink + liftLoss) * dt;
             // 軟性天花板：1350m 起向上速度漸減，1500m 為上限，撞頂不再生硬卡住
             if (plane.position.y > 1350) {
                 const over = plane.position.y - 1350;
                 plane.position.y = 1350 + over * Math.exp(-dt * over / 18);
                 if (plane.position.y > 1500) plane.position.y = 1500;
             }
-            plane.vy = _v1.y * plane.speed - stallSink;
+            plane.vy = _v1.y * plane.speed - stallSink - liftLoss;
             return isStalling;
         }
 
@@ -4972,6 +4996,10 @@
         }
         function toggleAutopilot() {
             if (currentState !== GameState.PLAYING && !autopilot.on) return;
+            if (!autopilot.on && plane.systemError) {
+                showToast('⚠ 系統錯誤：引擎損壞，自駕無法啟動，請手動飛行', 3200);
+                return;
+            }
             setAutopilot(!autopilot.on, '手動關閉');
         }
         function wrapAngle(a) {
@@ -5341,9 +5369,37 @@
             if (btn) btn.textContent = panel.classList.contains('route-collapsed') ? '▼' : '▲';
         }
         function engineThrustFactor() {
+            if (plane.fuel <= 0) return 0;
             return Math.max(0, (plane.engineCount - plane.damagedEngines) / Math.max(1, plane.engineCount));
         }
+        function damageEngine() {
+            plane.damagedEngines++;
+            if (plane.damagedSide === 0) plane.damagedSide = Math.random() < 0.5 ? -1 : 1;
+            plane.engineHeat = 45;
+            plane.heatWarned = 0;
+            plane.systemError = true;
+            if (autopilot.on) setAutopilot(false, '系統錯誤');
+            const sideName = plane.damagedSide < 0 ? '左' : '右';
+            let extra = '';
+            if (!plane.fuelLeak && Math.random() < 0.25) {
+                plane.fuelLeak = true;
+                extra = ' 油箱被燒穿，燃油快速洩漏！';
+            }
+            if (plane.damagedEngines >= plane.engineCount) {
+                showToast(`💥 ${sideName}側引擎燒壞！全部引擎失效，只能滑翔迫降。⚠ 系統錯誤：自駕失效${extra}`, 4600);
+            } else {
+                showToast(`💥 ${sideName}側引擎燒壞！升力大幅下降、往${sideName}側偏轉。⚠ 系統錯誤：自駕失效（剩 ${plane.engineCount - plane.damagedEngines}/${plane.engineCount} 具）${extra}`, 4600);
+            }
+            plane.position.y += (Math.random() - 0.5) * 0.6;
+        }
         function updateEngineHeat(dt) {
+            // 燃油：正常消耗很慢（滿油門約 25 分鐘），洩漏時快速流失
+            if (!plane.onGround || plane.throttle > 0.2) {
+                plane.fuel = Math.max(0, plane.fuel - dt * (0.02 + plane.throttle * 0.045));
+            }
+            if (plane.fuelLeak) plane.fuel = Math.max(0, plane.fuel - dt * 2.2);
+            if (plane.fuel < 20 && plane.fuelWarned < 1) { plane.fuelWarned = 1; showToast('⛽ 燃油不足 20%！請盡快降落', 3200); }
+            if (plane.fuel <= 0 && plane.fuelWarned < 2) { plane.fuelWarned = 2; showToast('⛽ 燃油耗盡！引擎無推力，只能滑翔', 4200); }
             if (plane.damagedEngines >= plane.engineCount) return;
             if (plane.throttle >= 0.99 && !routeGroundLocked()) {
                 plane.engineHeat += dt * (100 / 22); // MAX 約 22 秒過熱
@@ -5355,19 +5411,10 @@
                     plane.heatWarned = 2;
                     showToast('🔥 引擎即將過熱損壞！立刻收油門', 2600);
                 }
-                if (plane.engineHeat >= 100) {
-                    plane.damagedEngines++;
-                    if (plane.damagedSide === 0) plane.damagedSide = Math.random() < 0.5 ? -1 : 1;
-                    plane.engineHeat = 45;
-                    plane.heatWarned = 0;
-                    const sideName = plane.damagedSide < 0 ? '左' : '右';
-                    if (plane.damagedEngines >= plane.engineCount) {
-                        showToast(`💥 ${sideName}側引擎過熱損壞！全部引擎失效，只能滑翔迫降`, 4200);
-                    } else {
-                        showToast(`💥 ${sideName}側引擎過熱損壞！推力下降、機身不平衡（剩 ${plane.engineCount - plane.damagedEngines}/${plane.engineCount} 具）`, 4200);
-                    }
-                    plane.position.y += (Math.random() - 0.5) * 0.6;
-                }
+                // 概率燒壞：heat>=80 後每秒概率隨溫度上升，100 必壞
+                const failChance = plane.engineHeat >= 100 ? 1
+                    : (plane.engineHeat >= 80 ? Math.pow((plane.engineHeat - 80) / 20, 1.6) * 0.55 : 0);
+                if (failChance > 0 && Math.random() < failChance * dt) damageEngine();
             } else {
                 const cool = plane.throttle < 0.85 ? 7 : 3;
                 plane.engineHeat = Math.max(0, plane.engineHeat - dt * cool);
@@ -5768,6 +5815,12 @@
 
             updateGroundHint();
             updateFlightGuide();
+            const fh = document.getElementById('fuel-hud');
+            if (fh) {
+                fh.textContent = `⛽ 油量 ${Math.ceil(plane.fuel)}%${plane.fuelLeak ? ' ⚠ 洩漏中' : ''}`;
+                fh.style.color = plane.fuel < 20 ? '#fca5a5' : '#e0f2fe';
+                fh.classList.remove('hidden');
+            }
             if (gameMode === 'free' || gameMode === 'airliner') updateNavArrow();
 
             drawMinimap(_e1.y);
