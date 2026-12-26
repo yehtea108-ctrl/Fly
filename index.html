@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.3</title>
-    <meta name="game-version" content="v2.5.3">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.4</title>
+    <meta name="game-version" content="v2.5.4">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1286,6 +1286,17 @@
             font-size: 13px;
             font-weight: 900;
         }
+
+        /* v2.5.4：迫降按鈕可點（提高層級）、油量移最頂端 */
+        #btn-emergency {
+            z-index: 80 !important;
+            pointer-events: auto !important;
+            touch-action: manipulation;
+        }
+        #fuel-hud {
+            top: calc(env(safe-area-inset-top, 0px) + 0.45rem) !important;
+            z-index: 79 !important;
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -2329,7 +2340,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.5.3';
+        const GAME_VERSION = 'v2.5.4';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
