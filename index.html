@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.4.0</title>
-    <meta name="game-version" content="v2.4.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.4.1</title>
+    <meta name="game-version" content="v2.4.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2290,7 +2290,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.4.0';
+        const GAME_VERSION = 'v2.4.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -7080,7 +7080,7 @@
 
         function recordLanding(type) {
             if (type !== 'runway') return;
-            if (gameMode === 'airliner' && airlinerDest && _surfOwner && _surfOwner.key === airlinerDest.key) {
+            if (gameMode === 'airliner' && airlinerDest && _surfOwner && (_surfOwner.key === airlinerDest.key || (_surfOwner === 'airport' && airlinerDest.code === 'TPE'))) {
                 const sink = plane.lastSink || 0;
                 routeState.grade = sink <= 1.5 ? '完美降落 ★★★' : (sink <= 3.5 ? '平穩降落 ★★' : '安全抵達 ★');
                 if (!routeState.rewarded) {
@@ -7742,6 +7742,10 @@
                 if (dist < Math.min(12000, Math.max(6500, routeDistanceTotal() * 0.35))) say('descent', '進場管制', `${routeState.callsign}，開始下降至 300 公尺，準備進場${routeState.to.name}。`);
                 if (dist < 6500) say('approach', '進場管制', `${routeState.callsign}，准許儀器進場。放下起落架，對準跑道中心線。`);
                 if (dist < 3200) say('landing', '塔台', `${routeState.callsign}，風向 040 度、風速 6 節，跑道淨空，准許降落。`);
+                if (plane.onGround && plane.speed < 2 && dist < 900) {
+                    airportSurfaceAt(plane.position.x, plane.position.z);
+                    recordLanding('runway');
+                }
                 if (plane.onGround && plane.speed < 2 && dist > 3000) {
                     say('divert', '塔台', `${routeState.callsign}，你未停在目的地機場。請重新起飛前往${routeState.to.city}，或按航線面板重新開始。`);
                 }
