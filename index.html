@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.6.0</title>
-    <meta name="game-version" content="v2.6.0">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.6.1</title>
+    <meta name="game-version" content="v2.6.1">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2340,7 +2340,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.6.0';
+        const GAME_VERSION = 'v2.6.1';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -7918,6 +7918,7 @@
             if (gameMode !== 'airliner') return;
             if (routeState.phase === 'boarding') finishBoarding();
             else if (routeState.phase === 'clearance') finishClearance();
+            else if (routeState.phase === 'arrived') beginDeplaning();
             else if (routeState.phase === 'deplaning') finishDeplaning();
             else if (routeState.phase === 'enroute' && plane.onGround && plane.speed < 2 &&
                      Math.hypot(routeState.to.x - plane.position.x, routeState.to.z - plane.position.z) > 3000) {
@@ -7961,9 +7962,13 @@
                 if (dist < Math.min(12000, Math.max(6500, routeDistanceTotal() * 0.35))) say('descent', '進場管制', `${routeState.callsign}，開始下降至 300 公尺，準備進場${routeState.to.name}。`);
                 if (dist < 6500) say('approach', '進場管制', `${routeState.callsign}，准許儀器進場。放下起落架，對準跑道中心線。`);
                 if (dist < 3200) say('landing', '塔台', `${routeState.callsign}，風向 040 度、風速 6 節，跑道淨空，准許降落。`);
-                if (plane.onGround && plane.speed < 2 && dist < 900) {
+                if (plane.onGround && plane.speed < 6 && dist < 1200) {
                     airportSurfaceAt(plane.position.x, plane.position.z);
+                    if (!_surfOwner || (_surfOwner.key !== airlinerDest.key && !(_surfOwner === 'airport' && airlinerDest.code === 'TPE'))) {
+                        _surfOwner = airlinerDest;
+                    }
                     recordLanding('runway');
+                    if (routeState.phase === 'arrived') beginDeplaning();
                 }
                 if (plane.onGround && plane.speed < 2 && dist > 3000) {
                     say('divert', '塔台', `${routeState.callsign}，你未停在目的地機場。請重新起飛前往${routeState.to.city}，或按航線面板重新開始。`);
@@ -7973,7 +7978,7 @@
                     routeState.phase = 'enroute';
                     routeState.announced.landing = false;
                     setRouteATC('塔台', `${routeState.callsign}，收到重飛。請重新進場，乘客仍在機上。`);
-                } else if (plane.speed < 2) {
+                } else if (plane.speed < 6) {
                     beginDeplaning();
                 }
             } else if (routeState.phase === 'deplaning') {
@@ -8041,7 +8046,7 @@
                 if (phase === 'boarding') actionLabel.textContent = '加速完成登機';
                 else if (phase === 'clearance') actionLabel.textContent = '請求塔台立即放行';
                 else if (phase === 'deplaning') actionLabel.textContent = '加速完成下機';
-                else if (phase === 'arrived') { actionLabel.textContent = '減速停妥後自動下機'; action.setAttribute('disabled', ''); }
+                else if (phase === 'arrived') { actionLabel.textContent = '開始下機'; action.removeAttribute('disabled'); }
                 else if (phase === 'enroute' && plane.onGround && plane.speed < 2 && dist > 3000) actionLabel.textContent = '重新開始航線';
                 else actionLabel.textContent = autopilot.on ? '關閉自駕（手動飛行）' : '開啟自駕完成航線';
             }
