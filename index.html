@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.4</title>
-    <meta name="game-version" content="v2.5.4">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.6.0</title>
+    <meta name="game-version" content="v2.6.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2340,7 +2340,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.5.4';
+        const GAME_VERSION = 'v2.6.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -7417,7 +7417,7 @@
         // v1.8.0 客機專用世界：真實形狀的台灣與日本（壓縮比例，航程約 41.6 km）
         // 座標：x 向東、z 向南（北為 -z）。多邊形座標皆相對於機場中心。
         // ============================================================================
-        function routeCityBoxes(boxes, cx, cz, cols, rows, seed) {
+        function routeCityBoxes(boxes, cx, cz, cols, rows, seed, heightMul = 1) {
             for (let i = 0; i < cols; i++) {
                 for (let j = 0; j < rows; j++) {
                     const r1 = hash2D(seed + i * 17, seed + j * 31, 1801);
@@ -7426,7 +7426,7 @@
                     const w = 55 + r1 * 70, d = 55 + r2 * 70;
                     const x = cx + (i - (cols - 1) / 2) * 145 + (r2 - 0.5) * 35;
                     const z = cz + (j - (rows - 1) / 2) * 145 + (r1 - 0.5) * 35;
-                    const h = 28 + Math.pow(r1 * r2, 0.65) * 125;
+                    const h = (28 + Math.pow(r1 * r2, 0.65) * 125) * heightMul;
                     boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: BIG_LAND_Y + h, kind: 'city', c: Math.floor(r2 * 5) });
                 }
             }
@@ -7471,6 +7471,108 @@
                 routeCityBoxes(F.boxes, 3350, -4350, 3, 2, 71);// 仙台
                 routeCityBoxes(F.boxes, 7950, -8850, 3, 2, 73);// 札幌
             }
+            for (const b of F.boxes) F.maxH = Math.max(F.maxH, b.y1);
+            return F;
+        }
+
+        // ---- 全球機場差異化：依國家主色 + 知名機場特色 + key 固定變化 ----
+        const AIRPORT_COUNTRY_STYLE = {
+            taiwan:    { terminal: 0xe0f2fe, glass: 0x0369a1, accent: 0x16a34a, roof: 0x15803d, land: 0x2f9e44, beach: 0xfde68a, mountain: 0x166534, trees: [0x166534, 0x22c55e, 0x15803d, 0x65a30d], city: [0xe2e8f0, 0xbae6fd, 0xbbf7d0, 0xfde68a, 0xcbd5e1], label: '#14532d', labelSub: '#bbf7d0' },
+            japan:     { terminal: 0xf8fafc, glass: 0x1e40af, accent: 0xdc2626, roof: 0x334155, land: 0x3d9970, beach: 0xe7e5e4, mountain: 0x365314, trees: [0x14532d, 0x166534, 0xf9a8d4, 0x365314], city: [0xf8fafc, 0xdbeafe, 0xfecdd3, 0xe2e8f0, 0xbfdbfe], label: '#1e3a8a', labelSub: '#fecdd3' },
+            china:     { terminal: 0xfff7ed, glass: 0x0f766e, accent: 0xea580c, roof: 0xb91c1c, land: 0x4d9e57, beach: 0xfde68a, mountain: 0x3f6212, trees: [0x166534, 0x3f6212, 0x65a30d, 0x15803d], city: [0xffedd5, 0xfed7aa, 0xe2e8f0, 0xfca5a5, 0xbae6fd], label: '#7c2d12', labelSub: '#fed7aa' },
+            korea:     { terminal: 0xfdf2f8, glass: 0x2563eb, accent: 0xec4899, roof: 0x1d4ed8, land: 0x4d9e57, beach: 0xfde68a, mountain: 0x166534, trees: [0x166534, 0xf9a8d4, 0x22c55e, 0xfbcfe8], city: [0xfdf2f8, 0xdbeafe, 0xfbcfe8, 0xe2e8f0, 0xbfdbfe], label: '#831843', labelSub: '#fbcfe8' },
+            usa:       { terminal: 0xeff6ff, glass: 0x1d4ed8, accent: 0xb91c1c, roof: 0x1e3a8a, land: 0x7a9e57, beach: 0xfde68a, mountain: 0x78716c, trees: [0x365314, 0x4d7c0f, 0x84cc16, 0x166534], city: [0xeff6ff, 0xbfdbfe, 0xfca5a5, 0xe2e8f0, 0xfde68a], label: '#172554', labelSub: '#bfdbfe' },
+            singapore: { terminal: 0xecfeff, glass: 0x0e7490, accent: 0xf59e0b, roof: 0x0f766e, land: 0x22a06b, beach: 0xfef3c7, mountain: 0x166534, trees: [0x065f46, 0x059669, 0x34d399, 0xa3e635], city: [0xecfeff, 0xa5f3fc, 0xfde68a, 0xbbf7d0, 0xe2e8f0], label: '#164e63', labelSub: '#fde68a' },
+            thailand:  { terminal: 0xfffbeb, glass: 0x0369a1, accent: 0xd97706, roof: 0x92400e, land: 0x35b558, beach: 0xffe3a3, mountain: 0x1d9e4b, trees: [0x166534, 0x22c55e, 0xfacc15, 0x65a30d], city: [0xfffbeb, 0xfde68a, 0xbae6fd, 0xfed7aa, 0xe2e8f0], label: '#78350f', labelSub: '#fde68a' }
+        };
+        const AIRPORT_CODE_STYLE = {
+            TPE: { hub: 1.28, towerH: 72, bridges: 6, parked: 4, roof: 'slope', landmark: 'spire' },
+            HND: { hub: 1.38, towerH: 88, bridges: 7, parked: 5, roof: 'flat', landmark: 'spire', accent: 0xdc2626 },
+            KIX: { hub: 1.22, towerH: 80, bridges: 6, parked: 4, roof: 'curve', landmark: 'arch', glass: 0x0284c7, accent: 0x0369a1, roofColor: 0x7dd3fc },
+            FUK: { hub: 0.92, towerH: 52, bridges: 4, parked: 3, roof: 'flat', landmark: 'pagoda' },
+            CTS: { hub: 1.0, towerH: 56, bridges: 4, parked: 3, roof: 'slope', landmark: 'snow', land: 0xdbeafe, beach: 0xf8fafc, mountain: 0xe2e8f0, trees: [0x14532d, 0x166534, 0xf8fafc, 0x365314], snowCaps: true },
+            OKA: { hub: 0.9, towerH: 48, bridges: 4, parked: 3, roof: 'curve', landmark: 'palm', land: 0x35b558, beach: 0xfff7cc },
+            PVG: { hub: 1.34, towerH: 84, bridges: 7, parked: 5, roof: 'curve', landmark: 'spire', glass: 0x0e7490, accent: 0x0891b2 },
+            PEK: { hub: 1.3, towerH: 78, bridges: 6, parked: 5, roof: 'slope', landmark: 'pagoda', accent: 0xb91c1c, roofColor: 0xf59e0b },
+            CAN: { hub: 1.18, towerH: 68, bridges: 6, parked: 4, roof: 'curve', landmark: 'arch' },
+            XMN: { hub: 0.9, towerH: 50, bridges: 4, parked: 3, roof: 'flat', landmark: 'palm' },
+            ICN: { hub: 1.36, towerH: 90, bridges: 7, parked: 5, roof: 'curve', landmark: 'arch', terminal: 0xe0f2fe, accent: 0x2563eb },
+            GMP: { hub: 0.95, towerH: 54, bridges: 4, parked: 3, roof: 'flat', landmark: 'spire' },
+            PUS: { hub: 0.92, towerH: 52, bridges: 4, parked: 3, roof: 'slope', landmark: 'arch' },
+            CJU: { hub: 0.85, towerH: 46, bridges: 3, parked: 2, roof: 'curve', landmark: 'palm', land: 0x65a30d },
+            HKG: { hub: 1.3, towerH: 82, bridges: 7, parked: 5, roof: 'curve', landmark: 'spire', glass: 0x0f766e, accent: 0x14b8a6, roofColor: 0x99f6e4, label: '#134e4a', labelSub: '#99f6e4' },
+            SIN: { hub: 1.34, towerH: 92, bridges: 7, parked: 5, roof: 'dome', landmark: 'dome', treeCount: 150 },
+            BKK: { hub: 1.24, towerH: 76, bridges: 6, parked: 4, roof: 'pyramid', landmark: 'pagoda' },
+            LIU: { hub: 0.55, towerH: 30, bridges: 1, parked: 1, roof: 'slope', landmark: 'palm', cityH: 0.35, treeCount: 80 },
+            MZG: { hub: 0.65, towerH: 34, bridges: 2, parked: 1, roof: 'flat', landmark: 'palm', cityH: 0.45 },
+            KNH: { hub: 0.65, towerH: 34, bridges: 2, parked: 1, roof: 'slope', landmark: 'pagoda', cityH: 0.45 },
+            MFK: { hub: 0.55, towerH: 30, bridges: 1, parked: 1, roof: 'slope', landmark: 'spire', cityH: 0.35 },
+            HNL: { hub: 1.05, towerH: 58, bridges: 5, parked: 3, roof: 'curve', landmark: 'palm', land: 0x35b558, mountain: 0x57534e, treeCount: 130 },
+            LAX: { hub: 1.36, towerH: 86, bridges: 7, parked: 5, roof: 'flat', landmark: 'arch', accent: 0x7c3aed, glass: 0x0ea5e9, roofColor: 0x312e81 },
+            SFO: { hub: 1.18, towerH: 74, bridges: 6, parked: 4, roof: 'curve', landmark: 'spire', accent: 0xea580c },
+            ORD: { hub: 1.28, towerH: 80, bridges: 7, parked: 5, roof: 'flat', landmark: 'spire', terminal: 0xe2e8f0, glass: 0x334155, accent: 0x0284c7, land: 0x84a35c },
+            JFK: { hub: 1.32, towerH: 84, bridges: 7, parked: 5, roof: 'slope', landmark: 'spire', glass: 0x1e40af, accent: 0x2563eb }
+        };
+        function airportSeed(isl) {
+            let h = 2166136261;
+            const key = String(isl.key || isl.code || '');
+            for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+            return (h >>> 0) % 100000;
+        }
+        function airportProfile(isl) {
+            if (isl._profile) return isl._profile;
+            const seed = airportSeed(isl);
+            const rnd = n => hash2D(seed, n * 131 + 7, 2601);
+            const base = AIRPORT_COUNTRY_STYLE[isl.country] || AIRPORT_COUNTRY_STYLE[isl.style] || AIRPORT_COUNTRY_STYLE.taiwan;
+            const over = AIRPORT_CODE_STYLE[isl.code] || {};
+            const hub = over.hub || (0.85 + rnd(1) * 0.35);
+            const prof = Object.assign({}, base, over, {
+                seed, hub, roofColor: over.roofColor || base.roof,
+                terminalW: Math.round(82 * hub * (0.92 + rnd(2) * 0.2)),
+                terminalH: Math.round(27 * hub * (0.9 + rnd(3) * 0.3)),
+                terminalL: Math.round(300 * hub * (0.9 + rnd(4) * 0.25)),
+                towerH: over.towerH || Math.round(46 + hub * 26 + rnd(5) * 14),
+                towerW: Math.round(15 + hub * 6 + rnd(6) * 5),
+                bridges: over.bridges || Math.max(2, Math.round(3 + hub * 3)),
+                parked: over.parked || Math.max(1, Math.round(1 + hub * 3)),
+                roof: over.roof || ['flat', 'slope', 'curve'][Math.floor(rnd(7) * 3)],
+                landmark: over.landmark || ['spire', 'arch', 'pagoda', 'palm'][Math.floor(rnd(8) * 4)],
+                cityCols: Math.max(2, Math.round(2 + hub * 2.2)),
+                cityRows: Math.max(2, Math.round(2 + hub * 1.6)),
+                cityH: over.cityH || (0.75 + hub * 0.55),
+                treeCount: over.treeCount || Math.round(55 + hub * 55),
+                labelScale: 0.82 + hub * 0.32,
+                parkedColors: [base.accent, base.glass, over.accent || base.roof, 0xf59e0b, 0x0ea5e9]
+            });
+            isl._profile = prof;
+            return prof;
+        }
+        function makeAirportFeatures(isl) {
+            const prof = airportProfile(isl);
+            const F = { cones: [], boxes: [], spheres: [], palms: [], pines: [], cacti: [], pools: [], maxH: BIG_LAND_Y };
+            const rnd = n => hash2D(prof.seed, n * 197 + 11, 2602);
+            const flat = ['SIN', 'BKK', 'ORD', 'JFK', 'LAX', 'LIU'].includes(isl.code);
+            const coneCount = flat ? 1 : (isl.code === 'HNL' || isl.code === 'CTS' ? 3 : 2 + Math.floor(rnd(1) * 2));
+            const cosR = Math.cos(isl.runwayRot), sinR = Math.sin(isl.runwayRot);
+            for (let i = 0; i < coneCount; i++) {
+                let x = 0, z = 0, ok = false;
+                for (let t = 0; t < 24 && !ok; t++) {
+                    const ang = rnd(10 + i * 7 + t) * Math.PI * 2;
+                    const dist = 1250 + rnd(11 + i * 7 + t) * 950;
+                    x = Math.cos(ang) * dist; z = Math.sin(ang) * dist;
+                    const lat = x * cosR - z * sinR, along = x * sinR + z * cosR;
+                    ok = Math.abs(lat) > 480 || Math.abs(along) > 980;
+                }
+                const h = (flat ? 55 : 140) + rnd(30 + i) * (flat ? 70 : 190) * Math.min(1.25, prof.hub);
+                F.cones.push({ x, z, r: 380 + rnd(40 + i) * 320, rt: 45 + rnd(50 + i) * 70, h, y0: BIG_LAND_Y, kind: prof.snowCaps ? 'snow' : 'mountain' });
+                F.maxH = Math.max(F.maxH, BIG_LAND_Y + h);
+            }
+            // 城市群：位置/密度/高度依機場，避開跑道走廊
+            const sideSign = rnd(60) < 0.5 ? -1 : 1;
+            const cx = sideSign * (980 + rnd(61) * 420);
+            const cz = (rnd(62) - 0.5) * 1500;
+            routeCityBoxes(F.boxes, cx, cz, prof.cityCols, prof.cityRows, prof.seed % 900 + 100, prof.cityH);
+            if (prof.hub > 1.15) routeCityBoxes(F.boxes, -cx * 0.85, cz + (rnd(63) < 0.5 ? -900 : 900), 3, 2, (prof.seed % 700) + 300, prof.cityH * 0.8);
             for (const b of F.boxes) F.maxH = Math.max(F.maxH, b.y1);
             return F;
         }
@@ -7691,6 +7793,10 @@
         ];
         const GLOBAL_AIRPORTS = [...ROUTE_AIRPORTS, ...GLOBAL_EXTRA_AIRPORTS];
         GLOBAL_EXTRA_AIRPORTS.forEach(isl => { isl.reach2 = isl.reach * isl.reach; });
+        GLOBAL_AIRPORTS.forEach(isl => {
+            airportProfile(isl);
+            if (isl.global && isl.code !== 'PVG') isl.features = makeAirportFeatures(isl);
+        });
         function pointInPolygon(x, z, poly) {
             let inside = false;
             for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -7960,21 +8066,32 @@
             return poly.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
         }
         function makeRouteLabel(isl) {
+            const prof = airportProfile(isl);
             const cv = document.createElement('canvas');
             cv.width = 1024; cv.height = 256;
             const c = cv.getContext('2d');
             c.clearRect(0, 0, cv.width, cv.height);
+            // 主色膠囊底，遠看也能分辨國家/機場
+            c.fillStyle = prof.label || 'rgba(8,47,73,0.88)';
+            c.globalAlpha = 0.88;
+            const r = 64;
+            c.beginPath();
+            c.moveTo(90 + r, 28); c.lineTo(934 - r, 28); c.arcTo(934, 28, 934, 28 + r, r);
+            c.lineTo(934, 228 - r); c.arcTo(934, 228, 934 - r, 228, r);
+            c.lineTo(90 + r, 228); c.arcTo(90, 228, 90, 228 - r, r);
+            c.lineTo(90, 28 + r); c.arcTo(90, 28, 90 + r, 28, r);
+            c.closePath(); c.fill();
+            c.globalAlpha = 1;
             c.textAlign = 'center';
-            c.font = '900 92px "Noto Sans TC", sans-serif';
-            c.lineWidth = 16; c.strokeStyle = 'rgba(8,47,73,0.88)';
+            c.font = '900 88px "Noto Sans TC", sans-serif';
             const lines = isl.labelText.split('\n');
-            c.strokeText(lines[0], 512, 102); c.fillStyle = '#ffffff'; c.fillText(lines[0], 512, 102);
-            c.font = '800 58px "Noto Sans TC", sans-serif';
-            c.lineWidth = 12; c.strokeText(lines[1], 512, 196); c.fillStyle = '#fde68a'; c.fillText(lines[1], 512, 196);
+            c.fillStyle = '#ffffff'; c.fillText(lines[0], 512, 112);
+            c.font = '800 60px "Noto Sans TC", sans-serif';
+            c.fillStyle = prof.labelSub || '#fde68a'; c.fillText(lines[1], 512, 198);
             const tex = new THREE.CanvasTexture(cv);
             const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
-            sprite.position.set(isl.labelPos[0], 620, isl.labelPos[1]);
-            sprite.scale.set(1900, 475, 1);
+            sprite.position.set(isl.labelPos[0], 560 + prof.hub * 90, isl.labelPos[1]);
+            sprite.scale.set(1900 * prof.labelScale, 475 * prof.labelScale, 1);
             return sprite;
         }
         function buildParkedPlane(color) {
@@ -7994,55 +8111,130 @@
         }
         function buildRouteAirport(group, isl) {
             const A = styleAssets(isl.style);
+            const prof = airportProfile(isl);
             const local = new THREE.Group();
             local.rotation.y = isl.runwayRot;
             group.add(local);
             const concrete = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-            const terminalMat = new THREE.MeshLambertMaterial({ color: isl.country === 'taiwan' ? 0xe0f2fe : 0xf1f5f9 });
-            const glassMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
-            const accentMat = new THREE.MeshLambertMaterial({ color: isl.country === 'taiwan' ? 0x16a34a : (isl.country === 'china' ? 0xea580c : 0xdc2626) });
-            if (isl.country !== 'taiwan') {
+            const terminalMat = new THREE.MeshLambertMaterial({ color: prof.terminal });
+            const glassMat = new THREE.MeshLambertMaterial({ color: prof.glass });
+            const accentMat = new THREE.MeshLambertMaterial({ color: prof.accent });
+            const roofMat = new THREE.MeshLambertMaterial({ color: prof.roofColor || prof.roof });
+            const side = isl.country === 'taiwan' ? 1 : -1;
+            if (isl.country !== 'taiwan' || isl.code !== 'TPE') {
                 const slab = new THREE.Mesh(new THREE.BoxGeometry(STRIP_HALF_W * 2 + 8, 0.45, isl.stripHalfL * 2 + 8), A.slabMat);
                 slab.position.y = BIG_STRIP_Y - 0.2;
                 const pg = new THREE.PlaneGeometry(STRIP_HALF_W * 2, isl.stripHalfL * 2);
                 pg.rotateX(-Math.PI / 2);
                 const strip = new THREE.Mesh(pg, A.stripMat);
                 strip.position.y = BIG_STRIP_Y + 0.04;
-                const apron = new THREE.Mesh(new THREE.BoxGeometry(300, 0.35, 520), concrete);
-                apron.position.set(-185, BIG_LAND_Y + 0.05, 0);
+                const apron = new THREE.Mesh(new THREE.BoxGeometry(240 + prof.hub * 90, 0.35, 380 + prof.hub * 160), concrete);
+                apron.position.set(side * 185, BIG_LAND_Y + 0.05, 0);
                 local.add(slab, strip, apron);
             }
-            const side = isl.country === 'taiwan' ? 1 : -1;
-            const terminal = new THREE.Mesh(new THREE.BoxGeometry(92, 30, 330), terminalMat);
-            terminal.position.set(side * 205, BIG_LAND_Y + 15, -20);
-            const glass = new THREE.Mesh(new THREE.BoxGeometry(94, 13, 332), glassMat);
-            glass.position.set(side * 205, BIG_LAND_Y + 19, -20);
-            const roof = new THREE.Mesh(new THREE.BoxGeometry(104, 5, 348), accentMat);
-            roof.position.set(side * 205, BIG_LAND_Y + 32.5, -20);
-            local.add(terminal, glass, roof);
-            for (const z of [-125, -45, 45, 125]) {
-                const bridge = new THREE.Mesh(new THREE.BoxGeometry(105, 8, 13), terminalMat);
+            const tx = side * (185 + prof.terminalW * 0.22);
+            const terminal = new THREE.Mesh(new THREE.BoxGeometry(prof.terminalW, prof.terminalH, prof.terminalL), terminalMat);
+            terminal.position.set(tx, BIG_LAND_Y + prof.terminalH / 2, -20);
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(prof.terminalW + 3, prof.terminalH * 0.45, prof.terminalL + 3), glassMat);
+            glass.position.set(tx, BIG_LAND_Y + prof.terminalH * 0.62, -20);
+            local.add(terminal, glass);
+            // 屋頂造型依機場
+            let roof;
+            if (prof.roof === 'curve' || prof.roof === 'dome') {
+                roof = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10), roofMat);
+                roof.scale.set(prof.terminalW * 0.62, prof.terminalH * 0.42, prof.terminalL * 0.54);
+                roof.position.set(tx, BIG_LAND_Y + prof.terminalH, -20);
+            } else if (prof.roof === 'pyramid') {
+                roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofMat);
+                roof.scale.set(prof.terminalW * 0.78, prof.terminalH * 0.85, prof.terminalL * 0.62);
+                roof.rotation.y = Math.PI / 4;
+                roof.position.set(tx, BIG_LAND_Y + prof.terminalH + prof.terminalH * 0.42, -20);
+            } else {
+                roof = new THREE.Mesh(new THREE.BoxGeometry(prof.terminalW + 14, 5, prof.terminalL + 18), roofMat);
+                roof.position.set(tx, BIG_LAND_Y + prof.terminalH + 2.5, -20);
+                if (prof.roof === 'slope') roof.rotation.z = side * 0.1;
+            }
+            local.add(roof);
+            // 大型樞紐加第二航廈翼
+            if (prof.hub > 1.12) {
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(prof.terminalW * 0.8, prof.terminalH * 0.78, prof.terminalL * 0.55), terminalMat);
+                wing.position.set(tx + side * prof.terminalW * 0.75, BIG_LAND_Y + prof.terminalH * 0.39, prof.terminalL * 0.42);
+                const wingRoof = new THREE.Mesh(new THREE.BoxGeometry(prof.terminalW * 0.86, 4, prof.terminalL * 0.58), accentMat);
+                wingRoof.position.set(wing.position.x, BIG_LAND_Y + prof.terminalH * 0.8, wing.position.z);
+                local.add(wing, wingRoof);
+            }
+            // 空橋數量依機場規模
+            for (let i = 0; i < prof.bridges; i++) {
+                const z = prof.bridges === 1 ? 0 : -prof.terminalL * 0.4 + (prof.terminalL * 0.8) * i / (prof.bridges - 1);
+                const bridge = new THREE.Mesh(new THREE.BoxGeometry(105, 8, 13), i % 2 ? accentMat : terminalMat);
                 bridge.position.set(side * 112, BIG_LAND_Y + 10, z);
                 bridge.rotation.y = side * 0.12;
                 local.add(bridge);
             }
-            const tower = new THREE.Mesh(new THREE.BoxGeometry(18, 58, 18), terminalMat);
-            tower.position.set(side * 310, BIG_LAND_Y + 29, 205);
-            const cab = new THREE.Mesh(new THREE.BoxGeometry(30, 13, 30), glassMat);
-            cab.position.set(side * 310, BIG_LAND_Y + 63, 205);
-            local.add(tower, cab);
-            const parked = buildParkedPlane(isl.country === 'taiwan' ? 0x16a34a : (isl.country === 'china' ? 0xea580c : 0xdc2626));
-            parked.position.set(side * 128, BIG_LAND_Y, 92);
-            parked.rotation.y = side * 0.25;
-            local.add(parked);
+            // 塔台高度/寬度/顏色依機場
+            const towerZ = 150 + (hash2D(prof.seed, 71, 2603) - 0.5) * 160;
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(prof.towerW, prof.towerH, prof.towerW), terminalMat);
+            tower.position.set(side * (300 + prof.hub * 25), BIG_LAND_Y + prof.towerH / 2, towerZ);
+            const cab = new THREE.Mesh(new THREE.BoxGeometry(prof.towerW + 14, 13, prof.towerW + 14), glassMat);
+            cab.position.set(tower.position.x, BIG_LAND_Y + prof.towerH + 6, towerZ);
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(4.5, 10, 8), accentMat);
+            beacon.position.set(tower.position.x, BIG_LAND_Y + prof.towerH + 17, towerZ);
+            local.add(tower, cab, beacon);
+            // 停機坪飛機數量/顏色/大小依機場
+            for (let i = 0; i < prof.parked; i++) {
+                const parked = buildParkedPlane(prof.parkedColors[i % prof.parkedColors.length]);
+                const z = prof.parked === 1 ? 40 : -prof.terminalL * 0.38 + (prof.terminalL * 0.76) * i / (prof.parked - 1);
+                parked.position.set(side * (122 + (i % 2) * 48), BIG_LAND_Y, z);
+                parked.rotation.y = side * (0.18 + hash2D(prof.seed, 80 + i, 2604) * 0.25);
+                const sc = 0.78 + prof.hub * 0.22;
+                parked.scale.set(sc, sc, sc);
+                local.add(parked);
+            }
+            // 地標造型依機場（拱門/尖塔/寶塔/圓頂/棕櫚/雪頂）
+            const lx = side * (350 + prof.hub * 40), lz = -190 - prof.hub * 30;
+            if (prof.landmark === 'arch') {
+                const arch = new THREE.Mesh(new THREE.TorusGeometry(42, 5, 8, 28, Math.PI), accentMat);
+                arch.position.set(lx, BIG_LAND_Y, lz);
+                local.add(arch);
+            } else if (prof.landmark === 'spire') {
+                const spire = new THREE.Mesh(new THREE.ConeGeometry(13, 95 + prof.hub * 35, 12), accentMat);
+                spire.position.set(lx, BIG_LAND_Y + (95 + prof.hub * 35) / 2, lz);
+                local.add(spire);
+            } else if (prof.landmark === 'pagoda') {
+                for (let i = 0; i < 4; i++) {
+                    const tier = new THREE.Mesh(new THREE.BoxGeometry(54 - i * 10, 13, 54 - i * 10), i % 2 ? accentMat : terminalMat);
+                    tier.position.set(lx, BIG_LAND_Y + 8 + i * 16, lz);
+                    local.add(tier);
+                }
+            } else if (prof.landmark === 'dome') {
+                const dome = new THREE.Mesh(new THREE.SphereGeometry(46, 20, 12), glassMat);
+                dome.scale.y = 0.62;
+                dome.position.set(lx, BIG_LAND_Y + 8, lz);
+                local.add(dome);
+            } else if (prof.landmark === 'snow') {
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(58, 52, 14), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+                cap.position.set(lx, BIG_LAND_Y + 26, lz);
+                local.add(cap);
+            } else { // palm
+                for (let i = 0; i < 3; i++) {
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 34, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+                    trunk.position.set(lx + (i - 1) * 34, BIG_LAND_Y + 17, lz + (i % 2) * 26);
+                    trunk.rotation.z = (i - 1) * 0.14;
+                    const crown = new THREE.Mesh(new THREE.SphereGeometry(15, 12, 8), new THREE.MeshLambertMaterial({ color: prof.trees[1] }));
+                    crown.scale.y = 0.45;
+                    crown.position.set(trunk.position.x + (i - 1) * 5, BIG_LAND_Y + 36, trunk.position.z);
+                    local.add(trunk, crown);
+                }
+            }
         }
         function buildRouteIslandMesh(isl) {
             if (isl.mesh || !scene) return;
             const info = STYLE_INFO[isl.style];
+            const prof = airportProfile(isl);
             const g = new THREE.Group();
             g.position.set(isl.x, 0, isl.z);
-            const landMat = new THREE.MeshLambertMaterial({ color: info.plat, side: THREE.DoubleSide });
-            const beachMat = new THREE.MeshLambertMaterial({ color: info.rim, side: THREE.DoubleSide });
+            const landMat = new THREE.MeshLambertMaterial({ color: prof.land || info.plat, side: THREE.DoubleSide });
+            const beachMat = new THREE.MeshLambertMaterial({ color: prof.beach || info.rim, side: THREE.DoubleSide });
             for (const poly of isl.polygons) {
                 const beach = new THREE.Mesh(routeShapeGeometry(scaledRoutePolygon(poly, 1.035), 4.2), beachMat);
                 beach.position.y = -2.7;
@@ -8051,13 +8243,13 @@
                 g.add(beach, land);
             }
             const F = isl.features;
-            const mountainMat = new THREE.MeshLambertMaterial({ color: info.feat });
+            const mountainMat = new THREE.MeshLambertMaterial({ color: prof.mountain || info.feat });
             const snowMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
             for (const c of F.cones) {
                 const m = new THREE.Mesh(new THREE.CylinderGeometry(c.rt, c.r, c.h, 22), mountainMat);
                 m.position.set(c.x, BIG_LAND_Y + c.h / 2, c.z);
                 g.add(m);
-                if (c.kind === 'fuji') {
+                if (c.kind === 'fuji' || c.kind === 'snow') {
                     const cap = new THREE.Mesh(new THREE.ConeGeometry(190, 150, 22), snowMat);
                     cap.position.set(c.x, BIG_LAND_Y + c.h - 35, c.z);
                     g.add(cap);
@@ -8067,19 +8259,19 @@
             for (const b of F.boxes) {
                 const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 - BIG_LAND_Y;
                 cityM.push(instM((b.x0 + b.x1) / 2, BIG_LAND_Y + h / 2, (b.z0 + b.z1) / 2, w, h, d, 0));
-                cityC.push(BLD_COLORS[b.c || 0]);
+                cityC.push(new THREE.Color(prof.city[(b.c || 0) % prof.city.length]));
             }
             const city = makeInstancedColored(SharedAssets.unitBox, new THREE.MeshLambertMaterial({ color: 0xffffff }), cityM, cityC);
             if (city) g.add(city);
             // 森林：確定性散布在陸地多邊形內，避開跑道走廊與機場
             const treeM = [], treeC = [];
-            const treeColors = [0x166534, 0x15803d, 0x22c55e, 0x365314].map(c => new THREE.Color(c));
-            let seed = isl.country === 'taiwan' ? 18001 : 19001;
+            const treeColors = prof.trees.map(c => new THREE.Color(c));
+            let seed = 18001 + prof.seed;
             for (const poly of isl.polygons) {
                 let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
                 poly.forEach(([x, z]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); });
                 let placed = 0;
-                for (let tries = 0; tries < 420 && placed < 95; tries++) {
+                for (let tries = 0; tries < 700 && placed < prof.treeCount; tries++) {
                     seed += 17;
                     const x = minX + hash2D(seed, seed * 3, 1811) * (maxX - minX);
                     const z = minZ + hash2D(seed * 5, seed, 1812) * (maxZ - minZ);
@@ -8104,8 +8296,9 @@
         }
         function buildRouteProxy(isl) {
             const info = STYLE_INFO[isl.style];
-            const gMat = new THREE.MeshBasicMaterial({ color: info.proxyG, fog: false, side: THREE.DoubleSide });
-            const fMat = new THREE.MeshBasicMaterial({ color: info.proxyF, fog: false });
+            const prof = airportProfile(isl);
+            const gMat = new THREE.MeshBasicMaterial({ color: prof.land || info.proxyG, fog: false, side: THREE.DoubleSide });
+            const fMat = new THREE.MeshBasicMaterial({ color: prof.mountain || info.proxyF, fog: false });
             const group = new THREE.Group();
             for (const poly of isl.polygons) {
                 const m = new THREE.Mesh(routeShapeGeometry(poly, 110), gMat);
@@ -8120,7 +8313,7 @@
             }
             group.visible = false;
             scene.add(group);
-            isl.proxy = { group, gMat, fMat, c0: new THREE.Color(info.proxyG), c1: new THREE.Color(info.proxyF) };
+            isl.proxy = { group, gMat, fMat, c0: new THREE.Color(prof.land || info.proxyG), c1: new THREE.Color(prof.mountain || info.proxyF) };
             proxyList.push(isl);
         }
         let routeGuide = null, routeGuideKey = '';
