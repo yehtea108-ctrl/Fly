@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.5</title>
-    <meta name="game-version" content="v2.3.5">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.4.0</title>
+    <meta name="game-version" content="v2.4.0">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1612,11 +1612,11 @@
                 <button type="button" onclick="startGame('airliner')" class="btn-gold p-4 rounded-2xl text-left flex flex-col justify-between">
                     <div class="flex items-center justify-between w-full mb-2">
                         <span class="text-2xl">🛫</span>
-                        <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">台灣 ⇄ 日本 · 約 5 分鐘 · +2 點</span>
+                        <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">全球指派航線 · +2 點</span>
                     </div>
                     <div>
                         <div class="text-lg font-black text-white">客機模式</div>
-                        <div class="text-xs text-amber-100 mt-0.5">台灣桃園 ⇄ 日本東京羽田：乘客登機、塔台放行、高速巡航、降落後下機；機庫有 6 款台灣航司塗裝</div>
+                        <div class="text-xs text-amber-100 mt-0.5">系統隨機指派全球航線（不能選）：乘客登機、塔台放行、高速巡航、降落後下機再指派下一段；機庫有 6 款台灣航司塗裝</div>
                     </div>
                 </button>
 
@@ -2290,7 +2290,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.3.5';
+        const GAME_VERSION = 'v2.4.0';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4116,6 +4116,7 @@
             const camLabel = document.getElementById('cam-label');
             if (camLabel) camLabel.textContent = cameraNames[0];
             gameMode = mode;
+            if (mode === 'airliner') { routeState.phase = 'idle'; routeState.from = null; routeState.to = null; }
             currentState = GameState.PLAYING;
 
             document.getElementById('start-screen').classList.add('hidden');
@@ -4129,7 +4130,7 @@
             const isBattle = mode === 'battle';
             document.body.classList.toggle('route-mode', mode === 'airliner');
             if (mode !== 'airliner') hideRoutePanel();
-            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : (mode === 'airliner' ? '客機模式 · 台灣 ⇄ 日本' : (isGlobalWorld() ? '自由飛行 · 全球地圖' : '自由飛行 · 無限地圖')));
+            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : (mode === 'airliner' ? '客機模式 · 全球指派航線' : (isGlobalWorld() ? '自由飛行 · 全球地圖' : '自由飛行 · 無限地圖')));
             document.getElementById('challenge-stats').classList.toggle('hidden', !isChallenge);
             document.getElementById('battle-stats').classList.toggle('hidden', !isBattle);
             const fireBtn = document.getElementById('touch-fire');
@@ -4145,7 +4146,7 @@
         function resetFlight() {
             let mode = spawnMode;
             if (gameMode === 'battle') mode = 'air'; // 空中大戰直接空中接敵
-            if (gameMode === 'airliner') mode = 'runway'; // 客機模式固定由台灣桃園登機、塔台放行後起飛
+            if (gameMode === 'airliner') { mode = 'runway'; if (!routeState.from || !routeState.to) assignAirlinerRoute(null); } // 客機模式：系統指派全球航線
             if (useFallback2D && gameMode !== 'airliner') mode = 'air'; // 2D 備援沒有一般機場；台灣⇄日本航線有專用地面判定
             const resetSpec = AIRCRAFT_CATALOG.find(a => a.id === selectedAircraftId) || AIRCRAFT_CATALOG[0];
             const resetSpeedK = gameMode === 'airliner' ? 1.45 : 1;
@@ -4187,6 +4188,13 @@
                 const dl = STRIP_HALF_L * 0.85;
                 plane.position.set(isl.x + dl * isl.sinR, BIG_STRIP_Y + plane.groundOffset, isl.z + dl * isl.cosR);
                 plane.quaternion.setFromAxisAngle(_AY, isl.rot);
+                plane.onGround = true; plane.surface = 'runway';
+                plane.speed = 0; plane.throttle = 0.12;
+            } else if (mode === 'runway' && gameMode === 'airliner' && routeState.from) {
+                const isl = routeState.from;
+                const dl = isl.stripHalfL * 0.75;
+                plane.position.set(isl.x + dl * Math.sin(isl.runwayRot), BIG_STRIP_Y + plane.groundOffset, isl.z + dl * Math.cos(isl.runwayRot));
+                plane.quaternion.setFromAxisAngle(_AY, isl.runwayRot);
                 plane.onGround = true; plane.surface = 'runway';
                 plane.speed = 0; plane.throttle = 0.12;
             } else if (mode === 'runway') {
@@ -4340,7 +4348,7 @@
         // 地面高度：機場島或大型島嶼的平台 (含跑道)；回傳 null 代表是海面。同時記錄是哪座島 (_surfOwner)
         function airportSurfaceAt(x, z) {
             if (gameMode === 'airliner' || isGlobalWorld()) {
-                for (const isl of (gameMode === 'airliner' ? ROUTE_AIRPORTS : GLOBAL_AIRPORTS)) {
+                for (const isl of GLOBAL_AIRPORTS) {
                     const dx = x - isl.x, dz = z - isl.z;
                     if (dx * dx + dz * dz > isl.reach2) continue;
                     const cosR = Math.cos(isl.runwayRot), sinR = Math.sin(isl.runwayRot);
@@ -5778,7 +5786,7 @@
         function updateFlightGuide() {
             const el = document.getElementById('flight-guide');
             if (!el) return;
-            if (!isGlobalWorld()) { el.classList.add('hidden'); return; }
+            if (!isGlobalWorld() && gameMode !== 'airliner') { el.classList.add('hidden'); return; }
             const t = navIsland();
             const dist = t ? Math.hypot(t.x - plane.position.x, t.z - plane.position.z) : 99999;
             const alt = Math.max(0, plane.position.y - plane.groundOffset);
@@ -7583,7 +7591,25 @@
             return isl.polygons.some(poly => pointInPolygon(lx, lz, poly));
         }
         function routeDistanceTotal() {
+            if (routeState.from && routeState.to)
+                return Math.hypot(routeState.to.x - routeState.from.x, routeState.to.z - routeState.from.z);
             return Math.hypot(ROUTE_AIRPORTS[1].x - ROUTE_AIRPORTS[0].x, ROUTE_AIRPORTS[1].z - ROUTE_AIRPORTS[0].z);
+        }
+        // 指派式航線：隨機抽出發/目的地（距離至少 8km），玩家不能選
+        function randomRouteAirport(exclude, minDistFrom) {
+            const pool = GLOBAL_AIRPORTS.filter(a => a !== exclude &&
+                (!minDistFrom || Math.hypot(a.x - minDistFrom.x, a.z - minDistFrom.z) >= 8000));
+            return pool[Math.floor(Math.random() * pool.length)] || GLOBAL_AIRPORTS[0];
+        }
+        function assignAirlinerRoute(fromAirport) {
+            routeState.from = fromAirport || randomRouteAirport(null, null);
+            routeState.to = randomRouteAirport(routeState.from, routeState.from);
+            airlinerDest = routeState.to;
+            return routeState;
+        }
+        function routeEtaMinutes() {
+            const total = routeDistanceTotal();
+            return Math.max(1, Math.round(total / THREE.MathUtils.clamp(plane.maxSpeed * 0.78, 120, 175) / 60));
         }
 
         // ---- 航班、乘客與塔台狀態機 ----
@@ -7615,7 +7641,7 @@
             routeState.flightNo = flightNo;
             routeState.callsign = flightNo;
             routeState.capacity = capacity;
-            routeState.passengers = Math.round(capacity * (0.84 + hash2D(capacity, routeState.from.code === 'TPE' ? 1 : 2, 1808) * 0.12));
+            routeState.passengers = Math.round(capacity * (0.84 + hash2D(capacity, routeState.from.code.charCodeAt(0), 1808) * 0.12));
             routeState.boarded = 0;
             routeState.phase = 'boarding';
             routeState.timer = 0;
@@ -7628,15 +7654,14 @@
             navTarget = airlinerDest;
             if (autopilot.on) autopilot.islandLock = airlinerDest;
             setTxt('hud-mode-label', `客機模式 · ${routeState.from.code} → ${routeState.to.code}`);
-            setRouteATC('地面管制', `${routeState.callsign}，${routeState.from.city}地面管制。${routeState.from.gate} 登機門開放登機，目的地${routeState.to.city}，預計飛行約 5 分鐘。`);
+            setRouteATC('地面管制', `${routeState.callsign}，${routeState.from.city}地面管制。今日指派航線 ${routeState.from.city} → ${routeState.to.city}，${routeState.from.gate} 登機門開放登機，預計飛行約 ${routeEtaMinutes()} 分鐘。`);
             if (nextLeg) showToast(`🧳 下一班 ${routeState.flightNo}：${routeState.from.city} → ${routeState.to.city} 登機中`, 3000);
             updateRoutePanel(true);
         }
         function initAirlinerRoute() {
-            routeState.from = ROUTE_AIRPORTS[0];
-            routeState.to = ROUTE_AIRPORTS[1];
+            if (!routeState.from || !routeState.to) assignAirlinerRoute(null);
             beginBoarding(false);
-            showToast('🇹🇼 台灣桃園登機中，完成後向塔台請求放行，飛往日本東京羽田', 3600);
+            showToast(`✈️ 今日指派航線：${routeState.from.city} → ${routeState.to.city}，登機中`, 3600);
         }
         function finishBoarding() {
             routeState.boarded = routeState.passengers;
@@ -7650,8 +7675,9 @@
         function finishClearance() {
             routeState.phase = 'cleared';
             routeState.timer = 0;
-            const runway = routeState.from.code === 'TPE' ? '05L' : '34R';
-            setRouteATC('塔台', `${routeState.callsign}，風向 040 度、風速 8 節。跑道 ${runway} 准許起飛，離場後爬升至 950 公尺，航向${routeState.to.code === 'HND' ? '東北' : '西南'}。`);
+            const runway = routeState.from.code === 'TPE' ? '05L' : (routeState.from.code === 'HND' ? '34R' : '01');
+            const dir = bearingLabel(routeState.to.x - routeState.from.x, routeState.to.z - routeState.from.z);
+            setRouteATC('塔台', `${routeState.callsign}，風向 040 度、風速 8 節。跑道 ${runway} 准許起飛，離場後爬升至巡航高度，航向${dir}前往${routeState.to.city}。`);
             showToast(`🛫 塔台放行：跑道 ${runway} 准許起飛`, 3200);
             updateRoutePanel(true);
         }
@@ -7665,9 +7691,9 @@
         }
         function finishDeplaning() {
             const arrived = routeState.to;
-            routeState.to = routeState.from;
-            routeState.from = arrived;
+            assignAirlinerRoute(arrived); // 下一段再隨機指派新目的地
             beginBoarding(true);
+            showToast(`✈️ 新指派航線：${routeState.from.city} → ${routeState.to.city}`, 3200);
         }
         function routeAction() {
             if (gameMode !== 'airliner') return;
@@ -7697,14 +7723,14 @@
                 }
                 if (routeState.timer > 3.1 && routeState.atcStep < 2) {
                     routeState.atcStep = 2;
-                    setRouteATC('飛行控制中心', `${routeState.callsign}，航線放行至${routeState.to.city}。巡航高度 950 公尺，壓縮航程約 5 分鐘。`);
+                    setRouteATC('飛行控制中心', `${routeState.callsign}，航線放行至${routeState.to.city}。壓縮航程約 ${routeEtaMinutes()} 分鐘。`);
                 }
                 if (routeState.timer >= routeState.duration) finishClearance();
             } else if (routeState.phase === 'cleared') {
                 if (!plane.onGround) {
                     routeState.phase = 'enroute';
                     routeState.flightElapsed = 0;
-                    setRouteATC('離場管制', `${routeState.callsign}，雷達識別。爬升至 950 公尺，沿航線前往${routeState.to.city}。`);
+                    setRouteATC('離場管制', `${routeState.callsign}，雷達識別。爬升至巡航高度，沿航線前往${routeState.to.city}。`);
                 }
             } else if (routeState.phase === 'enroute') {
                 routeState.flightElapsed += dt;
@@ -7712,8 +7738,8 @@
                     if (!routeState.announced[key]) { routeState.announced[key] = true; setRouteATC(who, text); }
                 };
                 if (plane.gearT > 0.85) say('gear', '離場管制', `${routeState.callsign}，起落架已收起，繼續爬升。`);
-                if (plane.position.y > 700 || dist < 30000) say('cruise', '航路管制中心', `${routeState.callsign}，已進入巡航。沿台灣—日本航線飛行，預計約 ${Math.max(1, Math.ceil(dist / 1000 / 11))} 分鐘抵達。`);
-                if (dist < 12000) say('descent', '進場管制', `${routeState.callsign}，開始下降至 300 公尺，準備進場${routeState.to.name}。`);
+                if (plane.position.y > 700 || dist < routeDistanceTotal() * 0.75) say('cruise', '航路管制中心', `${routeState.callsign}，已進入巡航。沿指派航線前往${routeState.to.city}，預計約 ${Math.max(1, Math.ceil(dist / 1000 / 11))} 分鐘抵達。`);
+                if (dist < Math.min(12000, Math.max(6500, routeDistanceTotal() * 0.35))) say('descent', '進場管制', `${routeState.callsign}，開始下降至 300 公尺，準備進場${routeState.to.name}。`);
                 if (dist < 6500) say('approach', '進場管制', `${routeState.callsign}，准許儀器進場。放下起落架，對準跑道中心線。`);
                 if (dist < 3200) say('landing', '塔台', `${routeState.callsign}，風向 040 度、風速 6 節，跑道淨空，准許降落。`);
                 if (plane.onGround && plane.speed < 2 && dist > 3000) {
@@ -7755,22 +7781,22 @@
                 (phase === 'deplaning' ? 1 : THREE.MathUtils.clamp(1 - dist / total, 0, 1));
             const labels = {
                 boarding: ['登機中', '乘客登機'], clearance: ['塔台放行中', '後推／滑行'],
-                cleared: ['已放行', '等待起飛'], enroute: ['飛行中', dist > 35000 ? '爬升中' : (dist > 9000 ? '高空巡航' : (dist > 6500 ? '下降中' : '進場降落'))],
+                cleared: ['已放行', '等待起飛'], enroute: ['飛行中', dist > total * 0.82 ? '爬升中' : (dist > 12000 ? '高空巡航' : (dist > 6500 ? '下降中' : '進場降落'))],
                 arrived: ['已抵達', '滑行停妥'], deplaning: ['下機中', '乘客下機']
             };
             const label = labels[phase] || ['航線準備', '準備中'];
             setTxt('route-flight', `${routeState.flightNo} · ${routeState.from.code} → ${routeState.to.code}`);
-            setTxt('route-subtitle', `${routeState.from.city} → ${routeState.to.city} · ${routeState.from.gate} 登機門`);
+            setTxt('route-subtitle', `指派航線 ${routeState.from.city} → ${routeState.to.city} · ${routeState.from.gate} 登機門`);
             setTxt('route-phase', label[0]);
             setTxt('route-status', label[1]);
             setTxt('route-from-code', routeState.from.code);
             setTxt('route-to-code', routeState.to.code);
             setTxt('route-passengers', `${routeState.boarded} / ${routeState.passengers}`);
             setTxt('route-distance', `${(dist / 1000).toFixed(1)} km`);
-            let eta = '約 5:00';
+            let eta = '約 ' + formatRouteEta(total / THREE.MathUtils.clamp(plane.maxSpeed * 0.78, 120, 175) + 45);
             if (phase === 'enroute') eta = formatRouteEta(dist / THREE.MathUtils.clamp(plane.maxSpeed * 0.78, 120, 175) + (dist > 3000 ? 45 : 18));
             else if (phase === 'arrived' || phase === 'deplaning') eta = '已抵達';
-            else if (phase === 'cleared') eta = '約 5:00';
+            else if (phase === 'cleared') eta = '約 ' + formatRouteEta(total / THREE.MathUtils.clamp(plane.maxSpeed * 0.78, 120, 175) + 45);
             setTxt('route-eta', eta);
             const fill = document.getElementById('route-progress-fill');
             const marker = document.getElementById('route-plane-marker');
@@ -7980,16 +8006,23 @@
             isl.proxy = { group, gMat, fMat, c0: new THREE.Color(info.proxyG), c1: new THREE.Color(info.proxyF) };
             proxyList.push(isl);
         }
-        let routeGuide = null;
+        let routeGuide = null, routeGuideKey = '';
         function ensureRouteGuide() {
-            if (!scene) return;
+            if (!scene || !routeState.from || !routeState.to) return;
+            const key = routeState.from.key + '>' + routeState.to.key;
+            if (routeGuide && routeGuideKey !== key) {
+                scene.remove(routeGuide);
+                routeGuide.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+                routeGuide = null;
+            }
             if (!routeGuide) {
+                routeGuideKey = key;
                 routeGuide = new THREE.Group();
-                const a = ROUTE_AIRPORTS[0], b = ROUTE_AIRPORTS[1];
+                const a = routeState.from, b = routeState.to;
                 const pts = [];
                 for (let i = 0; i <= 48; i++) {
                     const t = i / 48;
-                    const bow = Math.sin(t * Math.PI) * 1800;
+                    const bow = Math.sin(t * Math.PI) * Math.min(1800, Math.hypot(b.x - a.x, b.z - a.z) * 0.045);
                     pts.push(new THREE.Vector3(
                         a.x + (b.x - a.x) * t + bow * 0.55,
                         850 + Math.sin(t * Math.PI) * 80,
@@ -8584,7 +8617,7 @@
                         if (isl.mesh) removeBigIslandMesh(isl);
                         if (isl.proxy) disposeProxy(isl);
                     }
-                    for (const isl of (gameMode === 'airliner' ? ROUTE_AIRPORTS : GLOBAL_AIRPORTS)) {
+                    for (const isl of GLOBAL_AIRPORTS) {
                         const D = Math.hypot(isl.x - px, isl.z - pz);
                         if (render) {
                             if (!isl.mesh) buildRouteIslandMesh(isl);
@@ -8636,7 +8669,7 @@
         // ---- 導航 / 地圖 ----
         function islandsInRange(x, z, range) {
             if (gameMode === 'airliner' || isGlobalWorld()) {
-                const list = gameMode === 'airliner' ? ROUTE_AIRPORTS : GLOBAL_AIRPORTS;
+                const list = GLOBAL_AIRPORTS;
                 return list.filter(isl => Math.hypot(isl.x - x, isl.z - z) <= range + isl.reach);
             }
             const out = [AIRPORT_ISLAND];
@@ -8654,7 +8687,7 @@
         function computeNextIsland() {
             const px = plane.position.x, pz = plane.position.z;
             if (gameMode === 'airliner') {
-                nextIsland = airlinerDest || ROUTE_AIRPORTS[1];
+                nextIsland = airlinerDest || GLOBAL_AIRPORTS[1];
                 nextIslandDist = Math.hypot(nextIsland.x - px, nextIsland.z - pz);
                 return;
             }
@@ -8790,7 +8823,7 @@
 
         function mapPick(arg) {
             if (gameMode === 'airliner') {
-                showToast('✈️ 客機航線固定為台灣桃園 ⇄ 日本東京羽田', 2200);
+                showToast(`✈️ 指派航線：${routeState.from ? routeState.from.city : ''} → ${routeState.to ? routeState.to.city : ''}（不能選擇）`, 2200);
                 return;
             }
             let isl = (typeof arg === 'string') ? getIslandByKey(arg) : arg;
@@ -8998,7 +9031,7 @@
             }
             setHidden('map-clear', !navTarget || gameMode === 'airliner');
 
-            const listRange = isGlobalWorld() ? 220000 : 80000;
+            const listRange = (isGlobalWorld() || gameMode === 'airliner') ? 220000 : 80000;
             const list = islandsInRange(px, pz, listRange)
                 .map(isl => ({ isl, d: Math.hypot(isl.x - px, isl.z - pz) }))
                 .filter(o => o.d <= listRange)
