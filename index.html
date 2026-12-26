@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.1</title>
-    <meta name="game-version" content="v2.5.1">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.5.2</title>
+    <meta name="game-version" content="v2.5.2">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1271,6 +1271,21 @@
         @media (orientation: landscape) and (max-height: 540px) {
             #fuel-hud { top: calc(env(safe-area-inset-top, 0px) + 7.8rem); }
         }
+
+        /* v2.5.2：請求回廠迫降按鈕 */
+        #btn-emergency {
+            position: fixed;
+            right: calc(env(safe-area-inset-right, 0px) + 12px);
+            top: calc(env(safe-area-inset-top, 0px) + 8.6rem);
+            z-index: 31;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(153, 27, 27, 0.82);
+            border: 1px solid rgba(255,255,255,0.35);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 900;
+        }
     </style>
     <script type="module" src="https://liquidglass.dev/lib/components.js"></script>
 </head>
@@ -1496,6 +1511,7 @@
 
         <!-- 地面滑行 / 降落提示 -->
         <div id="flight-guide" class="hidden"></div>
+        <button type="button" id="btn-emergency" class="hidden" onclick="requestEmergencyLanding()">🆘 請求回廠迫降</button>
         <div id="fuel-hud" class="hidden"></div>
         <div id="ground-hint" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 glass-hud px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap shadow-lg"></div>
 
@@ -2313,7 +2329,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.5.1';
+        const GAME_VERSION = 'v2.5.2';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -5377,6 +5393,21 @@
             panel.classList.toggle('route-collapsed');
             if (btn) btn.textContent = panel.classList.contains('route-collapsed') ? '▼' : '▲';
         }
+        function requestEmergencyLanding() {
+            const list = (gameMode === 'airliner' || isGlobalWorld()) ? GLOBAL_AIRPORTS : islandsInRange(plane.position.x, plane.position.z, 120000);
+            let best = null, bd = Infinity;
+            for (const isl of list) {
+                const d = Math.hypot(isl.x - plane.position.x, isl.z - plane.position.z);
+                if (d < bd) { bd = d; best = isl; }
+            }
+            if (!best) { showToast('🆘 附近沒有可迫降的機場', 3000); return; }
+            navTarget = best;
+            if (gameMode === 'airliner') { airlinerDest = best; routeState.to = best; }
+            showToast(`🆘 塔台：收到迫降請求，准許前往最近機場 ${best.name}（${(bd / 1000).toFixed(1)} km），跑道已淨空，消防車待命`, 5200);
+            if (typeof setRouteATC === 'function' && gameMode === 'airliner') {
+                setRouteATC('塔台', `${routeState.callsign}，收到 Mayday。准許緊急迫降 ${best.name}，跑道淨空，消防與救護已待命。`);
+            }
+        }
         function engineThrustFactor() {
             if (plane.fuel <= 0) return 0;
             return Math.max(0, (plane.engineCount - plane.damagedEngines) / Math.max(1, plane.engineCount));
@@ -5824,6 +5855,8 @@
 
             updateGroundHint();
             updateFlightGuide();
+            const eb = document.getElementById('btn-emergency');
+            if (eb) eb.classList.toggle('hidden', !(plane.damagedEngines > 0 || plane.fuel <= 0 || plane.systemError));
             const fh = document.getElementById('fuel-hud');
             if (fh) {
                 fh.textContent = `⛽ 油量 ${Math.ceil(plane.fuel)}%${plane.fuelLeak ? ' ⚠ 洩漏中' : ''}`;
