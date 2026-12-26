@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.3</title>
-    <meta name="game-version" content="v2.3.3">
+    <title>黑貓飛行模擬器 | Black Cat Flight Simulator v2.3.4</title>
+    <meta name="game-version" content="v2.3.4">
     <meta name="apple-mobile-web-app-title" content="黑貓飛行">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1785,7 +1785,7 @@
                     <div id="map-target" class="bg-slate-900/70 border border-amber-400/30 rounded-xl p-2.5 leading-relaxed"></div>
                     <button id="map-clear" type="button" onclick="mapPick(null)" class="hidden w-full py-1.5 rounded-lg bg-slate-800/80 border border-sky-400/30 text-sky-200 font-bold">取消導航目標 (改為自動)</button>
                     <div id="map-list" class="space-y-1.5"></div>
-                    <p class="text-[10px] text-sky-300/70 leading-relaxed">▲ 橘色直角三角形＝機場島。客機模式地圖顯示台灣與日本真實輪廓，航線固定往返桃園與東京羽田。</p>
+                    <p class="text-[10px] text-sky-300/70 leading-relaxed">▲ 橘色直角三角形＝無限地圖的機場島。全球／客機模式顯示真實地表輪廓與機場，點下方清單可設為導航目標。</p>
                 </div>
             </div>
         </div>
@@ -2290,7 +2290,7 @@
         }
 
         const GAME_NAME = '黑貓飛行模擬器';
-        const GAME_VERSION = 'v2.3.3';
+        const GAME_VERSION = 'v2.3.4';
 
         // ============================================================================
         // v1.4.0：自動檢查更新。桌面圖示版常吃到舊快取，開啟時繞過快取抓線上版號，
@@ -4129,7 +4129,7 @@
             const isBattle = mode === 'battle';
             document.body.classList.toggle('route-mode', mode === 'airliner');
             if (mode !== 'airliner') hideRoutePanel();
-            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : (mode === 'airliner' ? '客機模式 · 台灣 ⇄ 日本' : '無邊際自由飛行'));
+            document.getElementById('hud-mode-label').textContent = isBattle ? '新生空中大戰' : (isChallenge ? '無盡穿環挑戰' : (mode === 'airliner' ? '客機模式 · 台灣 ⇄ 日本' : (isGlobalWorld() ? '自由飛行 · 全球地圖' : '自由飛行 · 無限地圖')));
             document.getElementById('challenge-stats').classList.toggle('hidden', !isChallenge);
             document.getElementById('battle-stats').classList.toggle('hidden', !isBattle);
             const fireBtn = document.getElementById('touch-fire');
@@ -8829,6 +8829,7 @@
             // 島嶼
             const tgt = navIsland();
             const list = islandsInRange(px, pz, half * 1.5);
+            const labelQueue = [];
             for (let i = 0; i < list.length; i++) {
                 const isl = list[i];
                 const sx = W / 2 + (isl.x - px) * sc, sy = H / 2 + (isl.z - pz) * sc;
@@ -8887,12 +8888,50 @@
                     g.lineWidth = 2 * u;
                     g.beginPath(); g.arc(sx, sy, 14 * u, 0, Math.PI * 2); g.stroke();
                 }
-                g.fillStyle = '#e0f2fe';
-                g.font = `${10 * u}px sans-serif`;
-                g.textAlign = sx > W * 0.68 ? 'right' : 'left';
-                g.fillText(isl.name, sx + (sx > W * 0.68 ? -12 : 12) * u, sy - 10 * u);
-                g.textAlign = 'left';
+                if (sx > -40 && sx < W + 40 && sy > -20 && sy < H + 20) labelQueue.push({ isl, sx, sy });
             }
+
+            // 機場名稱：目標優先、近的優先，逐一找不重疊的位置；
+            // 實在擠不下就先不畫（清單裡仍選得到），避免標籤疊成一團看不懂
+            labelQueue.sort((a, b) => (b.isl === tgt) - (a.isl === tgt)
+                || Math.hypot(a.sx - W / 2, a.sy - H / 2) - Math.hypot(b.sx - W / 2, b.sy - H / 2));
+            const placedLabels = [{ x: W / 2 - 18 * u, y: H / 2 - 20 * u, w: 36 * u, h: 40 * u }]; // 飛機圖示
+            g.font = `${10 * u}px sans-serif`;
+            for (const { isl, sx, sy } of labelQueue) {
+                const tw = g.measureText(isl.name).width, th = 12 * u;
+                const spots = [
+                    { x: sx + 12 * u, y: sy - 10 * u, align: 'left' },
+                    { x: sx + 12 * u, y: sy + 18 * u, align: 'left' },
+                    { x: sx - 12 * u, y: sy - 10 * u, align: 'right' },
+                    { x: sx - 12 * u, y: sy + 18 * u, align: 'right' },
+                    { x: sx, y: sy - 18 * u, align: 'center' },
+                    { x: sx, y: sy + 28 * u, align: 'center' },
+                    { x: sx + 12 * u, y: sy - 34 * u, align: 'left' },
+                    { x: sx + 12 * u, y: sy + 42 * u, align: 'left' },
+                    { x: sx - 12 * u, y: sy - 34 * u, align: 'right' },
+                    { x: sx - 12 * u, y: sy + 42 * u, align: 'right' },
+                ];
+                let chosen = null;
+                for (const sp of spots) {
+                    const rx = sp.align === 'left' ? sp.x : (sp.align === 'right' ? sp.x - tw : sp.x - tw / 2);
+                    const rect = { x: rx, y: sp.y - th, w: tw, h: th };
+                    if (rect.x < 2 || rect.x + rect.w > W - 2 || rect.y < 2 || rect.y + rect.h > H - 2) continue;
+                    if (placedLabels.some(r => rect.x < r.x + r.w + 2 * u && rect.x + rect.w + 2 * u > r.x
+                        && rect.y < r.y + r.h + 2 * u && rect.y + rect.h + 2 * u > r.y)) continue;
+                    chosen = { ...sp, rect };
+                    break;
+                }
+                if (!chosen && isl !== tgt) continue;
+                if (!chosen) { const sp = spots[0]; chosen = { ...sp, rect: { x: sp.x, y: sp.y - th, w: tw, h: th } }; }
+                placedLabels.push(chosen.rect);
+                g.textAlign = chosen.align;
+                g.strokeStyle = 'rgba(2,20,36,0.85)';
+                g.lineWidth = 3 * u;
+                g.strokeText(isl.name, chosen.x, chosen.y);
+                g.fillStyle = isl === tgt ? '#fde68a' : '#e0f2fe';
+                g.fillText(isl.name, chosen.x, chosen.y);
+            }
+            g.textAlign = 'left';
 
             // 導航目標連線
             if (tgt) {
